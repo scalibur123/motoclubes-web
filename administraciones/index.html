@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>MOTOCLUBes · Portal de administraciones · Pasaporte Motero</title>
+<link rel="icon" href="https://www.motoclubes.es/img/helmet-256.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<!-- PASAPORTE-PORTAL-DEMO-1 (Mario 1-dic-2026 21:41): portal de demostración para las diputaciones. Datos SIMULADOS, sin nombres.
+     Escondido: sin enlace desde la web, noindex. Contraseña de demostración 1234 (la misma para todas; comprobada en el navegador:
+     no protege nada porque no hay nada que proteger). Idiomas: castellano y catalán; vasco y gallego después (añadir en T y NOMS). -->
+<style>
+:root{
+  --naranja:#FF7A1A; --naranja-osc:#C2410C; --naranja-suave:#FFF1E6;
+  --negro:#0E0E0E; --fondo:#F5F4F1; --tarjeta:#FFFFFF; --borde:#E6E3DD;
+  --texto:#1B1B1B; --texto-2:#5F5B55; --texto-3:#8C877F; --gris-ruta:#B8B2A8;
+  --ok:#15803D; --radio:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--fondo);color:var(--texto);-webkit-font-smoothing:antialiased;line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+.barra{background:var(--negro);color:#fff;position:sticky;top:0;z-index:1000}
+.barra-in{max-width:1180px;margin:0 auto;padding:0 18px;height:60px;display:flex;align-items:center;gap:12px}
+.marca{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:-.3px;font-size:16px;white-space:nowrap}
+.marca img{width:30px;height:30px;border-radius:8px;background:#fff}
+.marca b{color:var(--naranja);font-weight:800;margin-left:-9px}
+.marca small{font-weight:500;color:rgba(255,255,255,.62);font-size:13px;margin-left:6px}
+.esp{flex:1}
+.demo{font-size:11px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:#FFD9BD;border:1px solid rgba(255,122,26,.55);padding:3px 9px;border-radius:999px;white-space:nowrap}
+.idiomas{display:flex;border:1px solid rgba(255,255,255,.2);border-radius:999px;overflow:hidden}
+.idiomas button{background:none;border:0;color:rgba(255,255,255,.7);padding:4px 11px;font-size:12px;font-weight:700;cursor:pointer}
+.idiomas button.on{background:var(--naranja);color:#fff}
+.salir{background:none;border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;cursor:pointer}
+.envoltura{max-width:1180px;margin:0 auto;padding:22px 18px 60px}
+/* Entrada */
+.entrada{min-height:calc(100vh - 60px);display:flex;align-items:center;justify-content:center;padding:28px 18px}
+.caja{background:var(--tarjeta);border:1px solid var(--borde);border-radius:22px;max-width:430px;width:100%;padding:30px 26px}
+.caja h1{font-size:23px;letter-spacing:-.4px;line-height:1.2}
+.caja p.sub{color:var(--texto-2);margin:8px 0 22px;font-size:14.5px}
+label.campo{display:block;font-size:13px;font-weight:700;color:var(--texto-2);margin:14px 0 6px}
+.campo-in,select.campo-in,textarea.campo-in{width:100%;border:1px solid var(--borde);background:#FBFAF8;border-radius:12px;padding:12px 13px;font-size:15px;outline:none}
+.campo-in:focus{border-color:var(--naranja);box-shadow:0 0 0 3px rgba(255,122,26,.18)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--naranja);color:#fff;border:0;border-radius:999px;padding:12px 20px;font-weight:800;font-size:15px;cursor:pointer}
+.btn:active{transform:scale(.98)}
+.btn.ancho{width:100%;margin-top:20px}
+.btn.sec{background:#fff;color:var(--texto);border:1px solid var(--borde)}
+.error{color:#B91C1C;font-size:13.5px;margin-top:10px;min-height:20px}
+.nota{font-size:12.5px;color:var(--texto-3);margin-top:16px}
+/* Panel */
+.cabecera{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.escudo{width:56px;height:56px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.escudo img{max-width:56px;max-height:56px}
+/* PASAPORTE-PORTAL-DEMO-1: logos de verdad (los que manda Mario), anchos: tarjeta blanca y alto fijo */
+.escudo.con-logo{width:auto;height:74px;background:#fff;border:1px solid var(--borde);border-radius:14px;padding:8px 14px}
+.escudo.con-logo img{max-width:220px;max-height:58px;width:auto;height:auto}
+.cabecera h1{font-size:24px;letter-spacing:-.5px;line-height:1.15}
+.cabecera .prog{color:var(--texto-2);font-size:14px;font-weight:600}
+.aviso-sim{display:flex;gap:10px;align-items:flex-start;background:var(--naranja-suave);border:1px solid #FFD9BD;color:#7C2D12;border-radius:12px;padding:10px 13px;font-size:13.5px;margin:14px 0 4px}
+.pestanas{display:flex;gap:6px;overflow-x:auto;margin:18px 0 18px;padding-bottom:2px;scrollbar-width:none}
+.pestanas::-webkit-scrollbar{display:none}
+.pestanas button{white-space:nowrap;background:#fff;border:1px solid var(--borde);border-radius:999px;padding:8px 15px;font-weight:700;font-size:14px;cursor:pointer;color:var(--texto-2)}
+.pestanas button.on{background:var(--negro);border-color:var(--negro);color:#fff}
+.rejilla{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.kpi{background:var(--tarjeta);border:1px solid var(--borde);border-radius:var(--radio);padding:15px 16px}
+.kpi .n{font-size:28px;font-weight:800;letter-spacing:-.8px;line-height:1.1}
+.kpi .n small{font-size:15px;font-weight:700;color:var(--texto-2);margin-left:3px}
+.kpi .t{font-size:13px;color:var(--texto-2);margin-top:4px;line-height:1.3}
+.tarjeta{background:var(--tarjeta);border:1px solid var(--borde);border-radius:var(--radio);padding:17px 18px}
+.tarjeta h2{font-size:16px;letter-spacing:-.2px;margin-bottom:3px}
+.tarjeta .sub{font-size:13px;color:var(--texto-2);margin-bottom:14px}
+.dos{grid-template-columns:repeat(auto-fit,minmax(330px,1fr))}
+.barras{display:flex;align-items:flex-end;gap:6px;height:190px;padding-top:8px;border-bottom:1px solid var(--borde)}
+.barras .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;position:relative;cursor:default}
+.barras .b{width:72%;max-width:34px;background:var(--naranja);border-radius:4px 4px 0 0;min-height:2px}
+.barras .col:hover .b,.barras .col:focus .b{background:var(--naranja-osc)}
+.ejes{display:flex;gap:6px;margin-top:6px}
+.ejes span{flex:1;text-align:center;font-size:11.5px;color:var(--texto-3)}
+.hbar{display:grid;grid-template-columns:minmax(90px,150px) 1fr 52px;align-items:center;gap:10px;margin:7px 0;font-size:13.5px}
+.hbar .pista{height:10px;background:#F1EEE9;border-radius:6px;overflow:hidden}
+.hbar .llena{height:100%;background:var(--naranja);border-radius:6px}
+.hbar .v{text-align:right;font-weight:700;color:var(--texto-2);font-variant-numeric:tabular-nums}
+.hbar .nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tip{position:fixed;z-index:2000;pointer-events:none;background:var(--negro);color:#fff;font-size:12.5px;padding:6px 9px;border-radius:8px;display:none;white-space:nowrap}
+.actividad li{list-style:none;display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--borde);font-size:13.5px}
+.actividad li:first-child{border-top:0}
+.actividad .cuando{color:var(--texto-3);width:86px;flex-shrink:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.punto-sello{width:9px;height:9px;border-radius:50%;background:var(--naranja);margin-top:6px;flex-shrink:0}
+.punto-sello.fin{background:var(--ok)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-size:12px;color:var(--texto-3);font-weight:700;text-transform:uppercase;letter-spacing:.3px;padding:8px 8px;border-bottom:1px solid var(--borde)}
+td{padding:9px 8px;border-bottom:1px solid var(--borde);font-variant-numeric:tabular-nums}
+td.num,th.num{text-align:right}
+tr.fila-ruta{cursor:pointer}
+tr.fila-ruta:hover td{background:#FBFAF8}
+tr.fila-ruta.on td{background:var(--naranja-suave)}
+.marca-ruta{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--gris-ruta);margin-right:7px;vertical-align:0}
+tr.on .marca-ruta{background:var(--naranja)}
+.tabla-envoltura{overflow-x:auto}
+#mapa{height:430px;border-radius:12px;border:1px solid var(--borde);background:#EEE}
+.leyenda-mapa{font-size:12.5px;color:var(--texto-2);margin-top:8px}
+.etiqueta{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px}
+.etiqueta.ok{background:#DCFCE7;color:#14532D}
+.etiqueta.pend{background:#FEF3C7;color:#78350F}
+.form-rejilla{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:2px 14px}
+.casilla{display:flex;gap:9px;align-items:flex-start;font-size:14px;margin-top:12px}
+.casilla input{margin-top:3px;width:17px;height:17px;accent-color:var(--naranja)}
+.ok-msg{display:none;background:#DCFCE7;color:#14532D;border-radius:12px;padding:11px 13px;margin-top:14px;font-size:14px}
+pre{background:#121212;color:#F2F2F2;border-radius:12px;padding:14px;overflow-x:auto;font-size:12.5px;line-height:1.55}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.paso{display:flex;gap:12px;margin:12px 0}
+.paso .num{width:28px;height:28px;border-radius:50%;background:var(--negro);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex-shrink:0}
+.privacidad{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--texto-2);margin-top:22px;padding-top:16px;border-top:1px solid var(--borde)}
+.oculto{display:none!important}
+.botones{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+@media (max-width:640px){
+  .marca small{display:none}
+  .demo{display:none}
+  .barras{height:150px}
+  .cabecera h1{font-size:20px}
+  #mapa{height:340px}
+  .escudo.con-logo{height:56px;padding:6px 10px}
+  .escudo.con-logo img{max-width:150px;max-height:42px}
+  .hbar{grid-template-columns:minmax(80px,120px) 1fr 46px}
+}
+</style>
+</head>
+<body>
+<div class="barra"><div class="barra-in">
+  <div class="marca"><img src="https://www.motoclubes.es/img/helmet-256.png" alt=""><span>MOTOCLUB</span><b>es</b><small id="t-portal"></small></div>
+  <div class="esp"></div>
+  <span class="demo" id="t-demo"></span>
+  <div class="idiomas" role="group" aria-label="Idioma">
+    <button type="button" data-l="es">ES</button><button type="button" data-l="ca">CA</button>
+  </div>
+  <button type="button" class="salir oculto" id="salir"></button>
+</div></div>
+
+<!-- Entrada -->
+<section class="entrada" id="vista-entrada">
+  <form class="caja" id="form-entrada" autocomplete="off">
+    <h1 id="t-entra"></h1>
+    <p class="sub" id="t-entra-sub"></p>
+    <label class="campo" for="sel-dip" id="t-dip"></label>
+    <select class="campo-in" id="sel-dip"></select>
+    <label class="campo" for="clave" id="t-clave"></label>
+    <input class="campo-in" id="clave" type="password" inputmode="numeric">
+    <div class="error" id="error" role="alert"></div>
+    <button class="btn ancho" type="submit" id="t-entrar"></button>
+    <p class="nota" id="t-nota-demo"></p>
+  </form>
+</section>
+
+<!-- Panel -->
+<main class="envoltura oculto" id="vista-panel">
+  <div class="cabecera">
+    <div class="escudo" id="escudo"></div>
+    <div><h1 id="dip-nombre"></h1><div class="prog" id="dip-prog"></div></div>
+  </div>
+  <div class="aviso-sim"><span aria-hidden="true">ⓘ</span><span id="t-aviso-sim"></span></div>
+  <nav class="pestanas" id="pestanas"></nav>
+
+  <section data-p="resumen">
+    <div class="rejilla kpis" id="kpis"></div>
+    <div class="rejilla dos" style="margin-top:14px">
+      <div class="tarjeta"><h2 id="t-por-mes"></h2><div class="sub" id="t-por-mes-sub"></div><div class="barras" id="g-mes"></div><div class="ejes" id="g-mes-ejes"></div><h2 style="margin-top:22px" id="t-top-rutas"></h2><div class="sub" id="t-top-rutas-sub"></div><div id="g-top-rutas"></div></div>
+      <div class="tarjeta"><h2 id="t-actividad"></h2><div class="sub" id="t-actividad-sub"></div><ul class="actividad" id="actividad"></ul></div>
+    </div>
+  </section>
+
+  <section data-p="rutas" class="oculto">
+    <div class="tarjeta"><h2 id="t-mapa"></h2><div class="sub" id="t-mapa-sub"></div><div id="mapa"></div><div class="leyenda-mapa" id="t-mapa-leyenda"></div></div>
+    <div class="tarjeta" style="margin-top:14px"><h2 id="t-tabla-rutas"></h2><div class="sub" id="t-tabla-rutas-sub"></div>
+      <div class="tabla-envoltura"><table id="tabla-rutas"></table></div>
+      <div class="botones"><button class="btn sec" type="button" id="bajar-rutas"></button></div>
+    </div>
+    <div class="tarjeta" style="margin-top:14px"><h2 id="t-sellos"></h2><div class="sub" id="t-sellos-sub"></div><div class="tabla-envoltura"><table id="tabla-sellos"></table></div><div class="botones"><button class="btn sec" type="button" id="ver-sellos"></button></div></div>
+  </section>
+
+  <section data-p="moteros" class="oculto">
+    <div class="rejilla dos">
+      <div class="tarjeta"><h2 id="t-origen-es"></h2><div class="sub" id="t-origen-es-sub"></div><div id="g-prov"></div></div>
+      <div class="tarjeta"><h2 id="t-origen-ext"></h2><div class="sub" id="t-origen-ext-sub"></div><div id="g-pais"></div></div>
+      <div class="tarjeta"><h2 id="t-motos"></h2><div class="sub" id="t-motos-sub"></div><div id="g-moto"></div></div>
+      <div class="tarjeta"><h2 id="t-dias"></h2><div class="sub" id="t-dias-sub"></div><div class="barras" id="g-dia"></div><div class="ejes" id="g-dia-ejes"></div></div>
+      <div class="tarjeta"><h2 id="t-paradas"></h2><div class="sub" id="t-paradas-sub"></div><div id="g-paradas"></div></div>
+      <div class="tarjeta"><h2 id="t-estancia"></h2><div class="sub" id="t-estancia-sub"></div><div id="g-estancia"></div></div>
+    </div>
+    <div class="botones"><button class="btn sec" type="button" id="bajar-moteros"></button></div>
+  </section>
+
+  <section data-p="sitios" class="oculto">
+    <div class="tarjeta"><h2 id="t-sitios"></h2><div class="sub" id="t-sitios-sub"></div>
+      <div class="tabla-envoltura"><table id="tabla-sitios"></table></div>
+    </div>
+    <form class="tarjeta" style="margin-top:14px" id="form-sitio">
+      <h2 id="t-nuevo-sitio"></h2><div class="sub" id="t-nuevo-sitio-sub"></div>
+      <div class="form-rejilla">
+        <div><label class="campo" for="s-tipo" id="t-s-tipo"></label><select class="campo-in" id="s-tipo"></select></div>
+        <div><label class="campo" for="s-nombre" id="t-s-nombre"></label><input class="campo-in" id="s-nombre" required maxlength="80"></div>
+        <div><label class="campo" for="s-muni" id="t-s-muni"></label><input class="campo-in" id="s-muni" required maxlength="80"></div>
+        <div><label class="campo" for="s-dir" id="t-s-dir"></label><input class="campo-in" id="s-dir" maxlength="160"></div>
+        <div><label class="campo" for="s-web" id="t-s-web"></label><input class="campo-in" id="s-web" type="url" maxlength="200" placeholder="https://"></div>
+        <div><label class="campo" for="s-tel" id="t-s-tel"></label><input class="campo-in" id="s-tel" type="tel" maxlength="30"></div>
+        <div><label class="campo" for="s-ruta" id="t-s-ruta"></label><select class="campo-in" id="s-ruta"></select></div>
+        <div><label class="campo" for="s-contacto" id="t-s-contacto"></label><input class="campo-in" id="s-contacto" maxlength="120"></div>
+      </div>
+      <label class="campo" for="s-porque" id="t-s-porque"></label>
+      <textarea class="campo-in" id="s-porque" rows="3" maxlength="500"></textarea>
+      <label class="casilla"><input type="checkbox" id="s-permiso" required><span id="t-s-permiso"></span></label>
+      <label class="casilla"><input type="checkbox" id="s-patro"><span id="t-s-patro"></span></label>
+      <div class="botones"><button class="btn" type="submit" id="t-s-enviar"></button><button class="btn sec" type="button" id="bajar-plantilla"></button></div>
+      <div class="ok-msg" id="ok-sitio" role="status"></div>
+      <p class="nota" id="t-plantilla-nota"></p>
+    </form>
+  </section>
+
+  <section data-p="api" class="oculto">
+    <div class="tarjeta"><h2 id="t-api"></h2><div class="sub" id="t-api-sub"></div>
+      <div class="paso"><div class="num">1</div><div id="t-api-1"></div></div>
+      <div class="paso"><div class="num">2</div><div id="t-api-2"></div></div>
+      <div class="paso"><div class="num">3</div><div id="t-api-3"></div></div>
+    </div>
+    <div class="rejilla dos" style="margin-top:14px">
+      <div class="tarjeta"><h2 id="t-api-resumen"></h2><div class="sub" id="t-api-resumen-sub"></div><pre><code id="api-resumen"></code></pre></div>
+      <div class="tarjeta"><h2 id="t-api-aviso"></h2><div class="sub" id="t-api-aviso-sub"></div><pre><code id="api-aviso"></code></pre></div>
+    </div>
+    <div class="botones"><button class="btn sec" type="button" id="bajar-todo"></button></div>
+  </section>
+
+  <div class="privacidad"><span aria-hidden="true">🔒</span><span id="t-privacidad"></span></div>
+</main>
+
+<div class="tip" id="tip"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+"use strict";
+/* ============================ TEXTOS (es, ca; después eu, gl) ============================ */
+const T = {
+  es: {
+    portal: "Portal de administraciones · Pasaporte Motero", demo: "Demostración · datos simulados", salir: "Salir",
+    entra: "Pasaporte Motero", entraSub: "Portal para las administraciones: lo que pasa en vuestras rutas, sin nombres y al momento.",
+    dip: "Administración", clave: "Contraseña", entrar: "Entrar", errorClave: "Contraseña incorrecta.",
+    notaDemo: "Demostración preparada por MOTOCLUBes. Los datos son simulados.",
+    avisoSim: "Simulación de una temporada (abril–octubre). Así verían los datos cuando el pasaporte esté en marcha. Sin nombres.",
+    pResumen: "Resumen", pRutas: "Rutas y sellos", pMoteros: "Moteros", pSitios: "Sitios de la ruta", pApi: "Servicio web",
+    kEmpezaron: "moteros han empezado el pasaporte", kSellos: "sellos conseguidos", kRutas: "rutas completadas", kCompletos: "pasaportes completos",
+    kKm: "km recorridos en la provincia", kDias: "días de media en la provincia", dias: "días",
+    topRutas: "Las rutas más hechas", topRutasSub: "Moteros que han terminado cada ruta.", verTodos: "Ver los {n}", verMenos: "Ver menos",
+    porMes: "Moteros por mes", porMesSub: "Moteros distintos que han conseguido al menos un sello cada mes.",
+    actividad: "Últimos sellos", actividadSub: "Llegan al portal al momento, sin nombres.",
+    haceMin: "hace {n} min", haceH: "hace {n} h", motDe: "Motero de {o}", selloEn: "sello en {p}", deN: "{a} de {b}", rutaHecha: "¡ruta completada!",
+    mapa: "Vuestras rutas y sus puntos de sello", mapaSub: "Toca una ruta en la tabla para verla en el mapa. El círculo es más grande cuantos más sellos.",
+    mapaLeyenda: "Trazado orientativo entre los puntos de sello.", mapaLeyendaCarretera: "Recorrido por carretera entre los puntos de sello.",
+    tablaRutas: "Rutas", tablaRutasSub: "Cuántos moteros empiezan cada ruta y cuántos la terminan.",
+    cRuta: "Ruta", cKm: "Km", cEmpiezan: "La empiezan", cAcaban: "La acaban", cPct: "%", cTop: "Sello más visitado",
+    sellos: "Sellos por punto", sellosSub: "Cuántas veces se ha conseguido cada sello.", cPunto: "Punto de sello", cSellos: "Sellos",
+    origenEs: "De dónde vienen · España", origenEsSub: "Provincia de quien hace la ruta.",
+    origenExt: "De dónde vienen · otros países", origenExtSub: "Moteros de fuera de España.",
+    motos: "Tipo de moto", motosSub: "Según la moto que tiene puesta en su perfil.",
+    diasSem: "Día de la semana", diasSemSub: "Cuándo se consiguen los sellos.",
+    paradas: "Dónde paran", paradasSub: "Paradas de más de 30 minutos por municipio (comer, dormir, gasolina).",
+    estancia: "Cuánto se quedan", estanciaSub: "Moteros según los días que pasan en la provincia.",
+    est1: "Un día", est2: "Duermen 1 noche", est3: "2 noches o más", grupo: "Salen en grupo", solos: "Salen solos",
+    sitios: "Sitios de la ruta", sitiosSub: "Hoteles, restaurantes, gasolineras y talleres que salen en vuestras rutas. Nos los mandáis, los revisamos, los cargamos en la ruta y os aseguramos que salen.",
+    cTipo: "Tipo", cNombre: "Nombre", cMuni: "Municipio", cEstado: "Estado", enRuta: "En la ruta", pendiente: "Pendiente de revisar",
+    nuevoSitio: "Añadir un sitio", nuevoSitioSub: "Uno a uno con este formulario, o muchos a la vez con la plantilla.",
+    sTipo: "Tipo", sNombre: "Nombre", sMuni: "Municipio", sDir: "Dirección", sWeb: "Web", sTel: "Teléfono", sRuta: "Ruta", sContacto: "Persona de contacto del negocio",
+    sPorque: "Por qué le interesa al motero (aparcamiento para motos, menú, vistas…)",
+    sPermiso: "El negocio ha dado su permiso para salir en la app.", sPatro: "El negocio podría patrocinar la ruta.",
+    sEnviar: "Enviar", plantilla: "Bajar la plantilla (CSV)", plantillaNota: "¿Muchos sitios a la vez? Bajad la plantilla, rellenadla y mandádnosla.",
+    okSitio: "Recibido. Lo revisamos y lo cargamos en la ruta. (Demostración: no se ha enviado nada.)",
+    todasRutas: "Todas las rutas",
+    api: "Servicio web para vuestro sistema", apiSub: "Si tenéis un sistema propio de información turística, puede recibir los datos solo, sin entrar aquí.",
+    api1: "Os damos una <b>clave de acceso</b> para vuestra administración.", api2: "Vuestro sistema pide el <b>resumen</b> de las fechas que quiera, cuando quiera.",
+    api3: "Si queréis, os mandamos un <b>aviso al momento</b> con cada sello, a la dirección que nos digáis.",
+    apiResumen: "Pedir el resumen", apiResumenSub: "Dirección de ejemplo. Respuesta con los datos de esta simulación.",
+    apiAviso: "Aviso al momento, con cada sello", apiAvisoSub: "Lo que os llega. El motero va con un código que cambia y no dice quién es.",
+    bajarRutas: "Bajar las rutas (CSV)", bajarMoteros: "Bajar los datos de los moteros (CSV)", bajarTodo: "Bajar todos los datos (CSV)",
+    privacidad: "Datos sin nombres. Cada motero acepta las condiciones del pasaporte antes de empezar y la administración nunca ve quién es. Datos de esta página: simulados.",
+    programa: "{n} rutas · {k} puntos de sello", propuestas: "rutas propuestas por MOTOCLUBes",
+    tipos: { hotel: "Hotel", restaurante: "Restaurante", gasolinera: "Gasolinera", taller: "Taller de motos", mirador: "Mirador", otro: "Otro" },
+    motoTipos: { trail: "Trail", naked: "Naked", turismo: "Turismo", custom: "Custom", deportiva: "Deportiva", scooter: "Scooter" },
+    meses: ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"],
+    semana: ["lun","mar","mié","jue","vie","sáb","dom"],
+    ejemplo: "Ejemplo"
+  },
+  ca: {
+    portal: "Portal d'administracions · Passaport Motard", demo: "Demostració · dades simulades", salir: "Sortir",
+    entra: "Passaport Motard", entraSub: "Portal per a les administracions: el que passa a les vostres rutes, sense noms i a l'instant.",
+    dip: "Administració", clave: "Contrasenya", entrar: "Entrar", errorClave: "Contrasenya incorrecta.",
+    notaDemo: "Demostració preparada per MOTOCLUBes. Les dades són simulades.",
+    avisoSim: "Simulació d'una temporada (abril–octubre). Així veuríeu les dades quan el passaport estigui en marxa. Sense noms.",
+    pResumen: "Resum", pRutas: "Rutes i segells", pMoteros: "Motards", pSitios: "Llocs de la ruta", pApi: "Servei web",
+    kEmpezaron: "motards han començat el passaport", kSellos: "segells aconseguits", kRutas: "rutes completades", kCompletos: "passaports complets",
+    kKm: "km recorreguts a la província", kDias: "dies de mitjana a la província", dias: "dies",
+    topRutas: "Les rutes més fetes", topRutasSub: "Motards que han acabat cada ruta.", verTodos: "Veure'ls tots ({n})", verMenos: "Veure'n menys",
+    porMes: "Motards per mes", porMesSub: "Motards diferents que han aconseguit almenys un segell cada mes.",
+    actividad: "Darrers segells", actividadSub: "Arriben al portal a l'instant, sense noms.",
+    haceMin: "fa {n} min", haceH: "fa {n} h", motDe: "Motard de {o}", selloEn: "segell a {p}", deN: "{a} de {b}", rutaHecha: "ruta completada!",
+    mapa: "Les vostres rutes i els seus punts de segell", mapaSub: "Toqueu una ruta a la taula per veure-la al mapa. El cercle és més gran com més segells.",
+    mapaLeyenda: "Traçat orientatiu entre els punts de segell.", mapaLeyendaCarretera: "Recorregut per carretera entre els punts de segell.",
+    tablaRutas: "Rutes", tablaRutasSub: "Quants motards comencen cada ruta i quants l'acaben.",
+    cRuta: "Ruta", cKm: "Km", cEmpiezan: "La comencen", cAcaban: "L'acaben", cPct: "%", cTop: "Segell més visitat",
+    sellos: "Segells per punt", sellosSub: "Quantes vegades s'ha aconseguit cada segell.", cPunto: "Punt de segell", cSellos: "Segells",
+    origenEs: "D'on vénen · Espanya", origenEsSub: "Província de qui fa la ruta.",
+    origenExt: "D'on vénen · altres països", origenExtSub: "Motards de fora d'Espanya.",
+    motos: "Tipus de moto", motosSub: "Segons la moto que té posada al seu perfil.",
+    diasSem: "Dia de la setmana", diasSemSub: "Quan s'aconsegueixen els segells.",
+    paradas: "On paren", paradasSub: "Parades de més de 30 minuts per municipi (menjar, dormir, benzina).",
+    estancia: "Quant s'hi queden", estanciaSub: "Motards segons els dies que passen a la província.",
+    est1: "Un dia", est2: "Fan 1 nit", est3: "2 nits o més", grupo: "Surten en grup", solos: "Surten sols",
+    sitios: "Llocs de la ruta", sitiosSub: "Hotels, restaurants, benzineres i tallers que surten a les vostres rutes. Ens els envieu, els revisem, els carreguem a la ruta i us assegurem que hi surten.",
+    cTipo: "Tipus", cNombre: "Nom", cMuni: "Municipi", cEstado: "Estat", enRuta: "A la ruta", pendiente: "Pendent de revisar",
+    nuevoSitio: "Afegir un lloc", nuevoSitioSub: "Un a un amb aquest formulari, o molts alhora amb la plantilla.",
+    sTipo: "Tipus", sNombre: "Nom", sMuni: "Municipi", sDir: "Adreça", sWeb: "Web", sTel: "Telèfon", sRuta: "Ruta", sContacto: "Persona de contacte del negoci",
+    sPorque: "Per què interessa al motard (aparcament per a motos, menú, vistes…)",
+    sPermiso: "El negoci ha donat el seu permís per sortir a l'app.", sPatro: "El negoci podria patrocinar la ruta.",
+    sEnviar: "Enviar", plantilla: "Descarregar la plantilla (CSV)", plantillaNota: "Molts llocs alhora? Descarregueu la plantilla, ompliu-la i envieu-nos-la.",
+    okSitio: "Rebut. El revisem i el carreguem a la ruta. (Demostració: no s'ha enviat res.)",
+    todasRutas: "Totes les rutes",
+    api: "Servei web per al vostre sistema", apiSub: "Si teniu un sistema propi d'informació turística, pot rebre les dades sol, sense entrar aquí.",
+    api1: "Us donem una <b>clau d'accés</b> per a la vostra administració.", api2: "El vostre sistema demana el <b>resum</b> de les dates que vulgui, quan vulgui.",
+    api3: "Si voleu, us enviem un <b>avís a l'instant</b> amb cada segell, a l'adreça que ens digueu.",
+    apiResumen: "Demanar el resum", apiResumenSub: "Adreça d'exemple. Resposta amb les dades d'aquesta simulació.",
+    apiAviso: "Avís a l'instant, amb cada segell", apiAvisoSub: "El que us arriba. El motard va amb un codi que canvia i no diu qui és.",
+    bajarRutas: "Descarregar les rutes (CSV)", bajarMoteros: "Descarregar les dades dels motards (CSV)", bajarTodo: "Descarregar totes les dades (CSV)",
+    privacidad: "Dades sense noms. Cada motard accepta les condicions del passaport abans de començar i l'administració no veu mai qui és. Dades d'aquesta pàgina: simulades.",
+    programa: "{n} rutes · {k} punts de segell", propuestas: "rutes proposades per MOTOCLUBes",
+    tipos: { hotel: "Hotel", restaurante: "Restaurant", gasolinera: "Benzinera", taller: "Taller de motos", mirador: "Mirador", otro: "Altres" },
+    motoTipos: { trail: "Trail", naked: "Naked", turismo: "Turisme", custom: "Custom", deportiva: "Esportiva", scooter: "Escúter" },
+    meses: ["gen","febr","març","abr","maig","juny","jul","ag","set","oct","nov","des"],
+    semana: ["dl","dt","dc","dj","dv","ds","dg"],
+    ejemplo: "Exemple"
+  }
+};
+/* Nombres que cambian de un idioma a otro (países y provincias). Lo que no está aquí se escribe igual. */
+const NOMS = {
+  ca: { "Francia":"França","Alemania":"Alemanya","Reino Unido":"Regne Unit","Italia":"Itàlia","Países Bajos":"Països Baixos","Bélgica":"Bèlgica","Suiza":"Suïssa",
+        "Zaragoza":"Saragossa","Valencia":"València","Huesca":"Osca","Álava":"Àlaba","Navarra":"Navarra","Castellón":"Castelló","Islas Baleares":"Illes Balears" }
+};
+
+/* ============================ ADMINISTRACIONES Y RUTAS ============================ */
+// Puntos de sello sobre municipios reales (coordenadas de la tabla de municipios de AEMET que usa la app). Rutas de Lleida: las 10 de
+// Moturisme Ara Lleida; Burgos: las 6 de «Burgos en Moto»; Soria: los 5 tramos de Soria 360; Girona: 4 rutas que proponemos nosotros.
+const DIP = {
+  lleida: { nombre:{es:"Diputación de Lleida",ca:"Diputació de Lleida"}, programa:{es:"Pasaporte Motero · Moturisme Ara Lleida",ca:"Passaport Motard · Moturisme Ara Lleida"},
+    idioma:"ca", escala:1, logo:"logos/lleida.svg", inicial:"L", prov:"Lleida",
+    rutas:[
+      ["La Transpirenaica lleidatana",170,[["Taüll · la Vall de Boí",42.5043,0.8023],["El Pont de Suert",42.4071,0.7396],["Sort",42.4112,1.1299],["La Seu d'Urgell",42.3577,1.4620]]],
+      ["Ruta dels Ports",205,[["Vielha",42.7014,0.7960],["Port de la Bonaigua",42.6640,0.9830],["Sort",42.4112,1.1299],["Prullans",42.3792,1.7363]]],
+      ["Ruta dels Llacs",265,[["Vielha",42.7014,0.7960],["Vilaller",42.4766,0.7172],["El Pont de Suert",42.4071,0.7396],["La Pobla de Segur",42.2476,0.9680]]],
+      ["Ruta de les Corbes",230,[["Tremp",42.1673,0.8957],["Coll de Comiols",42.0544,1.0901],["Organyà",42.2112,1.3285],["Coll de Nargó",42.1743,1.3160]]],
+      ["Ruta de l'Interior",270,[["Gósol",42.2368,1.6612],["Sant Llorenç de Morunys",42.1375,1.5910],["Solsona",41.9942,1.5195],["Àger",41.9996,0.7628]]],
+      ["Ruta del Contrast",200,[["Camarasa",41.8744,0.8773],["Balaguer",41.7915,0.8046],["El Cogul",41.4667,0.6897],["Les Borges Blanques",41.5218,0.8689]]],
+      ["Ruta Transversal",250,[["Ponts",41.9178,1.1878],["Agramunt",41.7874,1.0992],["Guissona",41.7850,1.2890],["Cervera",41.6658,1.2712]]],
+      ["Ruta de Nord a Sud",200,[["Isil · Alt Àneu",42.6344,1.1109],["Sort",42.4112,1.1299],["La Pobla de Segur",42.2476,0.9680],["Balaguer",41.7915,0.8046]]],
+      ["Ruta de les Serres",230,[["Castell de Mur",42.0925,0.8779],["Àger",41.9996,0.7628],["Os de Balaguer",41.8716,0.7184],["Tremp",42.1673,0.8957]]],
+      ["Ruta Terres de Lleida",230,[["Lleida · la Seu Vella",41.6153,0.6206],["Bellpuig",41.6252,1.0123],["Florejacs",41.7544,1.2733],["Cervera",41.6658,1.2712]]]
+    ],
+    origen:[["Barcelona",31],["Lleida",14],["Tarragona",8],["Girona",7],["Zaragoza",6],["Madrid",6],["Huesca",4],["Valencia",4],["Navarra",3],["Bizkaia",2]],
+    paises:[["Francia",46],["Andorra",14],["Alemania",9],["Reino Unido",8],["Países Bajos",7],["Bélgica",6],["Italia",5],["Suiza",5]],
+    extranjeros:0.19 },
+  girona: { nombre:{es:"Patronato de Turismo Costa Brava Girona",ca:"Patronat de Turisme Costa Brava Girona"}, programa:{es:"Pasaporte Motero · Costa Brava y Pirineo de Girona",ca:"Passaport Motard · Costa Brava i Pirineu de Girona"},
+    idioma:"ca", escala:0.78, logo:"logos/girona.svg", inicial:"G", prov:"Girona", propuestas:true,
+    rutas:[
+      ["Costa Brava",185,[["Tossa de Mar",41.7219,2.9305],["Sant Feliu de Guíxols",41.7804,3.0287],["Begur",41.9543,3.2072],["Cadaqués",42.2881,3.2757]]],
+      ["Montseny i Guilleries",150,[["Arbúcies",41.8161,2.5137],["Viladrau",41.8477,2.3894],["Sant Hilari Sacalm",41.8789,2.5085]]],
+      ["Garrotxa volcànica",140,[["Olot",42.1818,2.4882],["Santa Pau",42.1443,2.5717],["Castellfollit de la Roca",42.2183,2.5546],["Besalú",42.1995,2.6997]]],
+      ["Pirineu de Girona",210,[["Ripoll",42.2013,2.1908],["Camprodon",42.3129,2.3655],["Coll d'Ares",42.3670,2.4563],["Collada de Toses",42.3360,1.9911]]]
+    ],
+    origen:[["Barcelona",38],["Girona",16],["Tarragona",6],["Lleida",5],["Madrid",5],["Valencia",4],["Zaragoza",3],["Islas Baleares",2]],
+    paises:[["Francia",52],["Alemania",11],["Países Bajos",9],["Bélgica",8],["Reino Unido",7],["Suiza",6],["Italia",4],["Andorra",3]],
+    extranjeros:0.27 },
+  soria: { nombre:{es:"Diputación de Soria",ca:"Diputació de Sòria"}, programa:{es:"Pasaporte Motero · Soria 360",ca:"Passaport Motard · Soria 360"},
+    idioma:"es", escala:0.55, logo:"logos/soria.png", inicial:"S", prov:"Soria",
+    rutas:[
+      ["Soria – Almazán",323,[["Numancia · Garray",41.8153,-2.4464],["Calatañazor",41.6983,-2.8189],["Almazán",41.4870,-2.5329]]],
+      ["Almazán – Langa de Duero",240,[["Berlanga de Duero",41.4648,-2.8607],["Castillo de Gormaz",41.4938,-3.0078],["El Burgo de Osma",41.5858,-3.0715],["Langa de Duero",41.6102,-3.4016]]],
+      ["Langa de Duero – Ágreda",295,[["Cañón del Río Lobos · Ucero",41.7172,-3.0510],["San Leonardo de Yagüe",41.8293,-3.0667],["Laguna Negra · Vinuesa",41.9118,-2.7627],["Ágreda",41.8552,-1.9197]]],
+      ["Ágreda – Medinaceli",240,[["Ágreda",41.8552,-1.9197],["Soria",41.7633,-2.4662],["Almazán",41.4870,-2.5329],["Medinaceli",41.1717,-2.4348]]],
+      ["Circular de Medinaceli",180,[["Medinaceli",41.1717,-2.4348],["Berlanga de Duero",41.4648,-2.8607],["Almazán",41.4870,-2.5329]]]
+    ],
+    origen:[["Madrid",29],["Soria",9],["Zaragoza",9],["Bizkaia",7],["Valladolid",6],["Navarra",6],["Burgos",5],["La Rioja",5],["Barcelona",5],["Gipuzkoa",4]],
+    paises:[["Francia",38],["Portugal",21],["Alemania",11],["Reino Unido",10],["Países Bajos",8],["Italia",7],["Bélgica",5]],
+    extranjeros:0.09 },
+  burgos: { nombre:{es:"Diputación de Burgos · SODEBUR",ca:"Diputació de Burgos · SODEBUR"}, programa:{es:"Pasaporte Motero · Burgos en Moto",ca:"Passaport Motard · Burgos en Moto"},
+    idioma:"es", escala:0.82, logo:"logos/burgos.jpg", inicial:"B", prov:"Burgos",
+    rutas:[
+      ["Viaje al centro de la Sierra",195,[["Covarrubias",42.0575,-3.5189],["Santo Domingo de Silos",41.9629,-3.4176],["Sad Hill · Contreras",42.0183,-3.4092],["Lagunas de Neila",42.0603,-2.9965]]],
+      ["Del origen del hombre al origen del castellano",263,[["Atapuerca",42.3782,-3.5072],["Poza de la Sal",42.6658,-3.5015],["Oña",42.7343,-3.4118],["Frías",42.7608,-3.2934]]],
+      ["De las huellas de Castilla al clamor del Ebro",197,[["Taranco · Valle de Mena",43.1012,-3.2821],["Medina de Pomar",42.9285,-3.4875],["Puentedey",43.0089,-3.7431],["Arija",42.9939,-3.9450]]],
+      ["Maravillas naturales en ruta al Camino",191,[["Orbaneja del Castillo",42.7168,-3.7500],["Villadiego",42.5158,-4.0099],["Sasamón",42.4182,-4.0442],["Castrojeriz",42.2899,-4.1433]]],
+      ["Caminos ducales y joyas silenciosas",152,[["Lerma",42.0274,-3.7593],["Santa María del Campo",42.1316,-3.9759],["Quintanilla del Agua",42.0334,-3.6525],["San Pedro de Cardeña",42.2990,-3.6215]]],
+      ["De Roma al vino eterno",175,[["Clunia · Huerta de Rey",41.8406,-3.3482],["Caleruega",41.8250,-3.4874],["Peñaranda de Duero",41.6885,-3.4791],["Roa",41.6972,-3.9279]]]
+    ],
+    origen:[["Madrid",27],["Bizkaia",11],["Burgos",9],["Valladolid",8],["Cantabria",7],["Gipuzkoa",5],["Álava",5],["La Rioja",4],["Navarra",4],["Asturias",3]],
+    paises:[["Francia",44],["Portugal",17],["Alemania",10],["Reino Unido",9],["Países Bajos",8],["Bélgica",6],["Italia",6]],
+    extranjeros:0.12 }
+};
+const ORDEN_DIP = ["lleida","girona","soria","burgos"];
+const CLAVE_DEMO = "1234";
+
+/* ============================ DATOS SIMULADOS (siempre los mismos para cada administración) ============================ */
+function semilla(txt){ let h=2166136261; for (const c of txt){ h^=c.charCodeAt(0); h=Math.imul(h,16777619);} return h>>>0; }
+function azar(seed){ let a=seed; return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function simular(id){
+  const d = DIP[id], r = azar(semilla(id+"-temporada-2027"));
+  const empezaron = Math.round(1460*d.escala*(0.92+r()*0.16));
+  const pesos = d.rutas.map(()=>0.5+r());
+  const sumaPesos = pesos.reduce((a,b)=>a+b,0);
+  const rutasPorMotero = 2.2+r()*0.6;
+  let sellos=0, completadas=0, km=0;
+  const rutas = d.rutas.map(([nombre,kmR,puntos],i)=>{
+    const empiezan = Math.round(empezaron*rutasPorMotero*pesos[i]/sumaPesos);
+    const pct = 0.58+r()*0.24;
+    const acaban = Math.round(empiezan*pct);
+    const porPunto = puntos.map((p,j)=>{
+      const f = puntos.length===1?1:1-(1-pct)*(j/(puntos.length-1));
+      return Math.round(empiezan*f*(0.97+r()*0.06));
+    });
+    sellos += porPunto.reduce((a,b)=>a+b,0); completadas += acaban; km += acaban*kmR + (empiezan-acaban)*kmR*0.45;
+    const top = porPunto.indexOf(Math.max(...porPunto));
+    return { nombre, km:kmR, puntos, empiezan, acaban, pct, porPunto, top };
+  });
+  const completos = Math.max(3, Math.round(empezaron*(0.022+r()*0.018)));
+  const curva = [0.9,1.4,3.6,8.2,12.4,14.1,15.8,13.2,12.9,9.6,3.8,1.2];
+  const meses = curva.map(v=>Math.round(empezaron*v/100*(0.9+r()*0.2)*1.35));
+  const semana = [6,5,6,7,13,33,30].map(v=>Math.round(sellos*v/100*(0.94+r()*0.12)));
+  const nacionales = Math.round(empezaron*(1-d.extranjeros)), extranjeros = empezaron-nacionales;
+  const totalOrig = d.origen.reduce((a,[,v])=>a+v,0), totalPais = d.paises.reduce((a,[,v])=>a+v,0);
+  const origen = d.origen.map(([n,v])=>[n,Math.round(nacionales*v/totalOrig*(0.95+r()*0.1))]).sort((a,b)=>b[1]-a[1]);
+  const paises = d.paises.map(([n,v])=>[n,Math.round(extranjeros*v/totalPais*(0.95+r()*0.1))]).sort((a,b)=>b[1]-a[1]);
+  const motos = [["trail",44],["naked",18],["turismo",16],["custom",11],["deportiva",7],["scooter",4]].map(([k,v])=>[k,Math.round(empezaron*v/100*(0.94+r()*0.12))]);
+  const munis = {}; rutas.forEach(rt=>rt.puntos.forEach(([n],j)=>{ const nm=n.split(" · ").pop(); munis[nm]=(munis[nm]||0)+Math.round(rt.porPunto[j]*(0.18+r()*0.25)); }));
+  const paradas = Object.entries(munis).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const unDia = 0.42+r()*0.1, unaNoche = 0.33+r()*0.08;
+  const estancia = [["est1",Math.round(empezaron*unDia)],["est2",Math.round(empezaron*unaNoche)],["est3",0]];
+  estancia[2][1] = Math.max(0, empezaron-estancia[0][1]-estancia[1][1]);
+  const dias = (estancia[0][1]*1 + estancia[1][1]*2 + estancia[2][1]*3.3)/empezaron;
+  const grupo = Math.round(empezaron*(0.37+r()*0.1));
+  // Últimos sellos (feed)
+  const orig = [...origen.slice(0,6).map(o=>o[0]), ...paises.slice(0,3).map(p=>p[0])];
+  const feed = []; let minutos = 2;
+  for (let k=0;k<9;k++){
+    const rt = rutas[Math.floor(r()*rutas.length)], j = Math.floor(r()*rt.puntos.length);
+    feed.push({ min:minutos, orig: orig[Math.floor(r()*orig.length)], ruta: rt.nombre, punto: rt.puntos[j][0], n:j+1, de:rt.puntos.length, fin: j===rt.puntos.length-1 });
+    minutos += 3+Math.floor(r()*24);
+  }
+  // Sitios de la ruta (ejemplos sin nombres de negocios reales)
+  const tiposSitio = ["hotel","restaurante","gasolinera","taller","restaurante","mirador"];
+  const esNatural = (n)=>/^(Port|Coll|Collada|Laguna|Lagunas|Cañón|Sad Hill|Castillo|Castell)\b/.test(n); // en un puerto o un paraje, un mirador; en un pueblo, lo demás
+  const sitios = []; rutas.slice(0,5).forEach((rt,i)=>{ rt.puntos.slice(0,2).forEach(([n],j)=>{ const tipo = esNatural(n) ? "mirador" : tiposSitio[(i*2+j)%tiposSitio.length]; sitios.push({ tipo: tipo==="mirador" && !esNatural(n) ? "restaurante" : tipo, muni: n.split(" · ").pop(), ruta: rt.nombre, ok: (i+j)%4!==3 }); }); });
+  return { empezaron, sellos, completadas, completos, km:Math.round(km), dias, rutas, meses, semana, origen, paises, motos, paradas, estancia, grupo, feed, sitios };
+}
+
+/* ============================ ESTADO Y AYUDAS ============================ */
+let sellosTodos = false;
+let LANG = "es", ACT = null, DATOS = null, PEST = "resumen", mapa = null, capas = [], rutaSel = -1;
+const $ = (id)=>document.getElementById(id);
+const t = (k,v)=>{ let s = (T[LANG] && T[LANG][k]!==undefined) ? T[LANG][k] : T.es[k]; if (v && typeof s==="string") for (const [a,b] of Object.entries(v)) s=s.split("{"+a+"}").join(b); return s; };
+const nom = (n)=> (NOMS[LANG] && NOMS[LANG][n]) || n;
+const num = (n)=>{ const loc = LANG==="ca"?"ca-ES":"es-ES"; try { return new Intl.NumberFormat(loc,{useGrouping:"always"}).format(Math.round(n)); } catch(e){ return new Intl.NumberFormat(loc).format(Math.round(n)); } }; // «6.538», no «6538»
+const dec = (n)=> new Intl.NumberFormat(LANG==="ca"?"ca-ES":"es-ES",{minimumFractionDigits:1,maximumFractionDigits:1}).format(n);
+const esc = (s)=> String(s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function guardar(k,v){ try{ sessionStorage.setItem(k,v); }catch(e){} }
+function leer(k){ try{ return sessionStorage.getItem(k); }catch(e){ return null; } }
+function borrar(k){ try{ sessionStorage.removeItem(k); }catch(e){} }
+
+function escudoSvg(d){
+  return `<svg width="52" height="56" viewBox="0 0 52 56" aria-hidden="true"><path d="M26 2 L48 9 V28 C48 41 38 50 26 54 C14 50 4 41 4 28 V9 Z" fill="#F1EEE9" stroke="#1B1B1B" stroke-width="2"/><text x="26" y="35" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="800" font-size="20" fill="#1B1B1B">${d.inicial}</text></svg>`;
+}
+
+/* ============================ PINTAR TEXTOS ============================ */
+const FIJOS = { "t-portal":"portal","t-demo":"demo","salir":"salir","t-entra":"entra","t-entra-sub":"entraSub","t-dip":"dip","t-clave":"clave","t-entrar":"entrar","t-nota-demo":"notaDemo",
+  "t-aviso-sim":"avisoSim","t-por-mes":"porMes","t-top-rutas":"topRutas","t-top-rutas-sub":"topRutasSub","t-por-mes-sub":"porMesSub","t-actividad":"actividad","t-actividad-sub":"actividadSub","t-mapa":"mapa","t-mapa-sub":"mapaSub","t-mapa-leyenda":"mapaLeyenda",
+  "t-tabla-rutas":"tablaRutas","t-tabla-rutas-sub":"tablaRutasSub","t-sellos":"sellos","t-sellos-sub":"sellosSub","t-origen-es":"origenEs","t-origen-es-sub":"origenEsSub","t-origen-ext":"origenExt","t-origen-ext-sub":"origenExtSub",
+  "t-motos":"motos","t-motos-sub":"motosSub","t-dias":"diasSem","t-dias-sub":"diasSemSub","t-paradas":"paradas","t-paradas-sub":"paradasSub","t-estancia":"estancia","t-estancia-sub":"estanciaSub",
+  "t-sitios":"sitios","t-sitios-sub":"sitiosSub","t-nuevo-sitio":"nuevoSitio","t-nuevo-sitio-sub":"nuevoSitioSub","t-s-tipo":"sTipo","t-s-nombre":"sNombre","t-s-muni":"sMuni","t-s-dir":"sDir","t-s-web":"sWeb","t-s-tel":"sTel","t-s-ruta":"sRuta","t-s-contacto":"sContacto","t-s-porque":"sPorque","t-s-permiso":"sPermiso","t-s-patro":"sPatro","t-s-enviar":"sEnviar","bajar-plantilla":"plantilla","t-plantilla-nota":"plantillaNota",
+  "t-api":"api","t-api-sub":"apiSub","t-api-resumen":"apiResumen","t-api-resumen-sub":"apiResumenSub","t-api-aviso":"apiAviso","t-api-aviso-sub":"apiAvisoSub","bajar-rutas":"bajarRutas","bajar-moteros":"bajarMoteros","bajar-todo":"bajarTodo","t-privacidad":"privacidad" };
+function pintarTextos(){
+  document.documentElement.lang = LANG;
+  for (const [id,k] of Object.entries(FIJOS)) { const el=$(id); if (el) el.textContent = t(k); }
+  ["t-api-1","t-api-2","t-api-3"].forEach((id,i)=>{ $(id).innerHTML = t("api"+(i+1)); });
+  document.querySelectorAll(".idiomas button").forEach(b=>b.classList.toggle("on", b.dataset.l===LANG));
+  const sel = $("sel-dip"), elegido = sel.value || ORDEN_DIP[0];
+  sel.innerHTML = ORDEN_DIP.map(id=>`<option value="${id}">${esc(DIP[id].nombre[LANG])}</option>`).join("");
+  sel.value = elegido;
+  document.title = "MOTOCLUBes · " + t("portal");
+}
+
+/* ============================ ENTRADA ============================ */
+$("sel-dip").addEventListener("change", (e)=>{ const d = DIP[e.target.value]; if (d && d.idioma!==LANG) { LANG = d.idioma; pintarTextos(); } });
+$("form-entrada").addEventListener("submit", (e)=>{
+  e.preventDefault();
+  if ($("clave").value.trim() !== CLAVE_DEMO) { $("error").textContent = t("errorClave"); $("clave").select(); return; }
+  $("error").textContent = ""; entrar($("sel-dip").value, true);
+});
+$("clave").addEventListener("input", ()=>{ $("error").textContent = ""; });
+$("salir").addEventListener("click", ()=>{ borrar("mc_portal_dip"); ACT=null; $("clave").value=""; $("vista-panel").classList.add("oculto"); $("vista-entrada").classList.remove("oculto"); $("salir").classList.add("oculto"); window.scrollTo(0,0); });
+document.querySelectorAll(".idiomas button").forEach(b=>b.addEventListener("click", ()=>{ LANG=b.dataset.l; guardar("mc_portal_l",LANG); pintarTextos(); if (ACT) pintarPanel(); }));
+
+function entrar(id, ponerIdioma){
+  ACT = id; DATOS = simular(id); guardar("mc_portal_dip", id);
+  if (ponerIdioma) { LANG = DIP[id].idioma; guardar("mc_portal_l", LANG); pintarTextos(); }
+  $("vista-entrada").classList.add("oculto"); $("vista-panel").classList.remove("oculto"); $("salir").classList.remove("oculto");
+  PEST = "resumen"; rutaSel = -1; sellosTodos = false; pintarPanel(); window.scrollTo(0,0);
+}
+
+/* ============================ PANEL ============================ */
+const PESTANAS = [["resumen","pResumen"],["rutas","pRutas"],["moteros","pMoteros"],["sitios","pSitios"],["api","pApi"]];
+function pintarPanel(){
+  const d = DIP[ACT], D = DATOS;
+  $("escudo").innerHTML = d.logo ? `<img src="${esc(d.logo)}" alt="${esc(d.nombre[LANG])}">` : escudoSvg(d);
+  $("escudo").classList.toggle("con-logo", !!d.logo);
+  $("dip-nombre").textContent = d.nombre[LANG];
+  const nPuntos = d.rutas.reduce((a,r)=>a+r[2].length,0);
+  $("dip-prog").textContent = d.programa[LANG] + " · " + t("programa",{n:d.rutas.length,k:nPuntos}) + (d.propuestas ? " · " + t("propuestas") : "");
+  $("pestanas").innerHTML = PESTANAS.map(([p,k])=>`<button type="button" data-p="${p}" class="${p===PEST?"on":""}">${esc(t(k))}</button>`).join("");
+  $("pestanas").querySelectorAll("button").forEach(b=>b.addEventListener("click", ()=>{ PEST=b.dataset.p; pintarPanel(); }));
+  document.querySelectorAll("#vista-panel > section").forEach(s=>s.classList.toggle("oculto", s.dataset.p!==PEST));
+  // Resumen
+  $("kpis").innerHTML = [
+    [num(D.empezaron),"kEmpezaron"],[num(D.sellos),"kSellos"],[num(D.completadas),"kRutas"],[num(D.completos),"kCompletos"],[num(D.km),"kKm"],[dec(D.dias),"kDias"]
+  ].map(([n,k])=>`<div class="kpi"><div class="n">${n}</div><div class="t">${esc(t(k))}</div></div>`).join("");
+  barras("g-mes","g-mes-ejes", D.meses, T[LANG].meses, (v,i)=>`${T[LANG].meses[i]}: ${num(v)}`);
+  hbars("g-top-rutas", [...D.rutas].sort((a,b)=>b.acaban-a.acaban).slice(0,5).map(r=>[r.nombre,r.acaban]));
+  $("actividad").innerHTML = D.feed.map(f=>{
+    const cuando = f.min<60 ? t("haceMin",{n:f.min}) : t("haceH",{n:Math.floor(f.min/60)});
+    const que = `${esc(t("motDe",{o:nom(f.orig)}))} · ${esc(t("selloEn",{p:f.punto}))} · ${esc(f.ruta)} (${esc(t("deN",{a:f.n,b:f.de}))})${f.fin?" · <b>"+esc(t("rutaHecha"))+"</b>":""}`;
+    return `<li><span class="cuando">${esc(cuando)}</span><span class="punto-sello${f.fin?" fin":""}"></span><span>${que}</span></li>`;
+  }).join("");
+  // Rutas
+  $("tabla-rutas").innerHTML = `<thead><tr><th>${esc(t("cRuta"))}</th><th class="num">${esc(t("cKm"))}</th><th class="num">${esc(t("cEmpiezan"))}</th><th class="num">${esc(t("cAcaban"))}</th><th class="num">${esc(t("cPct"))}</th><th>${esc(t("cTop"))}</th></tr></thead><tbody>` +
+    D.rutas.map((rt,i)=>`<tr class="fila-ruta${i===rutaSel?" on":""}" data-i="${i}" tabindex="0"><td><span class="marca-ruta"></span>${esc(rt.nombre)}</td><td class="num">${rt.km}</td><td class="num">${num(rt.empiezan)}</td><td class="num">${num(rt.acaban)}</td><td class="num">${Math.round(rt.pct*100)}%</td><td>${esc(rt.puntos[rt.top][0])}</td></tr>`).join("") + "</tbody>";
+  $("tabla-rutas").querySelectorAll("tr.fila-ruta").forEach(tr=>{ const fn=()=>{ rutaSel = (rutaSel===+tr.dataset.i)?-1:+tr.dataset.i; pintarPanel(); }; tr.addEventListener("click",fn); tr.addEventListener("keydown",(e)=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); fn(); } }); });
+  const filasSellos = []; D.rutas.forEach(rt=>rt.puntos.forEach((p,j)=>filasSellos.push([p[0],rt.nombre,rt.porPunto[j]])));
+  filasSellos.sort((a,b)=>b[2]-a[2]);
+  const verSellos = sellosTodos ? filasSellos : filasSellos.slice(0,10);
+  $("tabla-sellos").innerHTML = `<thead><tr><th>${esc(t("cPunto"))}</th><th>${esc(t("cRuta"))}</th><th class="num">${esc(t("cSellos"))}</th></tr></thead><tbody>` + verSellos.map(f=>`<tr><td>${esc(f[0])}</td><td>${esc(f[1])}</td><td class="num">${num(f[2])}</td></tr>`).join("") + "</tbody>";
+  $("ver-sellos").textContent = sellosTodos ? t("verMenos") : t("verTodos",{n:filasSellos.length});
+  $("ver-sellos").classList.toggle("oculto", filasSellos.length<=10);
+  if (PEST==="rutas") setTimeout(pintarMapa, 30);
+  // Moteros
+  hbars("g-prov", D.origen.map(([n,v])=>[nom(n),v]));
+  hbars("g-pais", D.paises.map(([n,v])=>[nom(n),v]));
+  hbars("g-moto", D.motos.map(([k,v])=>[T[LANG].motoTipos[k],v]));
+  barras("g-dia","g-dia-ejes", D.semana, T[LANG].semana, (v,i)=>`${T[LANG].semana[i]}: ${num(v)}`);
+  hbars("g-paradas", D.paradas);
+  hbars("g-estancia", [...D.estancia.map(([k,v])=>[t(k),v]), [t("grupo"),D.grupo], [t("solos"),D.empezaron-D.grupo]]);
+  // Sitios
+  pintarSitios();
+  $("s-tipo").innerHTML = Object.entries(T[LANG].tipos).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("");
+  $("s-ruta").innerHTML = `<option value="">${esc(t("todasRutas"))}</option>` + d.rutas.map(r=>`<option>${esc(r[0])}</option>`).join("");
+  // Servicio web
+  const muestra = { administracion: ACT, programa: d.programa.es, desde: "2027-04-01", hasta: "2027-10-31", datos_simulados: true,
+    moteros_empezaron: D.empezaron, sellos: D.sellos, rutas_completadas: D.completadas, pasaportes_completos: D.completos, km_en_la_provincia: D.km, dias_media_en_la_provincia: +D.dias.toFixed(1),
+    rutas: D.rutas.slice(0,2).map(rt=>({ nombre: rt.nombre, km: rt.km, empiezan: rt.empiezan, acaban: rt.acaban, sellos: Object.fromEntries(rt.puntos.map((p,j)=>[p[0], rt.porPunto[j]])) })),
+    procedencia: { espana: Object.fromEntries(D.origen.slice(0,3)), otros_paises: Object.fromEntries(D.paises.slice(0,3)) } };
+  $("api-resumen").textContent = `GET https://api.motoclubes.es/v1/pasaporte/${ACT}/resumen?desde=2027-04-01&hasta=2027-10-31\nAuthorization: Bearer <${t("ejemplo").toLowerCase()}-clave>\n\n` + JSON.stringify(muestra,null,2) + "\n// …";
+  const f0 = D.feed[0], rt0 = D.rutas.find(r=>r.nombre===f0.ruta);
+  const aviso = { evento: "sello", administracion: ACT, ruta: f0.ruta, punto: f0.punto, numero: f0.n, de: f0.de, ruta_completada: f0.fin, fecha: "2027-06-14T11:42:07+02:00",
+    motero: { codigo: "m-7f3a9c", procedencia: { pais: DIP[ACT].paises.some(p=>p[0]===f0.orig)?f0.orig:"España", provincia: DIP[ACT].paises.some(p=>p[0]===f0.orig)?null:f0.orig }, moto: "trail", en_grupo: true }, km_ruta: rt0 ? rt0.km : null };
+  $("api-aviso").textContent = `POST https://<vuestro-sistema>/pasaporte\n\n` + JSON.stringify(aviso,null,2);
+}
+
+function pintarSitios(){
+  const D = DATOS;
+  $("tabla-sitios").innerHTML = `<thead><tr><th>${esc(t("cTipo"))}</th><th>${esc(t("cNombre"))}</th><th>${esc(t("cMuni"))}</th><th>${esc(t("cRuta"))}</th><th>${esc(t("cEstado"))}</th></tr></thead><tbody>` +
+    D.sitios.map(s=>`<tr><td>${esc(T[LANG].tipos[s.tipo]||s.tipo)}</td><td>${esc(s.nombre || (t("ejemplo")+": "+(T[LANG].tipos[s.tipo]||s.tipo)+" · "+s.muni))}</td><td>${esc(s.muni)}</td><td>${esc(s.ruta||t("todasRutas"))}</td><td><span class="etiqueta ${s.ok?"ok":"pend"}">${esc(s.ok?t("enRuta"):t("pendiente"))}</span></td></tr>`).join("") + "</tbody>";
+}
+
+/* ============================ GRÁFICOS (una serie: un color; con tabla y con el número al pasar) ============================ */
+const tip = $("tip");
+function verTip(e,txt){ tip.textContent = txt; tip.style.display="block"; const x = Math.min(e.clientX+12, window.innerWidth-tip.offsetWidth-8); tip.style.left = x+"px"; tip.style.top = (e.clientY-34)+"px"; }
+function quitarTip(){ tip.style.display="none"; }
+function barras(id, idEjes, vals, etiquetas, texto){
+  const max = Math.max(...vals,1);
+  $(id).innerHTML = vals.map((v,i)=>`<div class="col" tabindex="0" data-i="${i}" aria-label="${esc(texto(v,i))}"><div class="b" style="height:${Math.max(1,v/max*100)}%"></div></div>`).join("");
+  $(idEjes).innerHTML = etiquetas.map(e=>`<span>${esc(e)}</span>`).join("");
+  $(id).querySelectorAll(".col").forEach(c=>{ const i=+c.dataset.i; c.addEventListener("mousemove",(e)=>verTip(e,texto(vals[i],i))); c.addEventListener("mouseleave",quitarTip);
+    c.addEventListener("focus",()=>{ const r=c.getBoundingClientRect(); verTip({clientX:r.left+r.width/2,clientY:r.top},texto(vals[i],i)); }); c.addEventListener("blur",quitarTip);
+    c.addEventListener("touchstart",(e)=>{ const tt=e.touches[0]; verTip({clientX:tt.clientX,clientY:tt.clientY},texto(vals[i],i)); setTimeout(quitarTip,1600); },{passive:true}); });
+}
+function hbars(id, filas){
+  const max = Math.max(...filas.map(f=>f[1]),1), total = filas.reduce((a,f)=>a+f[1],0);
+  $(id).innerHTML = filas.map(([n,v])=>`<div class="hbar" title="${esc(n)}: ${num(v)}"><span class="nom">${esc(n)}</span><span class="pista"><span class="llena" style="display:block;width:${v/max*100}%"></span></span><span class="v">${num(v)}</span></div>`).join("");
+}
+
+/* ============================ MAPA ============================ */
+// PASAPORTE-PORTAL-DEMO-1 (Mario 1-dic 22:06: «no me gusta el mapa que ven, podría ser un poco más real»): el mismo mapa que la app
+// (Mapbox «outdoors»: relieve, carreteras y pueblos) con la clave pública que ya usa la web, y cada ruta por la carretera de verdad
+// entre sus puntos de sello (Mapbox Directions, una vez por ruta y guardada en este navegador). Si Mapbox no contesta: el mapa de
+// OpenStreetMap y la línea recta de antes, con su leyenda de «orientativo».
+const MAPBOX = "pk.eyJ1IjoibW90b2NsdWJlcyIsImEiOiJjbXA2cmJxaTUwM3djMnJzZXlvMzBycGg0In0.dw_0jtLStDE_MyCAm6zOig";
+const TRAZAS = {}; // clave de la ruta -> [[lat,lng],...] | "pidiendo" | "no"
+let repintar = 0;
+function claveTraza(rt){ return rt.puntos.map(p=>p[1].toFixed(4)+","+p[2].toFixed(4)).join(";"); }
+function pedirTraza(rt){
+  const k = claveTraza(rt);
+  if (TRAZAS[k]) return;
+  try { const g = localStorage.getItem("mc_portal_traza_"+k); if (g) { const v = JSON.parse(g); if (Array.isArray(v) && v.length>1) { TRAZAS[k] = v; return; } } } catch(e){}
+  TRAZAS[k] = "pidiendo";
+  const coords = rt.puntos.map(p=>p[2].toFixed(5)+","+p[1].toFixed(5)).join(";");
+  fetch(`https://api.mapbox.com/directions/v5/mapbox/driving/${coords}?geometries=geojson&overview=full&access_token=${MAPBOX}`)
+    .then(r=>r.ok ? r.json() : Promise.reject(r.status))
+    .then(j=>{
+      const c = j && j.routes && j.routes[0] && j.routes[0].geometry && j.routes[0].geometry.coordinates;
+      if (!Array.isArray(c) || c.length<2) throw 0;
+      const pts = c.map(([x,y])=>[+y.toFixed(5), +x.toFixed(5)]);
+      TRAZAS[k] = pts;
+      try { localStorage.setItem("mc_portal_traza_"+k, JSON.stringify(pts)); } catch(e){}
+      clearTimeout(repintar); repintar = setTimeout(()=>{ if (mapa && PEST==="rutas") pintarMapa(true); }, 120);
+    })
+    .catch(()=>{ TRAZAS[k] = "no"; });
+}
+function capaFondo(Lf){
+  const osm = ()=>Lf.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 16, attribution: "© OpenStreetMap" });
+  const mb = Lf.tileLayer(`https://api.mapbox.com/styles/v1/mapbox/outdoors-v12/tiles/512/{z}/{x}/{y}@2x?access_token=${MAPBOX}`,
+    { tileSize:512, zoomOffset:-1, maxZoom:16, attribution:'© <a href="https://www.mapbox.com/about/maps/" target="_blank" rel="noopener">Mapbox</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' });
+  let fallos = 0, buenas = 0;
+  mb.on("tileload", ()=>{ buenas++; });
+  mb.on("tileerror", ()=>{ if (++fallos>=3 && !buenas && mapa && mapa.hasLayer(mb)) { mapa.removeLayer(mb); osm().addTo(mapa); } });
+  return mb;
+}
+function pintarMapa(sinEncuadre){
+  if (typeof window.L === "undefined") return;
+  const Lf = window.L, D = DATOS;
+  if (!mapa) {
+    mapa = Lf.map("mapa", { scrollWheelZoom:false, attributionControl:true });
+    capaFondo(Lf).addTo(mapa);
+  }
+  mapa.invalidateSize();
+  capas.forEach(c=>mapa.removeLayer(c)); capas = [];
+  const maxS = Math.max(...D.rutas.flatMap(r=>r.porPunto),1);
+  const todos = [];
+  let todasPorCarretera = true;
+  // Primero las que no están elegidas y la elegida encima de todo.
+  const orden = D.rutas.map((rt,i)=>i).sort((a,b)=>(a===rutaSel)-(b===rutaSel));
+  orden.forEach((i)=>{
+    const rt = D.rutas[i];
+    const on = i===rutaSel, apagada = rutaSel>=0 && !on;
+    pedirTraza(rt);
+    const traza = TRAZAS[claveTraza(rt)];
+    const porCarretera = Array.isArray(traza);
+    if (!porCarretera) todasPorCarretera = false;
+    const pts = porCarretera ? traza : rt.puntos.map(p=>[p[1],p[2]]);
+    todos.push(...rt.puntos.map(p=>[p[1],p[2]]));
+    if (on) capas.push(Lf.polyline(pts, { color:"#fff", weight:9, opacity:0.95, interactive:false }).addTo(mapa)); // borde blanco
+    const linea = Lf.polyline(pts, { color: on ? "#FF7A1A" : "#2B2B2B", weight: on?5:3, opacity: apagada?0.22:(on?1:0.6), dashArray: porCarretera||on ? null : "6 6" }).addTo(mapa);
+    linea.bindTooltip(rt.nombre, { sticky:true }); linea.on("click", ()=>{ rutaSel = on?-1:i; pintarPanel(); });
+    capas.push(linea);
+    rt.puntos.forEach((p,j)=>{
+      const c = Lf.circleMarker([p[1],p[2]], { radius: 5+11*Math.sqrt(rt.porPunto[j]/maxS), color:"#fff", weight:2, fillColor: on?"#FF7A1A":(apagada?"#D6D1C8":"#1B1B1B"), fillOpacity: apagada?0.5:0.9 }).addTo(mapa);
+      c.bindTooltip(`<b>${esc(p[0])}</b><br>${esc(rt.nombre)}<br>${esc(t("cSellos"))}: ${num(rt.porPunto[j])}`);
+      capas.push(c);
+    });
+  });
+  $("t-mapa-leyenda").textContent = t(todasPorCarretera ? "mapaLeyendaCarretera" : "mapaLeyenda");
+  if (sinEncuadre) return;
+  const marco = rutaSel>=0 ? (Array.isArray(TRAZAS[claveTraza(D.rutas[rutaSel])]) ? TRAZAS[claveTraza(D.rutas[rutaSel])] : D.rutas[rutaSel].puntos.map(p=>[p[1],p[2]])) : todos;
+  mapa.fitBounds(Lf.latLngBounds(marco).pad(0.15));
+}
+
+$("ver-sellos").addEventListener("click", ()=>{ sellosTodos = !sellosTodos; pintarPanel(); });
+
+/* ============================ FORMULARIO DE SITIOS ============================ */
+$("form-sitio").addEventListener("submit",(e)=>{
+  e.preventDefault();
+  const s = { tipo:$("s-tipo").value, nombre:$("s-nombre").value.trim(), muni:$("s-muni").value.trim(), ruta:$("s-ruta").value, ok:false };
+  if (!s.nombre || !s.muni || !$("s-permiso").checked) return;
+  DATOS.sitios.unshift(s); pintarSitios();
+  const ok = $("ok-sitio"); ok.textContent = t("okSitio"); ok.style.display = "block";
+  e.target.reset(); setTimeout(()=>{ ok.style.display="none"; }, 6000);
+});
+
+/* ============================ BAJAR DATOS (CSV) ============================ */
+function bajar(nombre, filas){
+  const csv = "﻿" + filas.map(f=>f.map(c=>{ const s=String(c??""); return /[";\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; }).join(";")).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})); a.download = nombre; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+const filasRutas = ()=>[[t("cRuta"),t("cKm"),t("cEmpiezan"),t("cAcaban"),"%",t("cTop")], ...DATOS.rutas.map(r=>[r.nombre,r.km,r.empiezan,r.acaban,Math.round(r.pct*100),r.puntos[r.top][0]])];
+const filasMoteros = ()=>[[t("origenEs"),""], ...DATOS.origen.map(([n,v])=>[nom(n),v]), [], [t("origenExt"),""], ...DATOS.paises.map(([n,v])=>[nom(n),v]), [], [t("motos"),""], ...DATOS.motos.map(([k,v])=>[T[LANG].motoTipos[k],v]), [], [t("estancia"),""], ...DATOS.estancia.map(([k,v])=>[t(k),v])];
+$("bajar-rutas").addEventListener("click", ()=>bajar(`pasaporte-${ACT}-rutas-SIMULADO.csv`, filasRutas()));
+$("bajar-moteros").addEventListener("click", ()=>bajar(`pasaporte-${ACT}-moteros-SIMULADO.csv`, filasMoteros()));
+$("bajar-todo").addEventListener("click", ()=>{ const s=[[t("cPunto"),t("cRuta"),t("cSellos")]]; DATOS.rutas.forEach(r=>r.puntos.forEach((p,j)=>s.push([p[0],r.nombre,r.porPunto[j]]))); bajar(`pasaporte-${ACT}-todo-SIMULADO.csv`, [...filasRutas(), [], ...s, [], ...filasMoteros()]); });
+$("bajar-plantilla").addEventListener("click", ()=>bajar(`plantilla-sitios-${ACT||"ruta"}.csv`, [[t("sTipo"),t("sNombre"),t("sMuni"),t("sDir"),t("sWeb"),t("sTel"),t("sRuta"),t("sContacto"),t("sPorque"),t("sPermiso"),t("sPatro")], [T[LANG].tipos.restaurante,"","","","https://","","","","","sí",""]]));
+
+/* ============================ ARRANQUE ============================ */
+(function(){
+  const l = leer("mc_portal_l"); if (l && T[l]) LANG = l;
+  pintarTextos();
+  const d = leer("mc_portal_dip"); if (d && DIP[d]) entrar(d, false);
+  window.addEventListener("resize", ()=>{ if (mapa && PEST==="rutas") mapa.invalidateSize(); });
+})();
+</script>
+</body>
+</html>
