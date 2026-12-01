@@ -53,6 +53,9 @@ label.campo{display:block;font-size:13px;font-weight:700;color:var(--texto-2);ma
 .cabecera{display:flex;align-items:center;gap:14px;margin-bottom:6px}
 .escudo{width:56px;height:56px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
 .escudo img{max-width:56px;max-height:56px}
+/* PASAPORTE-PORTAL-DEMO-1: logos de verdad (los que manda Mario), anchos: tarjeta blanca y alto fijo */
+.escudo.con-logo{width:auto;height:74px;background:#fff;border:1px solid var(--borde);border-radius:14px;padding:8px 14px}
+.escudo.con-logo img{max-width:220px;max-height:58px;width:auto;height:auto}
 .cabecera h1{font-size:24px;letter-spacing:-.5px;line-height:1.15}
 .cabecera .prog{color:var(--texto-2);font-size:14px;font-weight:600}
 .aviso-sim{display:flex;gap:10px;align-items:flex-start;background:var(--naranja-suave);border:1px solid #FFD9BD;color:#7C2D12;border-radius:12px;padding:10px 13px;font-size:13.5px;margin:14px 0 4px}
@@ -84,7 +87,7 @@ label.campo{display:block;font-size:13px;font-weight:700;color:var(--texto-2);ma
 .tip{position:fixed;z-index:2000;pointer-events:none;background:var(--negro);color:#fff;font-size:12.5px;padding:6px 9px;border-radius:8px;display:none;white-space:nowrap}
 .actividad li{list-style:none;display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--borde);font-size:13.5px}
 .actividad li:first-child{border-top:0}
-.actividad .cuando{color:var(--texto-3);width:70px;flex-shrink:0;font-variant-numeric:tabular-nums}
+.actividad .cuando{color:var(--texto-3);width:86px;flex-shrink:0;font-variant-numeric:tabular-nums;white-space:nowrap}
 .punto-sello{width:9px;height:9px;border-radius:50%;background:var(--naranja);margin-top:6px;flex-shrink:0}
 .punto-sello.fin{background:var(--ok)}
 table{width:100%;border-collapse:collapse;font-size:13.5px}
@@ -119,6 +122,8 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
   .barras{height:150px}
   .cabecera h1{font-size:20px}
   #mapa{height:340px}
+  .escudo.con-logo{height:56px;padding:6px 10px}
+  .escudo.con-logo img{max-width:150px;max-height:42px}
   .hbar{grid-template-columns:minmax(80px,120px) 1fr 46px}
 }
 </style>
@@ -250,7 +255,7 @@ const T = {
     actividad: "Últimos sellos", actividadSub: "Llegan al portal al momento, sin nombres.",
     haceMin: "hace {n} min", haceH: "hace {n} h", motDe: "Motero de {o}", selloEn: "sello en {p}", deN: "{a} de {b}", rutaHecha: "¡ruta completada!",
     mapa: "Vuestras rutas y sus puntos de sello", mapaSub: "Toca una ruta en la tabla para verla en el mapa. El círculo es más grande cuantos más sellos.",
-    mapaLeyenda: "Trazado orientativo entre los puntos de sello.",
+    mapaLeyenda: "Trazado orientativo entre los puntos de sello.", mapaLeyendaCarretera: "Recorrido por carretera entre los puntos de sello.",
     tablaRutas: "Rutas", tablaRutasSub: "Cuántos moteros empiezan cada ruta y cuántos la terminan.",
     cRuta: "Ruta", cKm: "Km", cEmpiezan: "La empiezan", cAcaban: "La acaban", cPct: "%", cTop: "Sello más visitado",
     sellos: "Sellos por punto", sellosSub: "Cuántas veces se ha conseguido cada sello.", cPunto: "Punto de sello", cSellos: "Sellos",
@@ -298,7 +303,7 @@ const T = {
     actividad: "Darrers segells", actividadSub: "Arriben al portal a l'instant, sense noms.",
     haceMin: "fa {n} min", haceH: "fa {n} h", motDe: "Motard de {o}", selloEn: "segell a {p}", deN: "{a} de {b}", rutaHecha: "ruta completada!",
     mapa: "Les vostres rutes i els seus punts de segell", mapaSub: "Toqueu una ruta a la taula per veure-la al mapa. El cercle és més gran com més segells.",
-    mapaLeyenda: "Traçat orientatiu entre els punts de segell.",
+    mapaLeyenda: "Traçat orientatiu entre els punts de segell.", mapaLeyendaCarretera: "Recorregut per carretera entre els punts de segell.",
     tablaRutas: "Rutes", tablaRutasSub: "Quants motards comencen cada ruta i quants l'acaben.",
     cRuta: "Ruta", cKm: "Km", cEmpiezan: "La comencen", cAcaban: "L'acaben", cPct: "%", cTop: "Segell més visitat",
     sellos: "Segells per punt", sellosSub: "Quantes vegades s'ha aconseguit cada segell.", cPunto: "Punt de segell", cSellos: "Segells",
@@ -344,7 +349,7 @@ const NOMS = {
 // Moturisme Ara Lleida; Burgos: las 6 de «Burgos en Moto»; Soria: los 5 tramos de Soria 360; Girona: 4 rutas que proponemos nosotros.
 const DIP = {
   lleida: { nombre:{es:"Diputación de Lleida",ca:"Diputació de Lleida"}, programa:{es:"Pasaporte Motero · Moturisme Ara Lleida",ca:"Passaport Motard · Moturisme Ara Lleida"},
-    idioma:"ca", escala:1, logo:null, inicial:"L", prov:"Lleida",
+    idioma:"ca", escala:1, logo:"logos/lleida.svg", inicial:"L", prov:"Lleida",
     rutas:[
       ["La Transpirenaica lleidatana",170,[["Taüll · la Vall de Boí",42.5043,0.8023],["El Pont de Suert",42.4071,0.7396],["Sort",42.4112,1.1299],["La Seu d'Urgell",42.3577,1.4620]]],
       ["Ruta dels Ports",205,[["Vielha",42.7014,0.7960],["Port de la Bonaigua",42.6640,0.9830],["Sort",42.4112,1.1299],["Prullans",42.3792,1.7363]]],
@@ -360,8 +365,8 @@ const DIP = {
     origen:[["Barcelona",31],["Lleida",14],["Tarragona",8],["Girona",7],["Zaragoza",6],["Madrid",6],["Huesca",4],["Valencia",4],["Navarra",3],["Bizkaia",2]],
     paises:[["Francia",46],["Andorra",14],["Alemania",9],["Reino Unido",8],["Países Bajos",7],["Bélgica",6],["Italia",5],["Suiza",5]],
     extranjeros:0.19 },
-  girona: { nombre:{es:"Diputación de Girona",ca:"Diputació de Girona"}, programa:{es:"Pasaporte Motero · Costa Brava y Pirineo de Girona",ca:"Passaport Motard · Costa Brava i Pirineu de Girona"},
-    idioma:"ca", escala:0.78, logo:null, inicial:"G", prov:"Girona", propuestas:true,
+  girona: { nombre:{es:"Patronato de Turismo Costa Brava Girona",ca:"Patronat de Turisme Costa Brava Girona"}, programa:{es:"Pasaporte Motero · Costa Brava y Pirineo de Girona",ca:"Passaport Motard · Costa Brava i Pirineu de Girona"},
+    idioma:"ca", escala:0.78, logo:"logos/girona.svg", inicial:"G", prov:"Girona", propuestas:true,
     rutas:[
       ["Costa Brava",185,[["Tossa de Mar",41.7219,2.9305],["Sant Feliu de Guíxols",41.7804,3.0287],["Begur",41.9543,3.2072],["Cadaqués",42.2881,3.2757]]],
       ["Montseny i Guilleries",150,[["Arbúcies",41.8161,2.5137],["Viladrau",41.8477,2.3894],["Sant Hilari Sacalm",41.8789,2.5085]]],
@@ -372,7 +377,7 @@ const DIP = {
     paises:[["Francia",52],["Alemania",11],["Países Bajos",9],["Bélgica",8],["Reino Unido",7],["Suiza",6],["Italia",4],["Andorra",3]],
     extranjeros:0.27 },
   soria: { nombre:{es:"Diputación de Soria",ca:"Diputació de Sòria"}, programa:{es:"Pasaporte Motero · Soria 360",ca:"Passaport Motard · Soria 360"},
-    idioma:"es", escala:0.55, logo:null, inicial:"S", prov:"Soria",
+    idioma:"es", escala:0.55, logo:"logos/soria.png", inicial:"S", prov:"Soria",
     rutas:[
       ["Soria – Almazán",323,[["Numancia · Garray",41.8153,-2.4464],["Calatañazor",41.6983,-2.8189],["Almazán",41.4870,-2.5329]]],
       ["Almazán – Langa de Duero",240,[["Berlanga de Duero",41.4648,-2.8607],["Castillo de Gormaz",41.4938,-3.0078],["El Burgo de Osma",41.5858,-3.0715],["Langa de Duero",41.6102,-3.4016]]],
@@ -384,7 +389,7 @@ const DIP = {
     paises:[["Francia",38],["Portugal",21],["Alemania",11],["Reino Unido",10],["Países Bajos",8],["Italia",7],["Bélgica",5]],
     extranjeros:0.09 },
   burgos: { nombre:{es:"Diputación de Burgos · SODEBUR",ca:"Diputació de Burgos · SODEBUR"}, programa:{es:"Pasaporte Motero · Burgos en Moto",ca:"Passaport Motard · Burgos en Moto"},
-    idioma:"es", escala:0.82, logo:null, inicial:"B", prov:"Burgos",
+    idioma:"es", escala:0.82, logo:"logos/burgos.jpg", inicial:"B", prov:"Burgos",
     rutas:[
       ["Viaje al centro de la Sierra",195,[["Covarrubias",42.0575,-3.5189],["Santo Domingo de Silos",41.9629,-3.4176],["Sad Hill · Contreras",42.0183,-3.4092],["Lagunas de Neila",42.0603,-2.9965]]],
       ["Del origen del hombre al origen del castellano",263,[["Atapuerca",42.3782,-3.5072],["Poza de la Sal",42.6658,-3.5015],["Oña",42.7343,-3.4118],["Frías",42.7608,-3.2934]]],
@@ -510,7 +515,8 @@ function entrar(id, ponerIdioma){
 const PESTANAS = [["resumen","pResumen"],["rutas","pRutas"],["moteros","pMoteros"],["sitios","pSitios"],["api","pApi"]];
 function pintarPanel(){
   const d = DIP[ACT], D = DATOS;
-  $("escudo").innerHTML = d.logo ? `<img src="${esc(d.logo)}" alt="">` : escudoSvg(d);
+  $("escudo").innerHTML = d.logo ? `<img src="${esc(d.logo)}" alt="${esc(d.nombre[LANG])}">` : escudoSvg(d);
+  $("escudo").classList.toggle("con-logo", !!d.logo);
   $("dip-nombre").textContent = d.nombre[LANG];
   const nPuntos = d.rutas.reduce((a,r)=>a+r[2].length,0);
   $("dip-prog").textContent = d.programa[LANG] + " · " + t("programa",{n:d.rutas.length,k:nPuntos}) + (d.propuestas ? " · " + t("propuestas") : "");
@@ -586,21 +592,66 @@ function hbars(id, filas){
 }
 
 /* ============================ MAPA ============================ */
-function pintarMapa(){
+// PASAPORTE-PORTAL-DEMO-1 (Mario 1-dic 22:06: «no me gusta el mapa que ven, podría ser un poco más real»): el mismo mapa que la app
+// (Mapbox «outdoors»: relieve, carreteras y pueblos) con la clave pública que ya usa la web, y cada ruta por la carretera de verdad
+// entre sus puntos de sello (Mapbox Directions, una vez por ruta y guardada en este navegador). Si Mapbox no contesta: el mapa de
+// OpenStreetMap y la línea recta de antes, con su leyenda de «orientativo».
+const MAPBOX = "pk.eyJ1IjoibW90b2NsdWJlcyIsImEiOiJjbXA2cmJxaTUwM3djMnJzZXlvMzBycGg0In0.dw_0jtLStDE_MyCAm6zOig";
+const TRAZAS = {}; // clave de la ruta -> [[lat,lng],...] | "pidiendo" | "no"
+let repintar = 0;
+function claveTraza(rt){ return rt.puntos.map(p=>p[1].toFixed(4)+","+p[2].toFixed(4)).join(";"); }
+function pedirTraza(rt){
+  const k = claveTraza(rt);
+  if (TRAZAS[k]) return;
+  try { const g = localStorage.getItem("mc_portal_traza_"+k); if (g) { const v = JSON.parse(g); if (Array.isArray(v) && v.length>1) { TRAZAS[k] = v; return; } } } catch(e){}
+  TRAZAS[k] = "pidiendo";
+  const coords = rt.puntos.map(p=>p[2].toFixed(5)+","+p[1].toFixed(5)).join(";");
+  fetch(`https://api.mapbox.com/directions/v5/mapbox/driving/${coords}?geometries=geojson&overview=full&access_token=${MAPBOX}`)
+    .then(r=>r.ok ? r.json() : Promise.reject(r.status))
+    .then(j=>{
+      const c = j && j.routes && j.routes[0] && j.routes[0].geometry && j.routes[0].geometry.coordinates;
+      if (!Array.isArray(c) || c.length<2) throw 0;
+      const pts = c.map(([x,y])=>[+y.toFixed(5), +x.toFixed(5)]);
+      TRAZAS[k] = pts;
+      try { localStorage.setItem("mc_portal_traza_"+k, JSON.stringify(pts)); } catch(e){}
+      clearTimeout(repintar); repintar = setTimeout(()=>{ if (mapa && PEST==="rutas") pintarMapa(true); }, 120);
+    })
+    .catch(()=>{ TRAZAS[k] = "no"; });
+}
+function capaFondo(Lf){
+  const osm = ()=>Lf.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 16, attribution: "© OpenStreetMap" });
+  const mb = Lf.tileLayer(`https://api.mapbox.com/styles/v1/mapbox/outdoors-v12/tiles/512/{z}/{x}/{y}@2x?access_token=${MAPBOX}`,
+    { tileSize:512, zoomOffset:-1, maxZoom:16, attribution:'© <a href="https://www.mapbox.com/about/maps/" target="_blank" rel="noopener">Mapbox</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' });
+  let fallos = 0, buenas = 0;
+  mb.on("tileload", ()=>{ buenas++; });
+  mb.on("tileerror", ()=>{ if (++fallos>=3 && !buenas && mapa && mapa.hasLayer(mb)) { mapa.removeLayer(mb); osm().addTo(mapa); } });
+  return mb;
+}
+function pintarMapa(sinEncuadre){
   if (typeof window.L === "undefined") return;
   const Lf = window.L, D = DATOS;
   if (!mapa) {
     mapa = Lf.map("mapa", { scrollWheelZoom:false, attributionControl:true });
-    Lf.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 15, attribution: "© OpenStreetMap" }).addTo(mapa);
+    capaFondo(Lf).addTo(mapa);
   }
   mapa.invalidateSize();
   capas.forEach(c=>mapa.removeLayer(c)); capas = [];
   const maxS = Math.max(...D.rutas.flatMap(r=>r.porPunto),1);
   const todos = [];
-  D.rutas.forEach((rt,i)=>{
+  let todasPorCarretera = true;
+  // Primero las que no están elegidas y la elegida encima de todo.
+  const orden = D.rutas.map((rt,i)=>i).sort((a,b)=>(a===rutaSel)-(b===rutaSel));
+  orden.forEach((i)=>{
+    const rt = D.rutas[i];
     const on = i===rutaSel, apagada = rutaSel>=0 && !on;
-    const pts = rt.puntos.map(p=>[p[1],p[2]]); todos.push(...pts);
-    const linea = Lf.polyline(pts, { color: on ? "#FF7A1A" : "#8C877F", weight: on?5:3, opacity: apagada?0.25:(on?1:0.7), dashArray: on?null:"6 6" }).addTo(mapa);
+    pedirTraza(rt);
+    const traza = TRAZAS[claveTraza(rt)];
+    const porCarretera = Array.isArray(traza);
+    if (!porCarretera) todasPorCarretera = false;
+    const pts = porCarretera ? traza : rt.puntos.map(p=>[p[1],p[2]]);
+    todos.push(...rt.puntos.map(p=>[p[1],p[2]]));
+    if (on) capas.push(Lf.polyline(pts, { color:"#fff", weight:9, opacity:0.95, interactive:false }).addTo(mapa)); // borde blanco
+    const linea = Lf.polyline(pts, { color: on ? "#FF7A1A" : "#2B2B2B", weight: on?5:3, opacity: apagada?0.22:(on?1:0.6), dashArray: porCarretera||on ? null : "6 6" }).addTo(mapa);
     linea.bindTooltip(rt.nombre, { sticky:true }); linea.on("click", ()=>{ rutaSel = on?-1:i; pintarPanel(); });
     capas.push(linea);
     rt.puntos.forEach((p,j)=>{
@@ -609,7 +660,9 @@ function pintarMapa(){
       capas.push(c);
     });
   });
-  const marco = rutaSel>=0 ? D.rutas[rutaSel].puntos.map(p=>[p[1],p[2]]) : todos;
+  $("t-mapa-leyenda").textContent = t(todasPorCarretera ? "mapaLeyendaCarretera" : "mapaLeyenda");
+  if (sinEncuadre) return;
+  const marco = rutaSel>=0 ? (Array.isArray(TRAZAS[claveTraza(D.rutas[rutaSel])]) ? TRAZAS[claveTraza(D.rutas[rutaSel])] : D.rutas[rutaSel].puntos.map(p=>[p[1],p[2]])) : todos;
   mapa.fitBounds(Lf.latLngBounds(marco).pad(0.15));
 }
 
