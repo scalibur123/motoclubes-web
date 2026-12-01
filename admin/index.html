@@ -383,13 +383,13 @@ input.vacio{border-color:#FFB27A;background:#FFF8F2}
 <main id="v-for" class="oculto">
   <div style="display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap">
     <div style="flex-grow:1" class="partir"><h1>Foro</h1><div class="sub">Abre hilos y contesta como MOTOCLUBes (la cuenta oficial), también en los comentarios de las noticias. «Por contestar» = el último mensaje no es tuyo ni de MOTOCLUBes. Las noticias se publican en su pestaña.</div></div>
-    <label>VER<select id="fo-cat"><option value="pend">Por contestar</option><option value="">Todo</option><option value="noticias">Noticias y sus comentarios</option><option value="general">General</option><option value="rutas">Rutas</option><option value="mecanica">Mecánica</option><option value="equipamiento">Equipamiento</option></select></label>
+    <label>VER<select id="fo-cat"><option value="pend">Por contestar</option><option value="">Todo</option><option value="noticias">Noticias y sus comentarios</option><option value="rutas">Rutas y zonas</option><option value="general">General</option><option value="motos">Motos</option><option value="equipamiento">Equipamiento</option><option value="mecanica">Mecánica</option></select></label>
     <button class="btn" id="fo-nuevo">Nuevo hilo</button>
   </div>
   <div id="fo-aviso"></div>
   <div class="card oculto" id="fo-form" style="display:flex;flex-direction:column;gap:12px">
     <div style="font-weight:800;font-size:18px">Nuevo hilo, firmado por MOTOCLUBes</div>
-    <label>CATEGORÍA<select id="fo-f-cat"><option value="general">General</option><option value="rutas">Rutas</option><option value="mecanica">Mecánica</option><option value="equipamiento">Equipamiento</option></select></label>
+    <label>CATEGORÍA<select id="fo-f-cat"><option value="rutas">Rutas y zonas</option><option value="general">General</option><option value="motos">Motos</option><option value="equipamiento">Equipamiento</option><option value="mecanica">Mecánica</option></select></label>
     <label>TÍTULO<input type="text" id="fo-f-titulo" maxlength="140"></label>
     <label>TEXTO<textarea id="fo-f-texto" rows="12"></textarea></label>
     <label class="check"><input type="checkbox" id="fo-f-como" checked> Publicar como MOTOCLUBes <span class="sub" style="font-weight:500">(si la quitas, sale con tu cuenta)</span></label>
@@ -2819,7 +2819,7 @@ $('h-cifras').onclick = (ev) => { // ADMIN-HECHO-FILTROS-1: «Todo» o la misma 
 }
 
 // ── FORO-ADMIN-WEB-1 (29-oct, 130.ª) · hilos y respuestas como MOTOCLUBes ──
-const FO_CAT = { general: 'General', rutas: 'Rutas', mecanica: 'Mecánica', equipamiento: 'Equipamiento', noticias: 'Noticias' }
+const FO_CAT = { general: 'General', rutas: 'Rutas y zonas', motos: 'Motos', mecanica: 'Mecánica', equipamiento: 'Equipamiento', noticias: 'Noticias' } // FORO-FRANJAS-1 (1-dic): + Motos, «Rutas y zonas» (como en la app)
 let FO = [], foYo = null, foOficial = null, foNombres = {}, foAbierto = null, foPet = 0, foAtendidos = {} // FORO-ATENDIDO-1: hilo → cuándo lo marcaste «No hace falta contestar»
 const foAviso = (t, bien) => { $('fo-aviso').innerHTML = t ? `<div class="aviso ${bien ? 'ok' : 'mal'}">${t}</div>` : '' }
 const foQuien = (id) => id && id === foOficial ? '<b style="color:var(--od)">MOTOCLUBes</b>' : esc(foNombres[id] || 'Rider')
