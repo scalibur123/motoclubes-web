@@ -125,6 +125,8 @@ function mostrarOlvide(e) {
   document.getElementById('email-olvide').value = document.getElementById('email').value.trim()
   document.getElementById('email-olvide').focus()
 }
+// RF-CANJE-CAMARA-1 (2-dic): desde /canjear/, «¿Olvidaste tu contraseña?» llega con #olvide y abre ya esta parte.
+if (location.hash === '#olvide') document.addEventListener('DOMContentLoaded', () => mostrarOlvide({ preventDefault() {} }))
 async function pedirEnlace() {
   const email = document.getElementById('email-olvide').value.trim()
   const btn = document.getElementById('btn-olvide')

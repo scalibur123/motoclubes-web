@@ -38,8 +38,12 @@ input:focus{outline:none;border-color:var(--orange)}
 .resultado.mal{background:rgba(229,62,62,.12);border:2px solid rgba(229,62,62,.35)}
 .icono{font-size:64px;line-height:1;margin-bottom:10px}
 .grande{font-size:34px;font-weight:800;margin-bottom:14px}
-.ok .grande{color:var(--green)} .mal .grande{color:var(--red);font-size:26px}
-.ok p{color:var(--green)} .mal p{color:var(--red)}
+.resultado.ya{background:rgba(255,122,26,.14);border:2px solid rgba(255,122,26,.4)}
+.ok .grande{color:var(--green)} .mal .grande{color:var(--red);font-size:26px} .ya .grande{color:#9C4A0B;font-size:26px}
+.ok p{color:var(--green)} .mal p{color:var(--red)} .ya p{color:#6B4423}
+.cuenta{margin-top:16px;text-align:center;font-size:13px;color:var(--gray)}
+.cuenta button{margin-top:6px;border:none;background:none;color:var(--orange);font:inherit;font-weight:800;cursor:pointer}
+.boton.claro{background:#fff;color:var(--green);border:2px solid rgba(61,187,78,.5)}
 .dato{background:rgba(255,255,255,.75);border-radius:12px;padding:10px 14px;margin:0 0 10px;text-align:left}
 .dato span{display:block;font-size:11px;font-weight:800;color:var(--gray);text-transform:uppercase;letter-spacing:.5px}
 .dato b{display:block;font-size:17px;margin-top:2px}
@@ -64,7 +68,11 @@ input:focus{outline:none;border-color:var(--orange)}
     <div class="grande">Canjeado</div>
     <div class="dato"><span>Motero</span><b id="ok-motero" data-noi18n></b></div>
     <div class="dato"><span>Oferta</span><b id="ok-oferta" data-noi18n></b></div>
+    <div class="dato"><span>Negocio</span><b id="ok-negocio" data-noi18n></b></div>
+    <div class="dato"><span>Hora</span><b id="ok-hora" data-noi18n></b></div>
     <p>Al motero le llega el aviso en la app.</p>
+    <button class="boton claro" id="hecho" type="button">Hecho</button>
+    <p id="hecho-texto" hidden>Puedes cerrar esta página.</p>
     <a class="enlace" href="/negocio/scanner.html">Ir a mi portal</a>
   </div>
 
@@ -73,16 +81,20 @@ input:focus{outline:none;border-color:var(--orange)}
     <div class="grande" id="mal-titulo">No se ha canjeado</div>
     <p id="mal-detalle"></p>
     <button class="boton" id="reintentar" type="button" hidden>Intentar de nuevo</button>
+    <div class="cuenta" id="cuenta" hidden><span id="cuenta-texto" data-noi18n></span><br><button type="button" id="otra-cuenta">Entrar con otra cuenta</button></div>
   </div>
 
   <div id="entrar" class="card" hidden>
     <div class="titulo">Canjear el QR de un motero</div>
-    <p>¿Eres el negocio? Entra con tu cuenta del portal y se canjea al momento. Solo hace falta la primera vez en este móvil.</p>
-    <input id="email" type="email" placeholder="tu@correo.com" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
-    <input id="password" type="password" placeholder="Contraseña" autocomplete="current-password">
-    <div id="aviso" class="aviso" hidden></div>
-    <button class="boton" id="btn-entrar" type="button">Entrar y canjear</button>
-    <a class="enlace" href="/negocio/login.html">¿Olvidaste tu contraseña?</a>
+    <p>¿Eres el negocio? Entra con tu cuenta del portal y se canjea al momento. Normalmente solo hace falta la primera vez en este móvil.</p>
+    <form id="form-entrar" action="#" method="post" autocomplete="on">
+      <input id="email" name="email" type="email" placeholder="tu@correo.com" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <input id="password" name="password" type="password" placeholder="Contraseña" autocomplete="current-password">
+      <div id="aviso" class="aviso" hidden></div>
+      <button class="boton" id="btn-entrar" type="submit">Entrar y canjear</button>
+    </form>
+    <a class="enlace" href="/negocio/login.html#olvide">¿Olvidaste tu contraseña?</a>
+    <p class="cuenta">Solo te pedimos la contraseña en www.motoclubes.es: míralo arriba, en la barra de la dirección.</p>
   </div>
 
   <div id="motero" class="nota" hidden>¿Eres el motero? Este QR es para que lo escanee el negocio. Enséñaselo en tu móvil.</div>
@@ -93,27 +105,53 @@ input:focus{outline:none;border-color:var(--orange)}
 const SUPABASE_URL = 'https://yxmirhpwmdmaxynlshdx.supabase.co'
 const CLAVE = 'sb_publishable_qfrmrp5BiNcg1U0gFtA78w_oRAMGzDi' // la publicable, la misma que el portal (BIZPORTAL-JWT-1)
 const CABECERAS = { 'Content-Type': 'application/json', 'apikey': CLAVE, 'Authorization': 'Bearer ' + CLAVE }
+const ESPERA_MS = 15000 // con la red colgada (un bar con poca cobertura), a los 15 s se dice y sale «Intentar de nuevo»
 const $ = (id) => document.getElementById(id)
 
 // El código, de la dirección (?c=ABCD2345). Con o sin espacios, en mayúsculas.
 let codigo = ''
 try { codigo = (new URLSearchParams(location.search).get('c') || '').replace(/\s+/g, '').toUpperCase() } catch (e) {}
 const codigoBueno = /^[A-Z0-9]{8}$/.test(codigo)
+const CLAVE_HECHO = 'mc_canjeado_' + codigo // revisión: si la página se recarga (Safari, ES · EN), sigue diciendo «Canjeado»
 
 function sesion() {
   try { const s = JSON.parse(localStorage.getItem('business_session') || 'null'); return s && s.token ? s : null } catch (e) { return null }
 }
 function ver(...ids) { ['cargando', 'ok', 'mal', 'entrar', 'motero'].forEach((x) => { $(x).hidden = !ids.includes(x) }) }
-function mal(titulo, detalle, reintentar) {
+function cuenta() { // revisión: con la sesión de otro negocio, poder salir
+  const s = sesion()
+  $('cuenta').hidden = !s
+  if (s) $('cuenta-texto').textContent = (window.MC_LANG === 'en' ? 'Logged in as ' : 'Estás dentro como ') + (s.email || '')
+}
+function mal(titulo, detalle, reintentar, naranja) {
+  $('mal').className = 'resultado ' + (naranja ? 'ya' : 'mal')
+  $('mal').querySelector('.icono').textContent = naranja ? 'ℹ️' : '❌'
   $('mal-titulo').textContent = titulo
   $('mal-detalle').textContent = detalle
   $('reintentar').hidden = !reintentar
+  cuenta()
   ver('mal')
 }
 function pedirEntrar(aviso) {
   $('aviso').hidden = !aviso
   if (aviso) $('aviso').textContent = aviso
   ver('entrar', 'motero')
+}
+function hora(iso) {
+  const d = iso ? new Date(iso) : new Date()
+  try { return d.toLocaleTimeString(window.MC_LANG === 'en' ? 'en-GB' : 'es-ES', { hour: '2-digit', minute: '2-digit' }) } catch (e) { return '' }
+}
+function verCanjeado(h) {
+  $('ok-motero').textContent = h.motero || 'Motero'
+  $('ok-oferta').textContent = h.oferta || ''
+  $('ok-negocio').textContent = h.negocio || ''
+  $('ok-hora').textContent = h.hora || ''
+  ver('ok')
+}
+async function llamar(url, opciones) { // fetch con tope de tiempo
+  const ctl = new AbortController()
+  const t = setTimeout(() => ctl.abort(), ESPERA_MS)
+  try { return await fetch(url, Object.assign({ signal: ctl.signal }, opciones)) } finally { clearTimeout(t) }
 }
 
 let canjeando = false
@@ -125,7 +163,7 @@ async function canjear() {
   ver('cargando')
   let res = null, data = {}
   try {
-    res = await fetch(SUPABASE_URL + '/functions/v1/business-portal', {
+    res = await llamar(SUPABASE_URL + '/functions/v1/business-portal', {
       method: 'POST',
       headers: Object.assign({ 'x-business-token': s.token }, CABECERAS),
       body: JSON.stringify({ action: 'coupon_redeem', payload: { code: codigo } }),
@@ -137,53 +175,64 @@ async function canjear() {
     return
   }
   canjeando = false
-  if (res.status === 401) { // sesión caducada o cerrada: se entra otra vez y se canjea
+  if (res.status === 401 && (data.error === 'no_session' || data.error === 'session_expired')) { // sesión caducada o cerrada
     try { localStorage.removeItem('business_session') } catch (e) {}
     pedirEntrar('Tu sesión ha caducado. Entra otra vez y se canjea.')
     return
   }
-  if (!res.ok || data.error) { // 409: ya canjeado, no es de este negocio… (el texto viene de la base)
-    mal('No se ha canjeado', data.error || 'No se ha podido canjear. Inténtalo de nuevo.', res.status >= 500)
+  if (res.status === 409 && /^Este QR ya se canjeó/.test(String(data.error || ''))) { // ya estaba: no es un fallo
+    mal('Ya está canjeado', data.error, false, true)
     return
   }
-  $('ok-motero').textContent = data.rider || 'Motero'
-  $('ok-oferta').textContent = (data.oferta && data.oferta.titulo) || data.offer_desc || ''
+  if (!res.ok || data.error || data.ok !== true) { // 409: no es de este negocio…; 5xx o respuesta rara: se puede reintentar
+    mal('No se ha canjeado', data.error || 'No se ha podido canjear. Inténtalo de nuevo.', res.status !== 409)
+    return
+  }
+  const h = { motero: data.rider || 'Motero', oferta: (data.oferta && data.oferta.titulo) || data.offer_desc || '',
+              negocio: data.business_name || '', hora: hora(data.redeemed_at) }
+  try { sessionStorage.setItem(CLAVE_HECHO, JSON.stringify(h)) } catch (e) {}
   try { navigator.vibrate && navigator.vibrate([60, 40, 60]) } catch (e) {}
-  ver('ok')
+  verCanjeado(h)
 }
 
 let entrando = false
-async function entrar() {
+async function entrar(ev) {
+  if (ev) ev.preventDefault()
   if (entrando) return
   const email = $('email').value.trim(), password = $('password').value
   if (!email || !password) { pedirEntrar('Por favor rellena todos los campos.'); return }
   entrando = true
   const b = $('btn-entrar'); b.disabled = true; b.textContent = 'Entrando...'
   try {
-    const res = await fetch(SUPABASE_URL + '/functions/v1/business-login', { method: 'POST', headers: CABECERAS, body: JSON.stringify({ email, password }) })
+    const res = await llamar(SUPABASE_URL + '/functions/v1/business-login', { method: 'POST', headers: CABECERAS, body: JSON.stringify({ email, password }) })
     const data = await res.json().catch(() => ({}))
     if (!res.ok || data.error || !data.token) { pedirEntrar(data.error || 'Email o contraseña incorrectos.'); return }
     // Igual que el portal (login.html): un token opaco, nunca el negocio.
     localStorage.setItem('business_session', JSON.stringify({ token: data.token, email: data.email, expires_at: data.expires_at }))
     $('password').value = ''
+    entrando = false; b.disabled = false; b.textContent = 'Entrar y canjear'
     await canjear()
   } catch (e) {
-    pedirEntrar('Error de conexión: ' + (e && e.message ? e.message : e))
+    pedirEntrar('Sin conexión. Inténtalo de nuevo en un momento.')
   } finally {
     entrando = false; b.disabled = false; b.textContent = 'Entrar y canjear'
   }
 }
 
-$('btn-entrar').addEventListener('click', entrar)
-$('password').addEventListener('keydown', (e) => { if (e.key === 'Enter') entrar() })
+$('form-entrar').addEventListener('submit', entrar)
 $('reintentar').addEventListener('click', canjear)
+$('otra-cuenta').addEventListener('click', () => { try { localStorage.removeItem('business_session') } catch (e) {} ; pedirEntrar() })
+$('hecho').addEventListener('click', () => { $('hecho').hidden = true; $('hecho-texto').hidden = false })
 
 if (!codigoBueno) {
   mal('Este enlace no es un QR válido', 'Pide al motero que abra otra vez su QR en la app MOTOCLUBes, o escribe su código en tu portal, en «Escáner».', false)
 } else {
-  $('codigo-texto').textContent = codigo.slice(0, 4) + ' ' + codigo.slice(4)
+  $('codigo-texto').textContent = codigo
   $('codigo').hidden = false
-  canjear()
+  let hecho = null
+  try { hecho = JSON.parse(sessionStorage.getItem(CLAVE_HECHO) || 'null') } catch (e) {}
+  if (hecho) verCanjeado(hecho)
+  else canjear()
 }
 </script>
 </body>

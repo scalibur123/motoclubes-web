@@ -232,12 +232,15 @@ async function processQR(data) {
 
   const offerDesc = redeem.offer_desc
   const riderName = redeem.rider
+  // RF-CANJE-CAMARA-1 (revisión, 2-dic): el apodo del motero y la oferta se limpian antes de pintarlos. Antes el apodo entraba
+  // tal cual en la página: un apodo con código podía llevarse la sesión del negocio.
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 
   document.getElementById('rider-info').innerHTML = `
     <div class="label">Motero</div>
-    <div class="value" style="margin-bottom:10px">🏍️ ${riderName}</div>
+    <div class="value" style="margin-bottom:10px">🏍️ ${esc(riderName)}</div>
     <div class="label">Oferta aplicada</div>
-    <div class="value">${String((redeem.oferta && redeem.oferta.titulo) || offerDesc).replace(/</g, '&lt;')}</div>
+    <div class="value">${esc((redeem.oferta && redeem.oferta.titulo) || offerDesc)}</div>
   `
   document.getElementById('scanner-card').style.display = 'none'
   document.getElementById('result-ok').style.display = 'block'
