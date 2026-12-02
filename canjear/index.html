@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="/negocio/i18n.js"></script> <!-- el portal en inglés (RF-PORTAL-INGLES-1): ?lang=en o el botón ES · EN -->
+<meta charset="UTF-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOTOCLUBes · Canjear QR</title>
+<!-- 🆕 RF-CANJE-CAMARA-1 (2-dic-2026, Mario: «el canje del QR tiene que funcionar por dos vías, sin que el negocio instale nada ni guarde
+     ninguna web en el móvil»). El QR del motero lleva https://www.motoclubes.es/canjear/?c=CODIGO. El negocio lo escanea con la cámara
+     normal del móvil y se abre esta página:
+     · si ya entró en su portal en este navegador (la misma sesión `business_session` de /negocio/), canjea al momento y sale «Canjeado»;
+     · si no, entra UNA vez con su correo y su contraseña del portal y se canjea; la sesión se queda en este móvil.
+     Canjea `business-portal` → `coupon_redeem` → `mc_rf_qr_canjear` (solo un negocio con sesión y solo sus QR; avisa al motero).
+     Esta ruta NO está en los enlaces que abren la app (.well-known): se abre siempre en el navegador, aunque el móvil tenga MOTOCLUBes. -->
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--orange:#FF7A1A;--orange-dark:#E06510;--cream:#F5EFE8;--black:#111;--gray:#555;--green:#276749;--red:#C53030}
+body{font-family:'Manrope',sans-serif;background:var(--cream);min-height:100vh;color:var(--black)}
+header{background:var(--orange);padding:14px 20px;display:flex;align-items:center;gap:10px}
+header img{width:32px;height:32px;border-radius:9px}
+header .marca{font-size:15px;font-weight:800;color:#fff}
+header .sub{font-size:13px;font-weight:600;color:rgba(255,255,255,.85)}
+main{max-width:460px;margin:0 auto;padding:24px 18px 80px}
+.card{background:#fff;border-radius:16px;padding:22px}
+.centro{text-align:center}
+.titulo{font-size:19px;font-weight:800;margin-bottom:8px}
+p{font-size:15px;line-height:1.55;color:var(--gray)}
+input{width:100%;margin-top:12px;padding:13px 14px;font-size:16px;font-family:inherit;border:1.5px solid rgba(0,0,0,.15);border-radius:12px;background:#fff}
+input:focus{outline:none;border-color:var(--orange)}
+.boton{display:block;width:100%;margin-top:16px;padding:14px;border:none;border-radius:50px;background:var(--orange);color:#fff;font-size:16px;font-weight:800;font-family:inherit;cursor:pointer;text-align:center;text-decoration:none}
+.boton:disabled{opacity:.6}
+.enlace{display:block;margin-top:14px;text-align:center;color:var(--orange);font-size:14px;font-weight:700;text-decoration:none}
+.aviso{margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(229,62,62,.12);color:var(--red);font-size:14px;font-weight:600}
+.resultado{border-radius:18px;padding:30px 22px;text-align:center}
+.resultado.ok{background:rgba(61,187,78,.16);border:2px solid rgba(61,187,78,.4)}
+.resultado.mal{background:rgba(229,62,62,.12);border:2px solid rgba(229,62,62,.35)}
+.icono{font-size:64px;line-height:1;margin-bottom:10px}
+.grande{font-size:34px;font-weight:800;margin-bottom:14px}
+.ok .grande{color:var(--green)} .mal .grande{color:var(--red);font-size:26px}
+.ok p{color:var(--green)} .mal p{color:var(--red)}
+.dato{background:rgba(255,255,255,.75);border-radius:12px;padding:10px 14px;margin:0 0 10px;text-align:left}
+.dato span{display:block;font-size:11px;font-weight:800;color:var(--gray);text-transform:uppercase;letter-spacing:.5px}
+.dato b{display:block;font-size:17px;margin-top:2px}
+.nota{margin-top:16px;padding:14px 16px;border-radius:12px;background:rgba(255,122,26,.14);color:#6B4423;font-size:14px;line-height:1.5}
+.codigo{margin-top:18px;text-align:center;font-size:13px;color:var(--gray)}
+.codigo b{font-family:ui-monospace,Menlo,monospace;letter-spacing:.12em;color:var(--black)}
+.spinner{width:34px;height:34px;margin:6px auto 14px;border:3px solid rgba(255,122,26,.25);border-top-color:var(--orange);border-radius:50%;animation:gira .8s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <img src="https://motoclubes.es/email-logo-helmet.png" alt="MOTOCLUBes">
+  <span class="marca">MOTOCLUBes</span><span class="sub">· Rider Friendly</span>
+</header>
+<main>
+  <div id="cargando" class="card centro"><div class="spinner"></div><p>Canjeando…</p></div>
+
+  <div id="ok" class="resultado ok" hidden>
+    <div class="icono">✅</div>
+    <div class="grande">Canjeado</div>
+    <div class="dato"><span>Motero</span><b id="ok-motero" data-noi18n></b></div>
+    <div class="dato"><span>Oferta</span><b id="ok-oferta" data-noi18n></b></div>
+    <p>Al motero le llega el aviso en la app.</p>
+    <a class="enlace" href="/negocio/scanner.html">Ir a mi portal</a>
+  </div>
+
+  <div id="mal" class="resultado mal" hidden>
+    <div class="icono">❌</div>
+    <div class="grande" id="mal-titulo">No se ha canjeado</div>
+    <p id="mal-detalle"></p>
+    <button class="boton" id="reintentar" type="button" hidden>Intentar de nuevo</button>
+  </div>
+
+  <div id="entrar" class="card" hidden>
+    <div class="titulo">Canjear el QR de un motero</div>
+    <p>¿Eres el negocio? Entra con tu cuenta del portal y se canjea al momento. Solo hace falta la primera vez en este móvil.</p>
+    <input id="email" type="email" placeholder="tu@correo.com" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <input id="password" type="password" placeholder="Contraseña" autocomplete="current-password">
+    <div id="aviso" class="aviso" hidden></div>
+    <button class="boton" id="btn-entrar" type="button">Entrar y canjear</button>
+    <a class="enlace" href="/negocio/login.html">¿Olvidaste tu contraseña?</a>
+  </div>
+
+  <div id="motero" class="nota" hidden>¿Eres el motero? Este QR es para que lo escanee el negocio. Enséñaselo en tu móvil.</div>
+
+  <div id="codigo" class="codigo" hidden>Código: <b id="codigo-texto" data-noi18n></b></div>
+</main>
+<script>
+const SUPABASE_URL = 'https://yxmirhpwmdmaxynlshdx.supabase.co'
+const CLAVE = 'sb_publishable_qfrmrp5BiNcg1U0gFtA78w_oRAMGzDi' // la publicable, la misma que el portal (BIZPORTAL-JWT-1)
+const CABECERAS = { 'Content-Type': 'application/json', 'apikey': CLAVE, 'Authorization': 'Bearer ' + CLAVE }
+const $ = (id) => document.getElementById(id)
+
+// El código, de la dirección (?c=ABCD2345). Con o sin espacios, en mayúsculas.
+let codigo = ''
+try { codigo = (new URLSearchParams(location.search).get('c') || '').replace(/\s+/g, '').toUpperCase() } catch (e) {}
+const codigoBueno = /^[A-Z0-9]{8}$/.test(codigo)
+
+function sesion() {
+  try { const s = JSON.parse(localStorage.getItem('business_session') || 'null'); return s && s.token ? s : null } catch (e) { return null }
+}
+function ver(...ids) { ['cargando', 'ok', 'mal', 'entrar', 'motero'].forEach((x) => { $(x).hidden = !ids.includes(x) }) }
+function mal(titulo, detalle, reintentar) {
+  $('mal-titulo').textContent = titulo
+  $('mal-detalle').textContent = detalle
+  $('reintentar').hidden = !reintentar
+  ver('mal')
+}
+function pedirEntrar(aviso) {
+  $('aviso').hidden = !aviso
+  if (aviso) $('aviso').textContent = aviso
+  ver('entrar', 'motero')
+}
+
+let canjeando = false
+async function canjear() {
+  if (canjeando) return
+  const s = sesion()
+  if (!s) { pedirEntrar(); return }
+  canjeando = true
+  ver('cargando')
+  let res = null, data = {}
+  try {
+    res = await fetch(SUPABASE_URL + '/functions/v1/business-portal', {
+      method: 'POST',
+      headers: Object.assign({ 'x-business-token': s.token }, CABECERAS),
+      body: JSON.stringify({ action: 'coupon_redeem', payload: { code: codigo } }),
+    })
+    data = await res.json().catch(() => ({}))
+  } catch (e) {
+    canjeando = false
+    mal('Sin conexión', 'No se ha podido canjear. Comprueba que tienes internet e inténtalo de nuevo.', true)
+    return
+  }
+  canjeando = false
+  if (res.status === 401) { // sesión caducada o cerrada: se entra otra vez y se canjea
+    try { localStorage.removeItem('business_session') } catch (e) {}
+    pedirEntrar('Tu sesión ha caducado. Entra otra vez y se canjea.')
+    return
+  }
+  if (!res.ok || data.error) { // 409: ya canjeado, no es de este negocio… (el texto viene de la base)
+    mal('No se ha canjeado', data.error || 'No se ha podido canjear. Inténtalo de nuevo.', res.status >= 500)
+    return
+  }
+  $('ok-motero').textContent = data.rider || 'Motero'
+  $('ok-oferta').textContent = (data.oferta && data.oferta.titulo) || data.offer_desc || ''
+  try { navigator.vibrate && navigator.vibrate([60, 40, 60]) } catch (e) {}
+  ver('ok')
+}
+
+let entrando = false
+async function entrar() {
+  if (entrando) return
+  const email = $('email').value.trim(), password = $('password').value
+  if (!email || !password) { pedirEntrar('Por favor rellena todos los campos.'); return }
+  entrando = true
+  const b = $('btn-entrar'); b.disabled = true; b.textContent = 'Entrando...'
+  try {
+    const res = await fetch(SUPABASE_URL + '/functions/v1/business-login', { method: 'POST', headers: CABECERAS, body: JSON.stringify({ email, password }) })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok || data.error || !data.token) { pedirEntrar(data.error || 'Email o contraseña incorrectos.'); return }
+    // Igual que el portal (login.html): un token opaco, nunca el negocio.
+    localStorage.setItem('business_session', JSON.stringify({ token: data.token, email: data.email, expires_at: data.expires_at }))
+    $('password').value = ''
+    await canjear()
+  } catch (e) {
+    pedirEntrar('Error de conexión: ' + (e && e.message ? e.message : e))
+  } finally {
+    entrando = false; b.disabled = false; b.textContent = 'Entrar y canjear'
+  }
+}
+
+$('btn-entrar').addEventListener('click', entrar)
+$('password').addEventListener('keydown', (e) => { if (e.key === 'Enter') entrar() })
+$('reintentar').addEventListener('click', canjear)
+
+if (!codigoBueno) {
+  mal('Este enlace no es un QR válido', 'Pide al motero que abra otra vez su QR en la app MOTOCLUBes, o escribe su código en tu portal, en «Escáner».', false)
+} else {
+  $('codigo-texto').textContent = codigo.slice(0, 4) + ' ' + codigo.slice(4)
+  $('codigo').hidden = false
+  canjear()
+}
+</script>
+</body>
+</html>

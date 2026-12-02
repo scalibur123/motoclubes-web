@@ -216,8 +216,11 @@ async function processQR(data) {
   btn.style.display = 'flex'
   btn.disabled = true
 
-  let couponCode = data
-  try { const p = JSON.parse(data); if (p.code) couponCode = p.code } catch(e) {}
+  // RF-CANJE-CAMARA-1 (2-dic-2026): los QR viejos llevan {"mc":"rf","code":…}; los nuevos, el enlace
+  // https://www.motoclubes.es/canjear/?c=CODIGO (para la cámara normal del móvil). El escáner lee los dos.
+  let couponCode = String(data || '').trim()
+  try { const p = JSON.parse(couponCode); if (p && p.code) couponCode = String(p.code) } catch(e) {}
+  try { const u = new URL(couponCode); const c = u.searchParams.get('c'); if (c) couponCode = c } catch(e) {}
 
   let redeem
   try {
