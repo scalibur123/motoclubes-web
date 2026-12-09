@@ -741,7 +741,7 @@ function pintar(r, gpxLibre) {
       (gpxLibre && pts.length ? '<a class="boton boton-suave" id="bajar" href="#">⬇ Descargar GPX</a>' : "") + // GPX-CERRADO-1
       '<a class="boton boton-suave" id="abrirApp" href="' + (esMovil() ? "motoclubes://ruta/" + esc(r.id) : "#") + '">Abrir en la app</a>' + // WEB-ABRIR-APP-1
       '<a class="boton boton-suave" id="noTengoApp" href="' + esc(urlProbar()) + '">No tengo la app</a>' + // WEB-ABRIR-APP-2: a /probar/
-      '<a class="boton boton-suave" id="hacerVideo" href="#">🎬 Vídeo para publicar</a>' + // VIDEO-RUTA-1 · a la vista de todos desde el 25-sep; «para publicar» y no «para Instagram» (Mario: vale para TikTok o cualquier red)
+      (gpxLibre ? '<a class="boton boton-suave" id="hacerVideo" href="#">🎬 Vídeo para publicar</a>' : "") + // GPX-CERRADO-1 (Mario 9-dic 12:04: «el vídeo solo para las tuyas») · VIDEO-RUTA-1 · a la vista de todos desde el 25-sep; «para publicar» y no «para Instagram» (Mario: vale para TikTok o cualquier red)
     "</div>" +
     '<div id="alMovil" class="al-movil" hidden></div>' + // WEB-ABRIR-APP-1: en el ordenador, cómo llevarla al teléfono
     (gpxLibre // GPX-CERRADO-1
