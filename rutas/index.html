@@ -707,7 +707,11 @@ function construirGpx(r, pts) {
   return cab + cuerpo + "\n  </trkseg></trk>\n</gpx>\n";
 }
 
-function pintar(r) {
+/* 🆕 GPX-CERRADO-1 (9-dic-2026, sí de Mario 11:48). Esta página no sabe quién la mira (no hay cuenta) ni si ha navegado la ruta:
+   el GPX solo se baja aquí de las rutas públicas de Mario y de la cuenta oficial (su promoción: Instagram, «Rutas en moto»).
+   Lo dice la base (`mc_gpx_libre`, db/gpx_libre_paso2_crear.sql en motoclubes-v2). Las demás: «Abrir en la app», donde manda la
+   regla de la app (el GPX, de lo que has navegado). Si la pregunta falla, no se ofrece el GPX. */
+function pintar(r, gpxLibre) {
   var pts = puntosDe(r);
   var paradas = paradasConKm(r, pts); // WEB-RUTA-DETALLE-1
   var origen = r.municipio_inicio || r.provincia_inicio || "";
@@ -732,16 +736,19 @@ function pintar(r) {
     '<div class="datos">' + datos + "</div>" +
     (r.description ? '<p class="entradilla" style="margin-top:24px">' + esc(r.description) + "</p>" : "") +
     htmlTerreno(r) + // TERRENO-RUTA-1
-    htmlDentroDeApp(pts.length > 0) + // GPX-INSTAGRAM-1
+    htmlDentroDeApp(gpxLibre && pts.length > 0) + // GPX-INSTAGRAM-1 · GPX-CERRADO-1
     '<div class="acciones" style="justify-content:flex-start;margin-top:30px">' +
-      (pts.length ? '<a class="boton boton-suave" id="bajar" href="#">⬇ Descargar GPX</a>' : "") +
+      (gpxLibre && pts.length ? '<a class="boton boton-suave" id="bajar" href="#">⬇ Descargar GPX</a>' : "") + // GPX-CERRADO-1
       '<a class="boton boton-suave" id="abrirApp" href="' + (esMovil() ? "motoclubes://ruta/" + esc(r.id) : "#") + '">Abrir en la app</a>' + // WEB-ABRIR-APP-1
       '<a class="boton boton-suave" id="noTengoApp" href="' + esc(urlProbar()) + '">No tengo la app</a>' + // WEB-ABRIR-APP-2: a /probar/
       '<a class="boton boton-suave" id="hacerVideo" href="#">🎬 Vídeo para publicar</a>' + // VIDEO-RUTA-1 · a la vista de todos desde el 25-sep; «para publicar» y no «para Instagram» (Mario: vale para TikTok o cualquier red)
     "</div>" +
     '<div id="alMovil" class="al-movil" hidden></div>' + // WEB-ABRIR-APP-1: en el ordenador, cómo llevarla al teléfono
-    '<p class="aviso-beta" style="margin:18px 0 0">El GPX se descarga sin cuenta y sin registro, con las paradas dentro. ' +
-    'Para navegarla con indicaciones, rodarla en grupo y hablar por el intercom, hace falta la app.</p>' +
+    (gpxLibre // GPX-CERRADO-1
+      ? '<p class="aviso-beta" style="margin:18px 0 0">El GPX se descarga sin cuenta y sin registro, con las paradas dentro. ' +
+        'Para navegarla con indicaciones, rodarla en grupo y hablar por el intercom, hace falta la app.</p>'
+      : '<p class="aviso-beta" style="margin:18px 0 0">Ábrela en MOTOCLUBes para navegarla con indicaciones, rodarla en grupo ' +
+        'y hablar por el intercom. Cuando la navegas, su GPX es tuyo para llevártelo donde quieras.</p>') +
     htmlEtapas(r) +                                   // WEB-RUTA-DETALLE-1
     '<div class="bloque" id="puertos"></div>' + // RUTA-PUERTOS-LEYENDA-1 (se rellena al llegar). DIV y no SECTION: mc.css da a
                                                 //  todo <section> 74 px de relleno y raya arriba (huecos vistos por Mario, 25-sep)
@@ -1087,7 +1094,7 @@ function pintar(r) {
   // GPX-INSTAGRAM-1: viene de «Descargar el GPX» pulsado dentro de una app en Android (`gpx=1`): ya en el navegador, baja sola.
   // La coletilla se quita de la dirección para que recargar o compartir la página no vuelva a descargar.
   try {
-    if (pts.length && !dentroDeApp() && /[?&]gpx=1(&|$)/.test(location.search)) {
+    if (gpxLibre && pts.length && !dentroDeApp() && /[?&]gpx=1(&|$)/.test(location.search)) { // GPX-CERRADO-1
       var limpia = location.pathname + location.search.replace(/([?&])gpx=1(&|$)/, function (m, a, z) { return z ? a : ""; }) + location.hash;
       history.replaceState(null, "", limpia);
       setTimeout(function () { alPulsar(null); }, 700);
@@ -1116,7 +1123,11 @@ if (!id || !/^[0-9a-f-]{36}$/i.test(id)) {
     .then(function (r) {
       if (!r || !r.id) { fallo("Esta ruta no está disponible."); return; }
       document.title = r.title + " · MOTOCLUBes";
-      pintar(r);
+      // GPX-CERRADO-1: ¿se puede bajar el GPX de esta ruta aquí? (solo las de Mario y la oficial). Si falla, no.
+      return fetch(SB_URL + "/rest/v1/rpc/mc_gpx_libre?p_route=" + encodeURIComponent(r.id) + "&apikey=" + encodeURIComponent(SB_KEY))
+        .then(function (res) { return res.ok ? res.json() : null; })
+        .catch(function () { return null; })
+        .then(function (l) { pintar(r, !!(l && l.ruta_libre === true)); });
     })
     .catch(function (e) {
       fallo("No hemos podido cargar la ruta.");
