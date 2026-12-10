@@ -97,10 +97,18 @@ td.num,th.num{text-align:right}
 tr.fila-ruta{cursor:pointer}
 tr.fila-ruta:hover td{background:#FBFAF8}
 tr.fila-ruta.on td{background:var(--naranja-suave)}
-.marca-ruta{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--gris-ruta);margin-right:7px;vertical-align:0}
-tr.on .marca-ruta{background:var(--naranja)}
+.marca-ruta{display:inline-block;width:14px;height:4px;border-radius:2px;background:var(--gris-ruta);margin-right:8px;vertical-align:3px}
+/* PORTAL-RUTAS-COLORES-1 (Mario 10-dic 12:55): cada ruta de su color, su número en el mapa y la lista debajo */
+.rutas-leyenda{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.rutas-leyenda button{display:flex;align-items:center;gap:8px;border:1px solid var(--borde);background:var(--tarjeta);border-radius:999px;padding:6px 13px 6px 7px;font-size:13px;font-weight:600;cursor:pointer;color:var(--texto)}
+.rutas-leyenda button:hover{border-color:var(--texto-3)}
+.rutas-leyenda button.on{border-color:var(--negro);box-shadow:inset 0 0 0 1px var(--negro)}
+.rutas-leyenda .km{color:var(--texto-3);font-weight:500}
+.rutas-leyenda .linea{display:inline-block;width:18px;height:4px;border-radius:2px}
+.num-ruta{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid #999;color:#1B1B1B;font:800 12px/18px Manrope,sans-serif;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.num-ruta.on{transform:scale(1.25)}
 .tabla-envoltura{overflow-x:auto}
-#mapa{height:430px;border-radius:12px;border:1px solid var(--borde);background:#EEE}
+#mapa{height:560px;border-radius:12px;border:1px solid var(--borde);background:#EEE}
 .leyenda-mapa{font-size:12.5px;color:var(--texto-2);margin-top:8px}
 .etiqueta{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px}
 .etiqueta.ok{background:#DCFCE7;color:#14532D}
@@ -121,7 +129,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
   .demo{display:none}
   .barras{height:150px}
   .cabecera h1{font-size:20px}
-  #mapa{height:340px}
+  #mapa{height:420px}
   .escudo.con-logo{height:56px;padding:6px 10px}
   .escudo.con-logo img{max-width:150px;max-height:42px}
   .hbar{grid-template-columns:minmax(80px,120px) 1fr 46px}
@@ -172,7 +180,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
   </section>
 
   <section data-p="rutas" class="oculto">
-    <div class="tarjeta"><h2 id="t-mapa"></h2><div class="sub" id="t-mapa-sub"></div><div id="mapa"></div><div class="leyenda-mapa" id="t-mapa-leyenda"></div></div>
+    <div class="tarjeta"><h2 id="t-mapa"></h2><div class="sub" id="t-mapa-sub"></div><div id="mapa"></div><div class="rutas-leyenda" id="rutas-leyenda"></div><div class="leyenda-mapa" id="t-mapa-leyenda"></div></div>
     <div class="tarjeta" style="margin-top:14px"><h2 id="t-tabla-rutas"></h2><div class="sub" id="t-tabla-rutas-sub"></div>
       <div class="tabla-envoltura"><table id="tabla-rutas"></table></div>
       <div class="botones"><button class="btn sec" type="button" id="bajar-rutas"></button></div>
@@ -254,7 +262,7 @@ const T = {
     porMes: "Moteros por mes", porMesSub: "Moteros distintos que han conseguido al menos un sello cada mes.",
     actividad: "Últimos sellos", actividadSub: "Llegan al portal al momento, sin nombres.",
     haceMin: "hace {n} min", haceH: "hace {n} h", motDe: "Motero de {o}", selloEn: "sello en {p}", deN: "{a} de {b}", rutaHecha: "¡ruta completada!",
-    mapa: "Vuestras rutas y sus puntos de sello", mapaSub: "Toca una ruta en la tabla para verla en el mapa. El círculo es más grande cuantos más sellos.",
+    mapa: "Vuestras rutas y sus puntos de sello", mapaSub: "Cada ruta, de un color y con su número. Toca una (en el mapa o en la lista de abajo) para verla de cerca. El círculo es más grande cuantos más sellos.", todasRutasMapa: "Todas", rutaN: "Ruta {n}",
     mapaLeyenda: "Trazado orientativo entre los puntos de sello.", mapaLeyendaCarretera: "Recorrido por carretera entre los puntos de sello.", mapaLeyendaOficial: "Vuestras rutas, con su track oficial, y los puntos de sello sobre ellas.",
     tablaRutas: "Rutas", tablaRutasSub: "Cuántos moteros empiezan cada ruta y cuántos la terminan.",
     cRuta: "Ruta", cKm: "Km", cEmpiezan: "La empiezan", cAcaban: "La acaban", cPct: "%", cTop: "Sello más visitado",
@@ -302,7 +310,7 @@ const T = {
     porMes: "Motards per mes", porMesSub: "Motards diferents que han aconseguit almenys un segell cada mes.",
     actividad: "Darrers segells", actividadSub: "Arriben al portal a l'instant, sense noms.",
     haceMin: "fa {n} min", haceH: "fa {n} h", motDe: "Motard de {o}", selloEn: "segell a {p}", deN: "{a} de {b}", rutaHecha: "ruta completada!",
-    mapa: "Les vostres rutes i els seus punts de segell", mapaSub: "Toqueu una ruta a la taula per veure-la al mapa. El cercle és més gran com més segells.",
+    mapa: "Les vostres rutes i els seus punts de segell", mapaSub: "Cada ruta, d'un color i amb el seu número. Toqueu-ne una (al mapa o a la llista de sota) per veure-la de prop. El cercle és més gran com més segells.", todasRutasMapa: "Totes", rutaN: "Ruta {n}",
     mapaLeyenda: "Traçat orientatiu entre els punts de segell.", mapaLeyendaCarretera: "Recorregut per carretera entre els punts de segell.", mapaLeyendaOficial: "Les vostres rutes, amb el seu track oficial, i els punts de segell a sobre.",
     tablaRutas: "Rutes", tablaRutasSub: "Quants motards comencen cada ruta i quants l'acaben.",
     cRuta: "Ruta", cKm: "Km", cEmpiezan: "La comencen", cAcaban: "L'acaben", cPct: "%", cTop: "Segell més visitat",
@@ -542,7 +550,7 @@ function pintarPanel(){
   }).join("");
   // Rutas
   $("tabla-rutas").innerHTML = `<thead><tr><th>${esc(t("cRuta"))}</th><th class="num">${esc(t("cKm"))}</th><th class="num">${esc(t("cEmpiezan"))}</th><th class="num">${esc(t("cAcaban"))}</th><th class="num">${esc(t("cPct"))}</th><th>${esc(t("cTop"))}</th></tr></thead><tbody>` +
-    D.rutas.map((rt,i)=>`<tr class="fila-ruta${i===rutaSel?" on":""}" data-i="${i}" tabindex="0"><td><span class="marca-ruta"></span>${esc(rt.nombre)}</td><td class="num">${rt.km}</td><td class="num">${num(rt.empiezan)}</td><td class="num">${num(rt.acaban)}</td><td class="num">${Math.round(rt.pct*100)}%</td><td>${esc(rt.puntos[rt.top][0])}</td></tr>`).join("") + "</tbody>";
+    D.rutas.map((rt,i)=>`<tr class="fila-ruta${i===rutaSel?" on":""}" data-i="${i}" tabindex="0"><td><span class="marca-ruta" style="background:${colorRuta(i)}"></span>${i+1} · ${esc(rt.nombre)}</td><td class="num">${rt.km}</td><td class="num">${num(rt.empiezan)}</td><td class="num">${num(rt.acaban)}</td><td class="num">${Math.round(rt.pct*100)}%</td><td>${esc(rt.puntos[rt.top][0])}</td></tr>`).join("") + "</tbody>";
   $("tabla-rutas").querySelectorAll("tr.fila-ruta").forEach(tr=>{ const fn=()=>{ rutaSel = (rutaSel===+tr.dataset.i)?-1:+tr.dataset.i; pintarPanel(); }; tr.addEventListener("click",fn); tr.addEventListener("keydown",(e)=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); fn(); } }); });
   const filasSellos = []; D.rutas.forEach(rt=>rt.puntos.forEach((p,j)=>filasSellos.push([p[0],rt.nombre,rt.porPunto[j]])));
   filasSellos.sort((a,b)=>b[2]-a[2]);
@@ -633,11 +641,24 @@ function capaFondo(Lf){
   mb.on("tileerror", ()=>{ if (++fallos>=3 && !buenas && mapa && mapa.hasLayer(mb)) { mapa.removeLayer(mb); osm().addTo(mapa); } });
   return mb;
 }
+// PORTAL-RUTAS-COLORES-1: colores por ruta, en orden fijo (paleta validada para daltonismo; el número y la lista evitan
+// depender solo del color). Pasada la 8.ª, se repite el color con la línea a trazos.
+const COLORES_RUTA = ["#257de0","#f47230","#00b894","#f2a600","#ee7fac","#008a17","#6a4ce2","#ec4647"];
+const colorRuta = (i)=>COLORES_RUTA[i % COLORES_RUTA.length];
+function trazaDe(rt){ return rt.traza || (Array.isArray(TRAZAS[claveTraza(rt)]) ? TRAZAS[claveTraza(rt)] : null); }
+function elegirRuta(i){ rutaSel = (rutaSel===i) ? -1 : i; pintarPanel(); }
+function pintarLeyendaRutas(){
+  const D = DATOS, cont = $("rutas-leyenda"); if (!cont || !D) return;
+  cont.innerHTML = `<button type="button" data-i="-1" class="${rutaSel<0?"on":""}">${esc(t("todasRutasMapa"))}</button>` +
+    D.rutas.map((rt,i)=>`<button type="button" data-i="${i}" class="${i===rutaSel?"on":""}"><span class="linea" style="background:${colorRuta(i)}${i>=COLORES_RUTA.length?";background-image:repeating-linear-gradient(90deg,transparent 0 4px,#fff 4px 6px)":""}"></span>${esc(t("rutaN",{n:i+1}))} · ${esc(rt.nombre)} <span class="km">${rt.km} km</span></button>`).join("");
+  cont.querySelectorAll("button").forEach(bt=>bt.addEventListener("click", ()=>{ const i=+bt.dataset.i; rutaSel = (i<0 || rutaSel===i) ? -1 : i; pintarPanel(); }));
+}
 function pintarMapa(sinEncuadre){
+  pintarLeyendaRutas();
   if (typeof window.L === "undefined") return;
   const Lf = window.L, D = DATOS;
   if (!mapa) {
-    mapa = Lf.map("mapa", { scrollWheelZoom:false, attributionControl:true });
+    mapa = Lf.map("mapa", { scrollWheelZoom:false, attributionControl:true, zoomSnap:0.25, zoomDelta:0.5 });
     capaFondo(Lf).addTo(mapa);
   }
   mapa.invalidateSize();
@@ -648,29 +669,37 @@ function pintarMapa(sinEncuadre){
   // Primero las que no están elegidas y la elegida encima de todo.
   const orden = D.rutas.map((rt,i)=>i).sort((a,b)=>(a===rutaSel)-(b===rutaSel));
   orden.forEach((i)=>{
-    const rt = D.rutas[i];
+    const rt = D.rutas[i], col = colorRuta(i), repetido = i>=COLORES_RUTA.length;
     const on = i===rutaSel, apagada = rutaSel>=0 && !on;
     if (!rt.traza) { pedirTraza(rt); todasOficiales = false; }
-    const traza = rt.traza || TRAZAS[claveTraza(rt)];
+    const traza = trazaDe(rt);
     const porCarretera = Array.isArray(traza);
     if (!porCarretera) todasPorCarretera = false;
     const pts = porCarretera ? traza : rt.puntos.map(p=>[p[1],p[2]]);
     todos.push(...rt.puntos.map(p=>[p[1],p[2]]));
-    if (rt.traza) todos.push(...rt.traza);
-    if (on) capas.push(Lf.polyline(pts, { color:"#fff", weight:9, opacity:0.95, interactive:false }).addTo(mapa)); // borde blanco
-    const linea = Lf.polyline(pts, { color: on ? "#FF7A1A" : "#2B2B2B", weight: on?5:3, opacity: apagada?0.22:(on?1:0.6), dashArray: porCarretera||on ? null : "6 6" }).addTo(mapa);
-    linea.bindTooltip(rt.nombre, { sticky:true }); linea.on("click", ()=>{ rutaSel = on?-1:i; pintarPanel(); });
+    if (porCarretera) todos.push(...traza);
+    const trazos = repetido ? "9 6" : (porCarretera ? null : "6 6");
+    capas.push(Lf.polyline(pts, { color:"#fff", weight: on?9:6, opacity: apagada?0.35:0.95, interactive:false }).addTo(mapa)); // borde blanco
+    const linea = Lf.polyline(pts, { color: col, weight: on?5:3.5, opacity: apagada?0.3:1, dashArray: trazos }).addTo(mapa);
+    linea.bindTooltip(`${esc(t("rutaN",{n:i+1}))} · ${esc(rt.nombre)}`, { sticky:true }); linea.on("click", ()=>elegirRuta(i));
     capas.push(linea);
     rt.puntos.forEach((p,j)=>{
-      const c = Lf.circleMarker([p[1],p[2]], { radius: 5+11*Math.sqrt(rt.porPunto[j]/maxS), color:"#fff", weight:2, fillColor: on?"#FF7A1A":(apagada?"#D6D1C8":"#1B1B1B"), fillOpacity: apagada?0.5:0.9 }).addTo(mapa);
-      c.bindTooltip(`<b>${esc(p[0])}</b><br>${esc(rt.nombre)}<br>${esc(t("cSellos"))}: ${num(rt.porPunto[j])}`);
+      const r = on ? 5+5*Math.sqrt(rt.porPunto[j]/maxS) : 3.5+3.5*Math.sqrt(rt.porPunto[j]/maxS);
+      const c = Lf.circleMarker([p[1],p[2]], { radius: r, color:"#fff", weight:1.5, fillColor: col, fillOpacity: apagada?0.35:1, opacity: apagada?0.5:1 }).addTo(mapa);
+      c.bindTooltip(`<b>${esc(p[0])}</b><br>${esc(t("rutaN",{n:i+1}))} · ${esc(rt.nombre)}<br>${esc(t("cSellos"))}: ${num(rt.porPunto[j])}`);
+      c.on("click", ()=>elegirRuta(i));
       capas.push(c);
     });
+    // El número de la ruta, en la mitad de su recorrido
+    const medio = pts[Math.floor(pts.length/2)];
+    const num1 = Lf.marker(medio, { icon: Lf.divIcon({ className:"", html:`<div class="num-ruta${on?" on":""}" style="border-color:${col}">${i+1}</div>`, iconSize:[24,24], iconAnchor:[12,12] }), opacity: apagada?0.45:1, keyboard:false, title: `${t("rutaN",{n:i+1})} · ${rt.nombre}` }).addTo(mapa);
+    num1.on("click", ()=>elegirRuta(i));
+    capas.push(num1);
   });
   $("t-mapa-leyenda").textContent = t(todasOficiales ? "mapaLeyendaOficial" : (todasPorCarretera ? "mapaLeyendaCarretera" : "mapaLeyenda"));
   if (sinEncuadre) return;
-  const marco = rutaSel>=0 ? (D.rutas[rutaSel].traza ? D.rutas[rutaSel].traza : Array.isArray(TRAZAS[claveTraza(D.rutas[rutaSel])]) ? TRAZAS[claveTraza(D.rutas[rutaSel])] : D.rutas[rutaSel].puntos.map(p=>[p[1],p[2]])) : todos;
-  mapa.fitBounds(Lf.latLngBounds(marco).pad(0.15));
+  const marco = rutaSel>=0 ? (trazaDe(D.rutas[rutaSel]) || D.rutas[rutaSel].puntos.map(p=>[p[1],p[2]])) : todos;
+  mapa.fitBounds(Lf.latLngBounds(marco), { padding:[28,28], maxZoom:11 });
 }
 
 $("ver-sellos").addEventListener("click", ()=>{ sellosTodos = !sellosTodos; pintarPanel(); });
