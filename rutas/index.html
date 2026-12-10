@@ -734,8 +734,10 @@ function pintar(r, gpxLibre) {
     '<p class="ruta-meta">' + (tramo ? tramo + " · " : "") + autor + "</p></div>" +
     (pts.length >= 2 ? '<div class="trazado mapa-real" id="mapa"></div>' : "") + // WEB-RUTA-MAPA-1
     '<div class="datos">' + datos + "</div>" +
-    (r.description ? '<p class="entradilla" style="margin-top:24px">' + esc(r.description) + "</p>" : "") +
     htmlTerreno(r) + // TERRENO-RUTA-1
+    // DESCRIPCION-RUTA-1 (10-dic, Mario: «que aparezca ahí el texto suelto no tiene mucho sentido»): con su título, como «Paradas»;
+    // después de la moto y el terreno (revisión: pegadas debajo, las pastillas parecían parte de la descripción).
+    (r.description && String(r.description).trim() ? '<div class="bloque"><h2>Descripción</h2><p class="entradilla" style="white-space:pre-line">' + esc(String(r.description).trim()) + "</p></div>" : "") +
     htmlDentroDeApp(gpxLibre && pts.length > 0) + // GPX-INSTAGRAM-1 · GPX-CERRADO-1
     '<div class="acciones" style="justify-content:flex-start;margin-top:30px">' +
       (gpxLibre && pts.length ? '<a class="boton boton-suave" id="bajar" href="#">⬇ Descargar GPX</a>' : "") + // GPX-CERRADO-1
