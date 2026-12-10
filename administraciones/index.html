@@ -404,7 +404,11 @@ const DIP = {
     paises:[["Francia",44],["Portugal",17],["Alemania",10],["Reino Unido",9],["Países Bajos",8],["Bélgica",6],["Italia",6]],
     extranjeros:0.12 }
 };
-const ORDEN_DIP = ["lleida","girona","soria","burgos"];
+// PORTAL-ORDEN-BURGOS-1 (Mario 10-dic 12:54: «la primera que pone es Lleida… mejor Burgos, que es con quien me reúno mañana»):
+// Burgos la primera. Y con ?d=<id> en la dirección (p. ej. /administraciones/?d=burgos) la lista solo enseña esa administración.
+const ORDEN_DIP = ["burgos","soria","lleida","girona"];
+const SOLO = (()=>{ try { const v = (new URLSearchParams(location.search).get("d")||"").toLowerCase(); return ORDEN_DIP.includes(v) ? v : null; } catch(e){ return null; } })();
+const LISTA_DIP = SOLO ? [SOLO] : ORDEN_DIP;
 const CLAVE_DEMO = "1234";
 
 /* ============================ DATOS SIMULADOS (siempre los mismos para cada administración) ============================ */
@@ -489,8 +493,8 @@ function pintarTextos(){
   for (const [id,k] of Object.entries(FIJOS)) { const el=$(id); if (el) el.textContent = t(k); }
   ["t-api-1","t-api-2","t-api-3"].forEach((id,i)=>{ $(id).innerHTML = t("api"+(i+1)); });
   document.querySelectorAll(".idiomas button").forEach(b=>b.classList.toggle("on", b.dataset.l===LANG));
-  const sel = $("sel-dip"), elegido = sel.value || ORDEN_DIP[0];
-  sel.innerHTML = ORDEN_DIP.map(id=>`<option value="${id}">${esc(DIP[id].nombre[LANG])}</option>`).join("");
+  const sel = $("sel-dip"), elegido = LISTA_DIP.includes(sel.value) ? sel.value : LISTA_DIP[0];
+  sel.innerHTML = LISTA_DIP.map(id=>`<option value="${id}">${esc(DIP[id].nombre[LANG])}</option>`).join("");
   sel.value = elegido;
   document.title = "MOTOCLUBes · " + t("portal");
 }
@@ -696,8 +700,9 @@ $("bajar-plantilla").addEventListener("click", ()=>bajar(`plantilla-sitios-${ACT
 /* ============================ ARRANQUE ============================ */
 (function(){
   const l = leer("mc_portal_l"); if (l && T[l]) LANG = l;
+  if (SOLO) LANG = DIP[SOLO].idioma;
   pintarTextos();
-  const d = leer("mc_portal_dip"); if (d && DIP[d]) entrar(d, false);
+  const d = leer("mc_portal_dip"); if (d && DIP[d] && (!SOLO || d===SOLO)) entrar(d, false);
   window.addEventListener("resize", ()=>{ if (mapa && PEST==="rutas") mapa.invalidateSize(); });
 })();
 </script>
