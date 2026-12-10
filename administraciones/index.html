@@ -98,6 +98,7 @@ tr.fila-ruta{cursor:pointer}
 tr.fila-ruta:hover td{background:#FBFAF8}
 tr.fila-ruta.on td{background:var(--naranja-suave)}
 .marca-ruta{display:inline-block;width:14px;height:4px;border-radius:2px;background:var(--gris-ruta);margin-right:8px;vertical-align:3px}
+/* PORTAL-SITIOS-TEXTOS-1 (Mario 10-dic 13:06, «ok»): «Sitios de la ruta» sin «revisar»: qué negocios salen lo decide la administración */
 /* PORTAL-RUTAS-COLORES-1 (Mario 10-dic 12:55): cada ruta de su color, su número en el mapa y la lista debajo */
 .rutas-leyenda{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .rutas-leyenda button{display:flex;align-items:center;gap:8px;border:1px solid var(--borde);background:var(--tarjeta);border-radius:999px;padding:6px 13px 6px 7px;font-size:13px;font-weight:600;cursor:pointer;color:var(--texto)}
@@ -274,14 +275,14 @@ const T = {
     paradas: "Dónde paran", paradasSub: "Paradas de más de 30 minutos por municipio (comer, dormir, gasolina).",
     estancia: "Cuánto se quedan", estanciaSub: "Moteros según los días que pasan en la provincia.",
     est1: "Un día", est2: "Duermen 1 noche", est3: "2 noches o más", grupo: "Salen en grupo", solos: "Salen solos",
-    sitios: "Sitios de la ruta", sitiosSub: "Hoteles, restaurantes, gasolineras y talleres que salen en vuestras rutas. Nos los mandáis, los revisamos, los cargamos en la ruta y os aseguramos que salen.",
-    cTipo: "Tipo", cNombre: "Nombre", cMuni: "Municipio", cEstado: "Estado", enRuta: "En la ruta", pendiente: "Pendiente de revisar",
+    sitios: "Sitios de la ruta", sitiosSub: "Hoteles, restaurantes, gasolineras y talleres que salen en vuestras rutas. Nos los mandáis y nosotros los cargamos en la ruta y comprobamos que salen bien.",
+    cTipo: "Tipo", cNombre: "Nombre", cMuni: "Municipio", cEstado: "Estado", enRuta: "En la ruta", pendiente: "Cargándolo en la ruta",
     nuevoSitio: "Añadir un sitio", nuevoSitioSub: "Uno a uno con este formulario, o muchos a la vez con la plantilla.",
     sTipo: "Tipo", sNombre: "Nombre", sMuni: "Municipio", sDir: "Dirección", sWeb: "Web", sTel: "Teléfono", sRuta: "Ruta", sContacto: "Persona de contacto del negocio",
     sPorque: "Por qué le interesa al motero (aparcamiento para motos, menú, vistas…)",
     sPermiso: "El negocio ha dado su permiso para salir en la app.", sPatro: "El negocio podría patrocinar la ruta.",
     sEnviar: "Enviar", plantilla: "Bajar la plantilla (CSV)", plantillaNota: "¿Muchos sitios a la vez? Bajad la plantilla, rellenadla y mandádnosla.",
-    okSitio: "Recibido. Lo revisamos y lo cargamos en la ruta. (Demostración: no se ha enviado nada.)",
+    okSitio: "Recibido. Lo cargamos en la ruta y os avisamos cuando salga. (Demostración: no se ha enviado nada.)",
     todasRutas: "Todas las rutas",
     api: "Servicio web para vuestro sistema", apiSub: "Si tenéis un sistema propio de información turística, puede recibir los datos solo, sin entrar aquí.",
     api1: "Os damos una <b>clave de acceso</b> para vuestra administración.", api2: "Vuestro sistema pide el <b>resumen</b> de las fechas que quiera, cuando quiera.",
@@ -322,14 +323,14 @@ const T = {
     paradas: "On paren", paradasSub: "Parades de més de 30 minuts per municipi (menjar, dormir, benzina).",
     estancia: "Quant s'hi queden", estanciaSub: "Motards segons els dies que passen a la província.",
     est1: "Un dia", est2: "Fan 1 nit", est3: "2 nits o més", grupo: "Surten en grup", solos: "Surten sols",
-    sitios: "Llocs de la ruta", sitiosSub: "Hotels, restaurants, benzineres i tallers que surten a les vostres rutes. Ens els envieu, els revisem, els carreguem a la ruta i us assegurem que hi surten.",
-    cTipo: "Tipus", cNombre: "Nom", cMuni: "Municipi", cEstado: "Estat", enRuta: "A la ruta", pendiente: "Pendent de revisar",
+    sitios: "Llocs de la ruta", sitiosSub: "Hotels, restaurants, benzineres i tallers que surten a les vostres rutes. Ens els envieu i nosaltres els carreguem a la ruta i comprovem que hi surten bé.",
+    cTipo: "Tipus", cNombre: "Nom", cMuni: "Municipi", cEstado: "Estat", enRuta: "A la ruta", pendiente: "Carregant-lo a la ruta",
     nuevoSitio: "Afegir un lloc", nuevoSitioSub: "Un a un amb aquest formulari, o molts alhora amb la plantilla.",
     sTipo: "Tipus", sNombre: "Nom", sMuni: "Municipi", sDir: "Adreça", sWeb: "Web", sTel: "Telèfon", sRuta: "Ruta", sContacto: "Persona de contacte del negoci",
     sPorque: "Per què interessa al motard (aparcament per a motos, menú, vistes…)",
     sPermiso: "El negoci ha donat el seu permís per sortir a l'app.", sPatro: "El negoci podria patrocinar la ruta.",
     sEnviar: "Enviar", plantilla: "Descarregar la plantilla (CSV)", plantillaNota: "Molts llocs alhora? Descarregueu la plantilla, ompliu-la i envieu-nos-la.",
-    okSitio: "Rebut. El revisem i el carreguem a la ruta. (Demostració: no s'ha enviat res.)",
+    okSitio: "Rebut. El carreguem a la ruta i us avisem quan hi surti. (Demostració: no s'ha enviat res.)",
     todasRutas: "Totes les rutes",
     api: "Servei web per al vostre sistema", apiSub: "Si teniu un sistema propi d'informació turística, pot rebre les dades sol, sense entrar aquí.",
     api1: "Us donem una <b>clau d'accés</b> per a la vostra administració.", api2: "El vostre sistema demana el <b>resum</b> de les dates que vulgui, quan vulgui.",
