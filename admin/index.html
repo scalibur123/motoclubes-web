@@ -432,7 +432,7 @@ input.vacio{border-color:#FFB27A;background:#FFF8F2}
     <div id="at-trad" style="display:flex;flex-direction:column;gap:8px"></div>
     <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
       <button class="btn2" id="at-cerrar">Cancelar</button>
-      <button class="btn2" id="at-ver">Ver cómo queda en los 6 idiomas</button>
+      <button class="btn2" id="at-ver">Ver cómo queda en los 7 idiomas</button>
       <button class="btn2" id="at-prueba" disabled>Mandármelo a mí primero</button>
       <button class="btn" id="at-mandar" disabled>Mandar</button>
     </div>
@@ -765,7 +765,7 @@ let TESTERS = [], QUITADOS = [], ULTIMO = [] // TESTERS-LIMPIEZA-1
 // ── AVISO-TODOS-ADMIN-1 (157.ª, 20-nov) · el aviso a todos los móviles (web-invitar-testers, {modo:'aviso_todos'}) ──
 // 1) al abrir, a cuántos llega (Todos / Solo iPhone / Solo Android, a la vista antes de tocar nada) y los avisos ya mandados;
 // 2) «Ver cómo queda» trae la traducción a los 6 idiomas; 3) se manda ESO (si cambias el texto, hay que volver a verlo).
-const AT_IDI = { es: 'Castellano', ca: 'Catalán', en: 'Inglés', fr: 'Francés', pt: 'Portugués', it: 'Italiano' }
+const AT_IDI = { es: 'Castellano', ca: 'Catalán', en: 'Inglés', fr: 'Francés', pt: 'Portugués', it: 'Italiano', gl: 'Gallego' } // gl: IDIOMA-GALLEGO-1 (servidor, 11-dic)
 const AT_A = { todos: 'Todos', ios: 'Solo iPhone', android: 'Solo Android', yo: 'Prueba a ti' }
 let AT = { a: 'todos', n: null, trad: null, visto: '', enviando: false }
 const atClave = () => $('at-titulo').value.trim() + '\n' + $('at-texto').value.trim()
@@ -774,7 +774,7 @@ function atBotones() {
   $('at-prueba').disabled = !listo
   $('at-mandar').disabled = !listo || !c || !c.riders
   $('at-mandar').textContent = c ? `Mandar a ${c.riders} rider${c.riders === 1 ? '' : 's'}` : 'Mandar'
-  if (AT.trad && !AT.enviando && AT.visto !== atClave()) $('at-trad').innerHTML = '<div class="aviso mal">Has cambiado el texto: pulsa otra vez «Ver cómo queda en los 6 idiomas».</div>'
+  if (AT.trad && !AT.enviando && AT.visto !== atClave()) $('at-trad').innerHTML = '<div class="aviso mal">Has cambiado el texto: pulsa otra vez «Ver cómo queda en los 7 idiomas».</div>'
 }
 function atPintarA() {
   const n = AT.n, b = (k) => `<button type="button" data-ata="${k}" class="${AT.a === k ? 'sel' : ''}">${AT_A[k]}${n ? ' · ' + n[k].riders : ''}</button>`
@@ -834,10 +834,10 @@ $('at-ver').onclick = async () => {
     if (!r.ok) throw new Error(r.error || 'no se ha podido traducir')
     AT.trad = r.trad; AT.visto = titulo + '\n' + texto
     $('at-trad').innerHTML = Object.keys(AT_IDI).map(l => `<div class="card" style="padding:12px 14px;box-shadow:none;border:1px solid var(--line)"><div class="sub"><b>${AT_IDI[l]}</b></div>
-      <div style="font-weight:700;margin-top:4px">${esc(r.trad[l].titulo)}</div><div style="white-space:pre-wrap;margin-top:4px">${esc(r.trad[l].texto)}</div></div>`).join('')
+      <div style="font-weight:700;margin-top:4px">${esc((r.trad[l] || {}).titulo || '')}</div><div style="white-space:pre-wrap;margin-top:4px">${esc((r.trad[l] || {}).texto || '')}</div></div>`).join('')
       + ((r.cortados || []).length ? `<div class="aviso mal">En ${r.cortados.map(l => AT_IDI[l] || l).join(', ')} es demasiado largo y en la campanita se cortaría al final. Acórtalo un poco y vuelve a pulsar «Ver cómo queda».</div>` : '') // revisión 5
   } catch (e) { $('at-aviso').innerHTML = `<div class="aviso mal">${esc(e.message)}</div>` }
-  finally { $('at-ver').disabled = false; $('at-ver').textContent = 'Ver cómo queda en los 6 idiomas'; atBotones() }
+  finally { $('at-ver').disabled = false; $('at-ver').textContent = 'Ver cómo queda en los 7 idiomas'; atBotones() }
 }
 // ── TESTERS-AVISOS-1 (17-oct-2026, 112.ª) · Mario: «me cuesta bastante seguirlo […] cuántas solicitudes hay sin haber hecho nada,
 // cuántas ya están tramitadas […] y de esos cuántos han entrado». Cuatro números que se pulsan (Te toca a ti · Dentro · A medias ·
@@ -1379,7 +1379,7 @@ async function cargarDeDonde() {
   }
   return (DE_DONDE = m)
 }
-const IDIOMA_APP = { es: 'Castellano', ca: 'Catalán', en: 'Inglés', fr: 'Francés', pt: 'Portugués', it: 'Italiano' }
+const IDIOMA_APP = { es: 'Castellano', ca: 'Catalán', en: 'Inglés', fr: 'Francés', pt: 'Portugués', it: 'Italiano', gl: 'Gallego' }
 const idiomaTxt = (i) => i ? (IDIOMA_APP[i] || i) : 'Sin dato'
 const bandera = (cc) => /^[A-Z]{2}$/.test(cc || '') ? String.fromCodePoint(...[...cc].map(c => 127397 + c.charCodeAt(0))) : ''
 let nombrePais = (cc) => cc || 'Sin dato'

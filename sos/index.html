@@ -56,7 +56,7 @@ a.boton.e112{background:transparent;color:#fff;border:2px solid #DC2626}
   <div class="marca"><img src="https://www.motoclubes.es/email-logo-helmet.png" alt=""><div>MOTO<span>CLUBes</span></div></div>
   <select class="idioma" id="idioma" aria-label="Idioma">
     <option value="es">Español</option><option value="ca">Català</option><option value="en">English</option>
-    <option value="fr">Français</option><option value="pt">Português</option><option value="it">Italiano</option>
+    <option value="fr">Français</option><option value="pt">Português</option><option value="it">Italiano</option><option value="gl">Galego</option>
   </select>
 </div>
 
@@ -215,9 +215,26 @@ a.boton.e112{background:transparent;color:#fff;border:2px solid #DC2626}
       sos_t: "{rider} ha chiesto aiuto", sos_sub: "Da MOTOCLUBes, {cuando}.", bien_t: "{rider} sta bene", bien_sub: "Lo ha comunicato {cuando}. Non devi fare nulla.",
       dato: "Ultima posizione: {cuando}.", llamar: "Chiama {rider}", abrir_maps: "Come arrivare", llamar_112: "Chiama il 112",
       sos_pie: "Prova a chiamare. Se non risponde o pensi che sia grave, chiama il 112 e indica dove si trova. Questa pagina si aggiorna da sola.",
-      ahora: "proprio ora", hace_min: "{n} min fa", hace_h: "{n} h fa", a_las: "alle {h}" }
+      ahora: "proprio ora", hace_min: "{n} min fa", hace_h: "{n} h fa", a_las: "alle {h}" },
+    // IDIOMA-GALLEGO-1 (servidor, 11-dic-2026): gallego (RAG), para los contactos de un rider con la app en gallego.
+    gl: { cargando: "Un momento…", malo_t: "Esta ligazón xa non vale", malo_p: "Pode que estea incompleta (ábrea desde o correo, sen recortala) ou que o aviso sexa de hai máis dun día.",
+      pen_t: "{rider} púxote como o seu contacto de emerxencia", pen_p1: "{rider} usa MOTOCLUBes, unha app para rutas en moto. Se pide axuda desde a app cando vai en moto sen grupo, chegarache un correo co sitio onde está no mapa.",
+      pen_p2: "Non tes que instalar nada nin crear unha conta. Ata que aceptes, non recibirás ningún aviso.",
+      casilla: "Acepto ser contacto de emerxencia de {rider}.", tel_l: "O teu móbil (opcional). Só para avisarte tamén por SMS cando estea dispoñible.",
+      aceptar: "Aceptar", no_gracias: "Non, grazas", guardar_tel: "Gardar o meu móbil",
+      legal: "MOTOCLUBES TECH, S.L.U. garda o teu nome e o teu correo (e o teu teléfono, se o deixas) porque {rider} te indicou como contacto de emerxencia. Só os usamos para avisarte se pide axuda. Non che enviaremos publicidade nin os cederemos a ninguén. Podes deixar de ser contacto en calquera momento desde a ligazón de cada correo, e os teus datos bórranse. Máis información e dereitos: {priv} · soporte@motoclubes.es",
+      priv: "Política de privacidade",
+      ace_t: "Es contacto de emerxencia de {rider}", ace_p1: "Se {rider} pide axuda desde MOTOCLUBes, chegarache un correo de «MOTOCLUBes Emergencias» cunha ligazón para ver onde está.",
+      ace_p2: "Para velo á primeira, garda sos@notify.motoclubes.es nos teus contactos e, se algún correo noso che chega ao spam, márcao como «non é spam».",
+      dejar: "Deixar de ser contacto de {rider}", dejar_seguro: "Seguro? Deixarás de recibir os seus avisos de axuda e borraremos os teus datos.", guardado: "Gardado.",
+      rec_t: "Feito", rec_p: "Non es contacto de emerxencia e borramos o teu correo. Non volveremos escribirche por isto.",
+      err_tel: "Ese teléfono non parece válido. Só números, co prefixo se queres (+34…).", err: "Non se puido. Téntao de novo.",
+      sos_t: "{rider} pediu axuda", sos_sub: "Desde MOTOCLUBes, {cuando}.", bien_t: "{rider} está ben", bien_sub: "Avisou {cuando}. Non fai falta facer nada.",
+      dato: "Última posición: {cuando}.", llamar: "Chamar a {rider}", abrir_maps: "Como chegar", llamar_112: "Chamar ao 112",
+      sos_pie: "Tenta chamar por teléfono. Se non contesta ou cres que é grave, chama ao 112 e dilles onde está. Esta páxina actualízase soa.",
+      ahora: "agora mesmo", hace_min: "hai {n} min", hace_h: "hai {n} h", a_las: "ás {h}" },
   };
-  var PRIV = { es: "/legal/privacidad/", ca: "/legal/privacidad/", en: "/legal/privacidad/", fr: "/legal/privacidad/", pt: "/legal/privacidad/", it: "/legal/privacidad/" };
+  var PRIV = { es: "/legal/privacidad/", ca: "/legal/privacidad/", en: "/legal/privacidad/", fr: "/legal/privacidad/", pt: "/legal/privacidad/", it: "/legal/privacidad/", gl: "/legal/privacidad/" };
 
   var q = new URLSearchParams(location.search);
   var C = q.get("c"), S = q.get("s");
