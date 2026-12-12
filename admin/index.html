@@ -107,7 +107,7 @@ input.vacio{border-color:#FFB27A;background:#FFF8F2}
 <header><img src="https://motoclubes.es/email-logo-helmet.png" alt=""><span class="m">MOTOCLUBes</span><span class="s">· Administración</span><div id="g-caja" class="oculto" style="position:relative"><input type="search" id="g-buscar" placeholder="🔍 Buscar en todo: apodo, correo, negocio, contacto" autocomplete="off" spellcheck="false" aria-label="Buscar en todo el panel"><div id="g-res" class="oculto"></div></div><!-- PANEL-BUSCAR-1 --><span class="u" id="quien"></span><button id="salir" class="oculto">Salir</button></header>
 
 <!-- MC-ADMIN-CANDIDATOS-2OCT-2026 (95.ª, ADMIN-CANDIDATOS-1, maqueta A4 aprobada por Mario): pestaña Candidatos. -->
-<nav class="pest oculto" id="pestanas"><button type="button" id="p-cont">💬 Contestar <span class="n" id="n-cont">·</span></button><button type="button" id="p-altas" class="sel">Altas <span class="n" id="n-altas">0</span></button><button type="button" id="p-cand">Negocios <span class="n" id="n-cand">0</span></button><button type="button" id="p-test">Solicitudes <span class="n" id="n-test">0</span></button><button type="button" id="p-rid">Riders <span class="n" id="n-rid">·</span></button><button type="button" id="p-inc">📣 Te escuchamos <span class="n" id="n-inc">·</span></button><button type="button" id="p-con">Contactos <span class="n" id="n-con">·</span></button><button type="button" id="p-gui">Guías en vídeo</button><button type="button" id="p-not">Noticias</button><button type="button" id="p-qdd">📅 Concentraciones <span class="n" id="n-qdd">·</span></button><button type="button" id="p-for" class="oculto">Foro <span class="n" id="n-for">·</span></button><button type="button" id="p-uso">Uso</button><button type="button" id="p-sos">🆘 SOS</button><button type="button" id="p-hec">✅ Hecho</button></nav>
+<nav class="pest oculto" id="pestanas"><button type="button" id="p-cont">💬 Contestar <span class="n" id="n-cont">·</span></button><button type="button" id="p-altas" class="sel">Altas <span class="n" id="n-altas">0</span></button><button type="button" id="p-cand">Negocios <span class="n" id="n-cand">0</span></button><button type="button" id="p-test">Solicitudes <span class="n" id="n-test">0</span></button><button type="button" id="p-rid">Riders <span class="n" id="n-rid">·</span></button><button type="button" id="p-inc">📣 Te escuchamos <span class="n" id="n-inc">·</span></button><button type="button" id="p-con">Contactos <span class="n" id="n-con">·</span></button><button type="button" id="p-gui">Guías en vídeo</button><button type="button" id="p-not">Noticias</button><button type="button" id="p-qdd">📅 Concentraciones <span class="n" id="n-qdd">·</span></button><button type="button" id="p-mbm">🏍️ Mercado <span class="n" id="n-mbm">·</span></button><button type="button" id="p-for" class="oculto">Foro <span class="n" id="n-for">·</span></button><button type="button" id="p-uso">Uso</button><button type="button" id="p-sos">🆘 SOS</button><button type="button" id="p-hec">✅ Hecho</button></nav>
 <!-- PANEL-CONTESTAR-1 (29-oct, 130.ª · Mario: «tiene que haber un sitio… lo que hago normalmente, que es contestar. Y dentro, foro,
      correo… tengo 9 pestañas»). Una pestaña «Contestar» con tres apartados: el Foro, Te escuchamos y un correo a un rider. -->
 <nav class="pest oculto" id="sub-cont" style="background:#FBF8F4"><button type="button" id="s-for">Foro <span class="n" id="s-n-for">·</span></button><button type="button" id="s-inc">Te escuchamos <span class="n" id="s-n-inc">·</span></button><button type="button" id="s-cor">✉️ Correo a un rider</button></nav>
@@ -319,6 +319,32 @@ input.vacio{border-color:#FFB27A;background:#FFF8F2}
     <div style="display:flex;justify-content:flex-end"><button class="btn" id="n-publicar">Publicar</button></div>
   </div>
   <div class="card tabla"><table><thead><tr><th>Noticias publicadas</th><th>Fecha</th><th>Opiniones</th><th>Vídeo / foto</th></tr></thead><tbody id="n-filas"></tbody></table></div>
+</main>
+<!-- 🆕 MERCADO-BM-1 (12-dic-2026, tanda 1; A80): lo mismo que Administración del teléfono → Mercado (app.admin.mercado.tsx). Las peticiones
+     de los riders («Que me la tase» y «Me interesa»: la moto, el precio que vio, cómo quiere que le contacten, sus fotos; Nueva / Vista /
+     Cerrada) y las motos de concesionario que subimos nosotros (fotos, precios, «Solo en MOTOCLUBes», hasta cuándo, vendida, «solo admin»). -->
+<main id="v-mbm" class="oculto">
+  <div style="display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap">
+    <div style="flex-grow:1" class="partir"><h1>Mercado</h1><div class="sub">Las peticiones de los riders y las motos de concesionario que subimos nosotros. En esta primera tanda las peticiones solo os llegan a vosotros (los admin).</div></div>
+    <button class="btn" id="mb-nueva">+ Nueva moto</button>
+  </div>
+  <div class="opc" style="margin-top:14px"><button type="button" id="mb-t-pet" class="sel">Peticiones</button><button type="button" id="mb-t-motos">Motos</button></div>
+  <div id="mb-aviso"></div>
+  <div id="mb-pet"></div>
+  <div id="mb-motos" class="oculto"></div>
+  <div class="card oculto" id="mb-form" style="display:flex;flex-direction:column;gap:12px;margin-top:14px">
+    <div style="font-weight:800;font-size:18px" id="mb-f-titulo">Nueva moto</div>
+    <div id="mb-fotos" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+    <label>AÑADIR FOTO<input type="file" id="mb-foto" accept="image/*"></label>
+    <div style="display:flex;gap:12px;flex-wrap:wrap"><label style="flex:2">TIENDA<input type="text" id="mb-tienda" maxlength="80"></label><label style="flex:1">MARCA<input type="text" id="mb-marca" maxlength="40"></label><label style="flex:2">MODELO<input type="text" id="mb-modelo" maxlength="80" placeholder="R 1250 GS"></label></div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap"><label style="flex:1">AÑO<input type="number" id="mb-ano"></label><label style="flex:1">KM<input type="number" id="mb-km"></label><label style="flex:2">CIUDAD<input type="text" id="mb-ciudad" maxlength="80"></label></div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap"><label style="flex:1">PRECIO DE LA TIENDA (€)<input type="number" id="mb-pt"></label><label style="flex:1">PRECIO PARA RIDERS (€)<input type="number" id="mb-pr"></label><label style="flex:1">HASTA (OPCIONAL)<input type="date" id="mb-hasta"></label></div>
+    <label>DESCRIPCIÓN<textarea id="mb-desc" rows="5" maxlength="1500"></textarea></label>
+    <label style="flex-direction:row;align-items:center;gap:8px;display:flex"><input type="checkbox" id="mb-solo-mc" style="width:auto"> «Solo en MOTOCLUBes»</label>
+    <label style="flex-direction:row;align-items:center;gap:8px;display:flex"><input type="checkbox" id="mb-solo-admin" style="width:auto"> Moto de prueba: solo la ven los admin</label>
+    <label>ESTADO<select id="mb-estado"><option value="publicada">Publicada</option><option value="vendida">Vendida</option><option value="borrador">Borrador</option></select></label>
+    <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button class="btn2 oculto" id="mb-borrar" style="color:#B3261E">Borrar</button><button class="btn2" id="mb-cancelar">Cancelar</button><button class="btn" id="mb-guardar">Guardar</button></div>
+  </div>
 </main>
 <!-- 🆕 CONCENTRACIONES-ADMIN-WEB-1 (12-dic-2026, Mario 09:31: «he estado buscándolo como un loco y no lo encontraba»; A80): lo mismo que
      Administración del teléfono → Concentraciones (app.admin.concentraciones.tsx): las propuestas de los riders, las publicadas y las no
@@ -668,7 +694,7 @@ async function entrar() {
   $('v-login').classList.add('oculto'); $('salir').classList.remove('oculto'); $('pestanas').classList.remove('oculto'); $('g-caja').classList.remove('oculto') // PANEL-BUSCAR-1
   // SIGUE-DONDE-ESTABAS-1: se vuelve a la pestaña (o la ficha) en la que estabas antes de recargar
   const donde = decodeURIComponent(location.hash.slice(1))
-  const PESTANAS = ['altas', 'cand', 'test', 'rid', 'inc', 'con', 'gui', 'not', 'qdd', 'uso', 'for', 'cor', 'hec', 'sos'] // CONTACTOS-1: + con · USO-APP-1: + uso · FORO-ADMIN-WEB-1: + for · CONCENTRACIONES-ADMIN-WEB-1: + qdd
+  const PESTANAS = ['altas', 'cand', 'test', 'rid', 'inc', 'con', 'gui', 'not', 'qdd', 'mbm', 'uso', 'for', 'cor', 'hec', 'sos'] // CONTACTOS-1: + con · USO-APP-1: + uso · FORO-ADMIN-WEB-1: + for · CONCENTRACIONES-ADMIN-WEB-1: + qdd
   verPestana('altas')
   // ENLACE-PLAY-1: el botón del aviso «Tester nuevo» abre /admin/?ficha=<correo>: directo a su ficha
   const fichaUrl = new URLSearchParams(location.search).get('ficha')
@@ -677,7 +703,7 @@ async function entrar() {
   if (fichaUrl) { history.replaceState(null, '', location.pathname); verFicha(fichaUrl, 'test').then(() => { if ($('f-play') && !FICHA?.web?.play_enviado_at) $('f-play').click() }) }
   // SOLICITUDES-1 (15-oct, Mario: «cuando entro en el portal no me lo refresca […] son solicitudes más que testers»): la
   // pestaña se llama «Solicitudes» y su cifra (los que faltan por invitar) se carga al entrar, como Riders.
-  await Promise.allSettled([cargar(), cargarCand(), cargarRiders(), cargarTesters(), cargarContactos(), cargarForo(true), cargarIncidencias(), cargarQdd(true)]) // si una carga falla, se sigue igual (y se vuelve a la pestaña donde estabas) // CONTACTOS-1: la cifra de la pestaña // FICHA-RIDER-1: la cifra de la pestaña Riders
+  await Promise.allSettled([cargar(), cargarCand(), cargarRiders(), cargarTesters(), cargarContactos(), cargarForo(true), cargarIncidencias(), cargarQdd(true), cargarMbm(true)]) // si una carga falla, se sigue igual (y se vuelve a la pestaña donde estabas) // CONTACTOS-1: la cifra de la pestaña // FICHA-RIDER-1: la cifra de la pestaña Riders
   // PANEL-SALTO-1 (130.ª, revisión): mientras carga, si ya has tocado otra pestaña, no se te mueve de ahí.
   if (!fichaUrl && !pestanaTocada) { // SIGUE-DONDE-ESTABAS-1
     if (donde.startsWith('ficha=')) { const [em, vu] = donde.slice(6).split('|'); if (em) verFicha(em, PESTANAS.includes(vu) ? vu : 'rid') }
@@ -781,6 +807,7 @@ function verPestana(cual) {
   $('v-hec').classList.toggle('oculto', cual !== 'hec'); $('p-hec').classList.toggle('sel', cual === 'hec') // PANEL-HECHO-1
   $('v-for').classList.toggle('oculto', cual !== 'for') // FORO-ADMIN-WEB-1
   $('v-qdd').classList.toggle('oculto', cual !== 'qdd'); $('p-qdd').classList.toggle('sel', cual === 'qdd') // CONCENTRACIONES-ADMIN-WEB-1
+  $('v-mbm').classList.toggle('oculto', cual !== 'mbm'); $('p-mbm').classList.toggle('sel', cual === 'mbm') // MERCADO-BM-1
 }
 // ── MC-ADMIN-TESTERS-15OCT-2026 (109.ª, INVITAR-LISTA-1) ──
 function tAviso(txt, bien) { const h = txt ? `<div class="aviso ${bien ? 'ok' : 'mal'}">${txt}</div>` : ''; $('t-aviso').innerHTML = h; if ($('f-aviso')) $('f-aviso').innerHTML = h }
@@ -3021,6 +3048,126 @@ $('q-buscar').oninput = () => {
   }, 300)
 }
 $('p-qdd').onclick = () => { verPestana('qdd'); cerrarQdd(); qAviso(''); $('q-listas').innerHTML = '<div class="sub" style="margin-top:16px">Cargando…</div>'; cargarQdd() }
+
+// ── 🆕 MERCADO-BM-1 (12-dic-2026, tanda 1) · Mercado: peticiones y motos de concesionario, igual que en el teléfono (A80) ──
+let MBP = [], MBM = [], mbEditando = null, mbFotos = [], mbNombres = {}
+const mbAviso = (t, bien) => { $('mb-aviso').innerHTML = t ? `<div class="aviso ${bien ? 'ok' : 'mal'}">${t}</div>` : '' }
+const mbEur = (n) => n == null ? '' : Math.round(n).toLocaleString('es-ES') + ' €'
+const mbLinea = (m) => [m.ano || '', m.km != null ? Number(m.km).toLocaleString('es-ES') + ' km' : '', m.ciudad || ''].filter(Boolean).join(' · ')
+function mbContacto(p) {
+  if (p.contacto === 'correo') return 'mailto:' + encodeURIComponent(p.contacto_dato.trim())
+  const t = p.contacto_dato.replace(/[^\d+]/g, ''); return 'https://wa.me/' + (t.startsWith('+') ? t.slice(1) : t.length === 9 ? '34' + t : t)
+}
+async function cargarMbm(soloCifra) {
+  const [rp, rm] = await Promise.all([
+    sb.from('mc_mercado_peticiones').select('*').order('created_at', { ascending: false }).limit(200),
+    sb.from('mc_mercado_motos').select('*').order('created_at', { ascending: false }).limit(200),
+  ])
+  if (rp.error || rm.error) { if (!soloCifra) mbAviso('No se han podido cargar (¿falta el SQL de MERCADO-BM-1?): ' + esc((rp.error || rm.error).message)); return }
+  MBP = rp.data || []; MBM = rm.data || []
+  const nuevas = MBP.filter(p => p.estado === 'nueva').length
+  $('n-mbm').textContent = String(nuevas); $('n-mbm').classList.toggle('pend', nuevas > 0)
+  if (soloCifra) return
+  const faltan = [...new Set(MBP.map(p => p.user_id).filter(id => !(id in mbNombres)))]
+  if (faltan.length) { const { data } = await sb.from('profiles').select('id, nickname').in('id', faltan); for (const r of data || []) mbNombres[r.id] = r.nickname }
+  pintarMbm()
+}
+function pintarMbm() {
+  $('mb-t-pet').textContent = 'Peticiones' + (MBP.filter(p => p.estado === 'nueva').length ? ` (${MBP.filter(p => p.estado === 'nueva').length})` : '')
+  $('mb-t-motos').textContent = `Motos (${MBM.length})`
+  $('mb-pet').innerHTML = MBP.length ? MBP.map(p => {
+    const d = p.datos || {}
+    const moto = [d.marca, d.modelo, d.ano, d.km != null ? Number(d.km).toLocaleString('es-ES') + ' km' : ''].filter(Boolean).join(' · ')
+    const extra = p.tipo === 'tasacion' ? [d.estado === 'muy_bueno' ? 'muy bueno' : d.estado === 'taller' ? 'necesita taller' : d.estado, d.maletas && d.maletas !== 'ninguna' ? 'maletas: ' + d.maletas : '',
+      d.baul ? 'baúl' : '', d.paquetes ? 'paquetes: ' + (['confort', 'touring', 'dinamico'].filter(k => d.paquetes[k]).join(', ') || 'ninguno') : ''].filter(Boolean).join(' · ') : ''
+    return `<div class="card" style="margin-top:12px;${p.estado === 'nueva' ? 'border:2px solid var(--o)' : ''}">
+      <div class="sub"><b style="color:var(--tx)">${p.tipo === 'tasacion' ? '💶 Tasación' : '🙋 Me interesa'}</b> · ${esc(mbNombres[p.user_id] || 'rider')} · ${new Date(p.created_at).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
+      <div style="font-weight:800;margin-top:4px">${esc(moto || '—')}</div>
+      ${extra ? `<div class="sub">${esc(extra)}</div>` : ''}
+      ${p.rango_max != null ? `<div>Vio: <b>de ${mbEur(p.rango_min)} a ${mbEur(p.rango_max)}</b></div>` : ''}
+      ${d.sin_datos ? `<div>Vio: «Todavía no tenemos datos» (${esc(d.sin_datos)})</div>` : ''}
+      <div><a href="${esc(mbContacto(p))}" target="_blank" rel="noopener" style="font-weight:700;color:var(--od)">${p.contacto === 'whatsapp' ? 'WhatsApp' : 'Correo'}: ${esc(p.contacto_dato)}</a></div>
+      <div class="sub" style="font-size:12px">Aceptó la casilla el ${new Date(p.consentimiento_at).toLocaleString('es-ES')} · para ${esc(p.tienda)}</div>
+      ${p.fotos?.length ? `<div data-mb-fotos="${p.id}" style="margin-top:8px"><button type="button" class="btn2" data-mb-verfotos="${p.id}">Ver las ${p.fotos.length} fotos</button></div>` : ''}
+      <div class="opc" style="margin-top:8px">${[['nueva', 'Nueva'], ['vista', 'Vista'], ['cerrada', 'Cerrada']].map(([k, t]) => `<button type="button" data-mb-estado="${p.id}|${k}" class="${p.estado === k ? 'sel' : ''}">${t}</button>`).join('')}</div>
+    </div>` }).join('') : '<div class="sub" style="margin-top:16px">Todavía no hay ninguna.</div>'
+  $('mb-motos').innerHTML = MBM.length ? MBM.map(m => `<div class="card" style="margin-top:12px;display:flex;gap:12px;align-items:center;cursor:pointer" data-mb-moto="${m.id}">
+      <div style="width:96px;height:72px;border-radius:12px;overflow:hidden;background:#EFEAE3;flex-shrink:0">${m.fotos?.[0] ? `<img src="${esc(m.fotos[0])}" alt="" style="width:100%;height:100%;object-fit:cover">` : ''}</div>
+      <div style="min-width:0"><div style="font-weight:800">${esc(m.marca)} ${esc(m.modelo)}</div><div class="sub">${esc(mbLinea(m))} · ${m.precio_tienda ? `<s>${mbEur(m.precio_tienda)}</s> ` : ''}<b style="color:var(--od)">${mbEur(m.precio_riders)}</b></div>
+      <div class="sub" style="font-weight:700">${m.estado === 'publicada' ? 'Publicada' : m.estado === 'vendida' ? 'Vendida' : 'Borrador'}${m.solo_admin ? ' · solo admin (prueba)' : ''}${m.solo_motoclubes ? ' · Solo en MOTOCLUBes' : ''}</div></div></div>`).join('')
+    : '<div class="sub" style="margin-top:16px">Todavía no hay ninguna. «+ Nueva moto» para subir la primera.</div>'
+}
+$('mb-t-pet').onclick = () => { $('mb-t-pet').classList.add('sel'); $('mb-t-motos').classList.remove('sel'); $('mb-pet').classList.remove('oculto'); $('mb-motos').classList.add('oculto') }
+$('mb-t-motos').onclick = () => { $('mb-t-motos').classList.add('sel'); $('mb-t-pet').classList.remove('sel'); $('mb-motos').classList.remove('oculto'); $('mb-pet').classList.add('oculto') }
+$('mb-pet').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-mb-estado]'), v = e.target.closest('[data-mb-verfotos]')
+  if (b) {
+    const [id, estado] = b.dataset.mbEstado.split('|')
+    const { data, error } = await sb.from('mc_mercado_peticiones').update({ estado }).eq('id', id).select('id')
+    if (error || !data?.length) { mbAviso('No se ha podido cambiar: ' + esc(error?.message || 'sin permiso')); return }
+    const p = MBP.find(x => x.id === id); if (p) p.estado = estado; pintarMbm(); cargarMbm(true)
+  } else if (v) {
+    const p = MBP.find(x => x.id === v.dataset.mbVerfotos); if (!p) return
+    const { data } = await sb.storage.from('tasaciones').createSignedUrls(p.fotos, 3600)
+    const urls = (data || []).map(x => x.signedUrl).filter(Boolean)
+    document.querySelector(`[data-mb-fotos="${p.id}"]`).innerHTML = urls.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" style="width:110px;height:110px;object-fit:cover;border-radius:10px;margin:0 6px 6px 0"></a>`).join('')
+  }
+})
+$('mb-motos').addEventListener('click', (e) => { const c = e.target.closest('[data-mb-moto]'); if (c) abrirMoto(MBM.find(m => m.id === c.dataset.mbMoto)) })
+function pintarMbFotos() {
+  $('mb-fotos').innerHTML = mbFotos.map((u, i) => `<div style="position:relative"><img src="${esc(u)}" alt="" style="width:96px;height:96px;object-fit:cover;border-radius:12px"><button type="button" data-mb-quitar="${i}" style="position:absolute;top:-6px;right:-6px;border:none;border-radius:50%;background:#161412;color:#fff;width:22px;height:22px;cursor:pointer">×</button></div>`).join('')
+}
+$('mb-fotos').addEventListener('click', (e) => { const b = e.target.closest('[data-mb-quitar]'); if (b) { mbFotos.splice(Number(b.dataset.mbQuitar), 1); pintarMbFotos() } })
+function abrirMoto(m) {
+  mbEditando = m || null; mbFotos = [...(m?.fotos || [])]; pintarMbFotos(); mbAviso('')
+  $('mb-f-titulo').textContent = m ? 'Cambiar moto' : 'Nueva moto'
+  $('mb-tienda').value = m?.tienda || 'Barcelona Motos'; $('mb-marca').value = m?.marca || 'BMW'; $('mb-modelo').value = m?.modelo || ''
+  $('mb-ano').value = m?.ano ?? ''; $('mb-km').value = m?.km ?? ''; $('mb-ciudad').value = m?.ciudad ?? 'Barcelona'
+  $('mb-pt').value = m?.precio_tienda ?? ''; $('mb-pr').value = m?.precio_riders ?? ''; $('mb-hasta').value = m?.hasta ?? ''
+  $('mb-desc').value = m?.descripcion ?? ''; $('mb-solo-mc').checked = m ? !!m.solo_motoclubes : true; $('mb-solo-admin').checked = !!m?.solo_admin
+  $('mb-estado').value = m?.estado || 'publicada'; $('mb-borrar').classList.toggle('oculto', !m)
+  $('mb-t-motos').click(); $('mb-form').classList.remove('oculto'); $('mb-form').scrollIntoView({ behavior: 'smooth' })
+}
+$('mb-nueva').onclick = () => abrirMoto(null)
+$('mb-cancelar').onclick = () => { $('mb-form').classList.add('oculto'); mbEditando = null }
+$('mb-foto').onchange = async (e) => {
+  const archivo = e.target.files?.[0]; e.target.value = ''
+  if (!archivo) return
+  mbAviso('Subiendo la foto…', true)
+  try {
+    const bmp = await createImageBitmap(archivo)
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height))
+    const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k)
+    const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(bmp, 0, 0, cv.width, cv.height)
+    const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.85)) // sin la ubicación del GPS (el lienzo no la guarda)
+    if (!blob) throw new Error('Este navegador no sabe leer esta foto. Pásala a JPG (o usa Safari).')
+    const ruta = `motos/${crypto.randomUUID()}.jpg`
+    const { error } = await sb.storage.from('mercado-motos').upload(ruta, blob, { contentType: 'image/jpeg', upsert: false })
+    if (error) throw error
+    mbFotos.push(sb.storage.from('mercado-motos').getPublicUrl(ruta).data.publicUrl); pintarMbFotos(); mbAviso('')
+  } catch (err) { mbAviso('No se ha podido subir la foto: ' + esc(err.message || err)) }
+}
+$('mb-guardar').onclick = async () => {
+  const n = (id) => $(id).value === '' ? null : Math.round(Number($(id).value))
+  const fila = { tienda: $('mb-tienda').value.trim() || 'Barcelona Motos', marca: $('mb-marca').value.trim(), modelo: $('mb-modelo').value.trim(),
+    ano: n('mb-ano'), km: n('mb-km'), ciudad: $('mb-ciudad').value.trim() || null, precio_tienda: n('mb-pt'), precio_riders: n('mb-pr'),
+    hasta: $('mb-hasta').value || null, descripcion: $('mb-desc').value.trim() || null, fotos: mbFotos, solo_motoclubes: $('mb-solo-mc').checked,
+    solo_admin: $('mb-solo-admin').checked, estado: $('mb-estado').value }
+  if (!fila.marca || !fila.modelo || !fila.precio_riders) { mbAviso('Falta la marca, el modelo o el precio para riders.'); return }
+  if (fila.precio_tienda != null && fila.precio_riders > fila.precio_tienda) { mbAviso('El precio para riders tiene que ser igual o más bajo que el de la tienda.'); return }
+  $('mb-guardar').disabled = true
+  const r = mbEditando ? await sb.from('mc_mercado_motos').update(fila).eq('id', mbEditando.id).select('id') : await sb.from('mc_mercado_motos').insert(fila).select('id')
+  $('mb-guardar').disabled = false
+  if (r.error || !r.data?.length) { mbAviso('No se ha podido guardar: ' + esc(r.error?.message || 'sin permiso')); return }
+  $('mb-form').classList.add('oculto'); mbEditando = null; await cargarMbm(); mbAviso('✅ Guardada.', true)
+}
+$('mb-borrar').onclick = async () => {
+  if (!mbEditando || !confirm('¿Borrar esta moto? Desaparece del Mercado. Si se ha vendido, mejor «Vendida».')) return
+  const { data, error } = await sb.from('mc_mercado_motos').delete().eq('id', mbEditando.id).select('id')
+  if (error || !data?.length) { mbAviso('No se ha podido borrar: ' + esc(error?.message || 'sin permiso')); return }
+  $('mb-form').classList.add('oculto'); mbEditando = null; await cargarMbm(); mbAviso('✅ Borrada.', true)
+}
+$('p-mbm').onclick = () => { verPestana('mbm'); mbAviso(''); $('mb-pet').innerHTML = '<div class="sub" style="margin-top:16px">Cargando…</div>'; cargarMbm() }
 
 // ── FORO-ADMIN-WEB-1 (29-oct, 130.ª) · hilos y respuestas como MOTOCLUBes ──
 // FORO-RUTAS-SITIOS-1 (12-dic): «Rutas» → «Rutas y sitios», como en la app; y «Motos» (FORO-FRANJAS-1, 1-dic), que faltaba aquí.
