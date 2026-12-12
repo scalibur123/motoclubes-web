@@ -308,6 +308,17 @@ input.vacio{border-color:#FFB27A;background:#FFF8F2}
     <label>VÍDEO (OPCIONAL)<input type="file" id="n-video" accept="video/mp4,video/quicktime"><span class="sub" id="n-video-txt" style="font-weight:500;letter-spacing:0"></span></label>
     <!-- NOTICIA-FOTO-1 (152.ª, Mario: «solo pueden ser vídeos, no me deja subir fotos»): una foto, sale grande arriba de la noticia -->
     <label>FOTO (OPCIONAL)<input type="file" id="n-foto" accept="image/*"><span class="sub" id="n-foto-txt" style="font-weight:500;letter-spacing:0"></span></label>
+    <!-- 🆕 RUTAS-SEMANA-1 (12-dic-2026; A80: lo mismo que «Publicar noticia» del teléfono, components/RutasSemana.tsx). Las 3 de la semana
+         (ruta de grupo, ruta de un rider, sitio Rider Friendly), opcionales: se fijan al publicar con esa noticia y salen arriba en Rutas
+         hasta que se pongan otras. «Cambiar las de ahora» cambia solo las elegidas, sin publicar. Base: db/rutas_semana_2_hacer.sql. -->
+    <div style="border:1.5px dashed var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px">
+      <div><b>⭐ Las rutas de la semana (opcional)</b><div class="sub">Al publicar, salen arriba en Rutas, con «Ver la noticia», solo las que elijas aquí, hasta que pongas otras. Si no eliges ninguna, siguen las de ahora. Solo rutas públicas, y con el sí de su dueño.</div></div>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--g);letter-spacing:.3px">RUTA DE GRUPO <span class="sub" style="font-weight:500;letter-spacing:0">(ruta pública, por nombre o rider)</span><div id="rs-grupo"></div></div>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--g);letter-spacing:.3px">RUTA DE UN RIDER <span class="sub" style="font-weight:500;letter-spacing:0">(ruta pública, por nombre o rider)</span><div id="rs-rider"></div></div>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--g);letter-spacing:.3px">SITIO RIDER FRIENDLY <span class="sub" style="font-weight:500;letter-spacing:0">(por nombre)</span><div id="rs-rf"></div></div>
+      <div style="background:var(--bg);border-radius:10px;padding:10px 12px"><b style="font-size:13px">Ahora salen en Rutas</b><div id="rs-ahora" class="sub" style="font-size:13px;margin-top:4px">Cargando…</div>
+        <div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn2" id="rs-cambiar" disabled>Cambiar las de ahora con las elegidas (sin publicar)</button><span id="rs-msg" style="font-size:13px;font-weight:600"></span></div></div>
+    </div>
     <label class="check"><input type="checkbox" id="n-avisar"> Avisar a todos <span class="sub" style="font-weight:500">(aviso en el móvil y en la campanita de cada rider, en su idioma)</span></label>
     <!-- NOTICIAS-AVISO-3 (26-nov, Mario: «que me avise en rojo de cuándo fue el último aviso y decida yo si aviso igualmente»):
          en rojo si hace menos de 20 h del último «Avisar a todos» (a la vista antes de publicar) y, al publicar, la pregunta. -->
@@ -1736,6 +1747,127 @@ $('n-avisar').addEventListener('change', () => $('n-pregunta').classList.add('oc
 $('n-todavia').onclick = () => $('n-pregunta').classList.add('oculto')
 $('n-sin-aviso').onclick = () => nPublicar(false, false)
 $('n-igualmente').onclick = () => nPublicar(true, true)
+// ── 🆕 RUTAS-SEMANA-1 (12-dic-2026): «Las rutas de la semana», igual que el teléfono (src/lib/rutas-semana.ts) ──
+const RS = { grupo: null, rider: null, rf: null }
+const rsKm = (k) => (k != null && isFinite(+k)) ? Math.round(+k).toLocaleString('es-ES') + ' km' : ''
+const rsRuta = (r) => [r.title, r.grupo || r.quien, rsKm(r.km)].filter(Boolean).join(' · ')
+const rsSitio = (r) => [r.nombre, r.lugar].filter(Boolean).join(' · ')
+const rsLike = (t) => '%' + t.replace(/[%_]/g, '') + '%'
+async function rsRutasConQuien(ids, soloPublicas) {
+  const out = new Map(); if (!ids.length) return out
+  let q = sb.from('routes').select('id,title,km,user_id,group_id,is_public').in('id', ids); if (soloPublicas) q = q.eq('is_public', true)
+  const { data, error } = await q; if (error) throw error; const rutas = data || []
+  const uids = [...new Set(rutas.map(r => r.user_id))], gids = [...new Set(rutas.map(r => r.group_id).filter(Boolean))]
+  const [rp, rg] = await Promise.all([uids.length ? sb.from('profiles').select('id,nickname').in('id', uids) : { data: [] }, gids.length ? sb.from('groups').select('id,name').in('id', gids) : { data: [] }])
+  const nick = new Map((rp.data || []).map(p => [p.id, p.nickname])), grupo = new Map((rg.data || []).map(g => [g.id, g.name]))
+  for (const r of rutas) out.set(r.id, { id: r.id, title: r.title, km: r.km, quien: nick.get(r.user_id) || null, grupo: r.group_id ? grupo.get(r.group_id) || null : null, publica: !!r.is_public })
+  return out
+}
+async function rsBuscarRutas(t) {
+  const like = rsLike(t)
+  const [a, b] = await Promise.all([
+    sb.from('routes').select('id').eq('is_public', true).eq('is_temporary', false).ilike('title', like).order('created_at', { ascending: false }).limit(8),
+    sb.from('profiles').select('id').ilike('nickname', like).limit(5)])
+  const uids = (b.data || []).map(p => p.id)
+  const c = uids.length ? await sb.from('routes').select('id').eq('is_public', true).eq('is_temporary', false).in('user_id', uids).order('created_at', { ascending: false }).limit(8) : { data: [] }
+  const ids = [...new Set([...(a.data || []), ...(c.data || [])].map(r => r.id))].slice(0, 10)
+  const m = await rsRutasConQuien(ids, true)
+  return ids.map(id => m.get(id)).filter(Boolean)
+}
+async function rsBuscarRf(t) {
+  const { data } = await sb.from('rf_sitios').select('id,nombre,municipio').is('hidden_at', null).ilike('nombre', rsLike(t)).limit(8)
+  return (data || []).map(s => ({ id: s.id, nombre: s.nombre, lugar: s.municipio }))
+}
+const RS_CAJAS = { grupo: [rsBuscarRutas, rsRuta], rider: [rsBuscarRutas, rsRuta], rf: [rsBuscarRf, rsSitio] }
+const rsLista = {}
+function rsPintarCaja(k) {
+  const caja = $('rs-' + k), x = RS[k]
+  if (x) caja.innerHTML = `<div style="display:flex;gap:8px;align-items:center;border:1.5px solid var(--o);border-radius:10px;padding:9px 12px;color:var(--tx);font-weight:600;letter-spacing:0">
+    <span style="flex:1">${esc(RS_CAJAS[k][1](x))}</span><button class="btn2" data-rs-quitar="${k}" style="padding:4px 12px">Quitar</button></div>`
+  else {
+    caja.innerHTML = `<input type="text" data-rs-buscar="${k}" placeholder="Escribe 2 letras o más" autocomplete="off"><div data-rs-lista="${k}"></div>`
+  }
+  $('rs-cambiar').disabled = !(RS.grupo || RS.rider || RS.rf)
+}
+function rsPintarLista(k) {
+  const l = document.querySelector(`[data-rs-lista="${k}"]`); if (!l) return
+  const lista = rsLista[k] || []
+  l.innerHTML = lista.length ? `<div style="border:1.5px solid var(--line);border-radius:10px;margin-top:4px;background:#fff">${lista.map((x, i) =>
+    `<div data-rs-elegir="${k}" data-i="${i}" style="padding:9px 12px;border-top:${i ? '1px solid var(--line)' : '0'};cursor:pointer;color:var(--tx);font-weight:500;letter-spacing:0">${esc(RS_CAJAS[k][1](x))}</div>`).join('')}</div>` : ''
+}
+const rsTimer = {}
+document.addEventListener('input', (ev) => {
+  const k = ev.target?.dataset?.rsBuscar; if (!k) return
+  clearTimeout(rsTimer[k]); const t = ev.target.value.trim()
+  if (t.length < 2) { rsLista[k] = []; return rsPintarLista(k) }
+  rsTimer[k] = setTimeout(async () => {
+    try { const l = await RS_CAJAS[k][0](t); if (document.querySelector(`[data-rs-buscar="${k}"]`)?.value.trim() === t) { rsLista[k] = l; rsPintarLista(k) } } catch {}
+  }, 250)
+})
+document.addEventListener('click', (ev) => {
+  const e = ev.target.closest?.('[data-rs-elegir]'); if (e) { const k = e.dataset.rsElegir; RS[k] = (rsLista[k] || [])[+e.dataset.i] || null; rsLista[k] = []; rsPintarCaja(k); return }
+  const q = ev.target.closest?.('[data-rs-quitar]'); if (q) { ev.preventDefault(); RS[q.dataset.rsQuitar] = null; rsPintarCaja(q.dataset.rsQuitar) }
+})
+const rsColumnas = () => ({
+  ...(RS.grupo ? { ruta_grupo_id: RS.grupo.id } : {}), ...(RS.rider ? { ruta_rider_id: RS.rider.id } : {}),
+  ...(RS.rf ? { rf_id: RS.rf.id, rf_nombre: String(RS.rf.nombre).slice(0, 120), rf_lugar: RS.rf.lugar ? String(RS.rf.lugar).slice(0, 120) : null } : {}),
+})
+function rsVaciar() { RS.grupo = RS.rider = RS.rf = null; Object.keys(RS_CAJAS).forEach(rsPintarCaja); $('rs-msg').textContent = '' }
+const rsFecha = (iso) => new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
+let rsFila = null, rsOtra = null
+// Lo mismo que adminLasDeAhora() del teléfono: qué sale, qué noticia abre «Ver la noticia», las rutas que ya no son públicas (marcadas) y,
+// si se publicó la noticia sin elegirlas, «Que abra la última» (revisión independiente).
+async function rsLeerAhora() {
+  rsFila = rsOtra = null
+  try {
+    const { data: f, error } = await sb.from('mc_rutas_semana').select('id,noticia_id,ruta_grupo_id,ruta_rider_id,rf_nombre,rf_lugar,created_at,updated_at').order('created_at', { ascending: false }).limit(1).maybeSingle()
+    if (error) return $('rs-ahora').textContent = (error.code === '42P01' || error.code === 'PGRST205') ? 'Falta el SQL (db/rutas_semana_2_hacer.sql).' : 'No se ha podido leer: ' + error.message
+    if (!f) return $('rs-ahora').textContent = 'Ninguna todavía.'
+    rsFila = f
+    const [m, ult, sus] = await Promise.all([
+      rsRutasConQuien([f.ruta_grupo_id, f.ruta_rider_id].filter(Boolean), false),
+      sb.from('threads').select('id,title,created_at').eq('category', 'noticias').is('hidden_at', null).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+      f.noticia_id ? sb.from('threads').select('id,title,created_at').eq('id', f.noticia_id).maybeSingle() : { data: null }])
+    const ruta = (r) => !r ? null : r.publica ? rsRuta(r) : rsRuta(r) + ' · ⚠️ ya no es pública: no sale'
+    const g = f.ruta_grupo_id && m.get(f.ruta_grupo_id), r = f.ruta_rider_id && m.get(f.ruta_rider_id), u = ult.data, n = sus.data
+    // Solo cuando toca (2.ª revisión): sin noticia, o rutas cambiadas con «Cambiar» después de salir la última (no una noticia cualquiera posterior)
+    rsOtra = u && u.id !== f.noticia_id && (!f.noticia_id || (new Date(u.created_at) > new Date(f.created_at) && new Date(f.updated_at) > new Date(u.created_at))) ? u : null
+    $('rs-ahora').innerHTML = [['Ruta de grupo', ruta(g)], ['Ruta de un rider', ruta(r)], ['Rider Friendly', f.rf_nombre ? rsSitio({ nombre: f.rf_nombre, lugar: f.rf_lugar }) : null],
+      ['«Ver la noticia»', n ? `${n.title} (${rsFecha(n.created_at)})` : 'no sale (sin noticia)']]
+      .map(([a, b]) => `<div>${a}: <b style="color:var(--tx)">${esc(b ?? '—')}</b></div>`).join('')
+      + (rsOtra ? `<div style="margin-top:6px"><button class="btn2" id="rs-unir" style="padding:6px 14px">Que «Ver la noticia» abra la última: «${esc(rsOtra.title)}» (${esc(rsFecha(rsOtra.created_at))})</button></div>` : '')
+  } catch (e) { $('rs-ahora').textContent = 'No se ha podido leer: ' + (e?.message || e) }
+}
+document.addEventListener('click', async (ev) => {
+  if (!ev.target.closest?.('#rs-unir') || !rsFila || !rsOtra) return
+  ev.preventDefault(); ev.target.disabled = true
+  try {
+    const { data, error } = await sb.from('mc_rutas_semana').update({ noticia_id: rsOtra.id }).eq('id', rsFila.id).select('id')
+    $('rs-msg').innerHTML = error || !(data || []).length ? `<span style="color:var(--red)">No se ha podido cambiar: ${esc(error?.message || 'sin permiso')}</span>` : '<span style="color:#1F7A3A">✅ Hecho: abre la última.</span>'
+  } catch (e) { $('rs-msg').innerHTML = `<span style="color:var(--red)">No se ha podido cambiar: ${esc(e?.message || e)}</span>` }
+  await rsLeerAhora()
+})
+// Al publicar: una semana nueva con esa noticia (si no se ha elegido ninguna, siguen las de antes). null = bien.
+async function rsFijarConNoticia(id) {
+  if (!(RS.grupo || RS.rider || RS.rf)) return null
+  const { data, error } = await sb.from('mc_rutas_semana').insert({ ...rsColumnas(), noticia_id: id }).select('id')
+  return error ? error.message : !(data || []).length ? 'sin permiso' : null
+}
+$('rs-cambiar').onclick = async (ev) => {
+  ev.preventDefault(); if (!(RS.grupo || RS.rider || RS.rf)) return
+  $('rs-cambiar').disabled = true; $('rs-msg').textContent = ''
+  const mal = (t) => $('rs-msg').innerHTML = `<span style="color:var(--red)">No se han podido cambiar: ${esc(t)}</span>` // junto al botón, a la vista (revisión)
+  try {
+    const { data: u, error: el } = await sb.from('mc_rutas_semana').select('id').order('created_at', { ascending: false }).limit(1).maybeSingle()
+    if (el) return mal(el.message) // sin red: no crear otras nuevas por error
+    const r = u?.id ? await sb.from('mc_rutas_semana').update(rsColumnas()).eq('id', u.id).select('id') : await sb.from('mc_rutas_semana').insert({ ...rsColumnas(), noticia_id: null }).select('id')
+    if (r.error || !(r.data || []).length) return mal(r.error?.message || 'sin permiso')
+    $('rs-msg').innerHTML = '<span style="color:#1F7A3A">✅ Cambiadas: ya salen en Rutas.</span>'; rsVaciar(); await rsLeerAhora()
+  } catch (e) { mal(e?.message || String(e)) }
+  finally { $('rs-cambiar').disabled = !(RS.grupo || RS.rider || RS.rf) }
+}
+Object.keys(RS_CAJAS).forEach(rsPintarCaja)
+
 $('n-publicar').onclick = () => {
   const titulo = $('n-titulo').value.trim(), texto = $('n-texto').value.trim(), avisar = $('n-avisar').checked
   if (titulo.length < 5 || texto.length < 20) return nAviso('Falta el título o el texto.')
@@ -1774,6 +1906,7 @@ async function nPublicar(conAviso, igualmente) {
     let extra = ''
     if (ruta) { const { error: ev } = await sb.rpc('mc_noticia_video', { p_thread: id, p_video: ruta }); if (ev) extra = ' Pero sin el vídeo: ' + esc(ev.message) }
     if (foto) { const { error: ef } = await sb.rpc('mc_noticia_foto', { p_thread: id, p_foto: foto }); if (ef) extra += ' Pero sin la foto: ' + esc(ef.message) }
+    { const er = await rsFijarConNoticia(id); if (er) extra += ' Pero sin las rutas de la semana: ' + esc(er); else if (RS.grupo || RS.rider || RS.rf) { rsVaciar(); rsLeerAhora() } } // RUTAS-SEMANA-1
     $('n-titulo').value = ''; $('n-texto').value = ''; $('n-video').value = ''; $('n-video-txt').textContent = ''; $('n-foto').value = ''; $('n-foto-txt').textContent = ''; $('n-avisar').checked = false
     nAviso((conAviso ? '✅ Noticia publicada y avisada a todos.' : '✅ Noticia publicada.') + extra, !extra)
     if (conAviso) { nUltimo = new Date(); nSinHora = false; nPintarUltimo() } // la hora nueva, en rojo, sin esperar
@@ -1781,7 +1914,7 @@ async function nPublicar(conAviso, igualmente) {
   } catch (e) { nAviso('No se ha podido publicar: ' + esc(e.message)) }
   finally { $('n-publicar').disabled = false; $('n-publicar').textContent = 'Publicar' }
 }
-$('p-not').onclick = () => { verPestana('not'); nAviso(''); cargarNoticias(); nLeerUltimo().then((d) => { nUltimo = d; nSinHora = false; nPintarUltimo() }) } // NOTICIAS-AVISO-3
+$('p-not').onclick = () => { verPestana('not'); nAviso(''); cargarNoticias(); rsLeerAhora(); nLeerUltimo().then((d) => { nUltimo = d; nSinHora = false; nPintarUltimo() }) } // NOTICIAS-AVISO-3
 $('n-filas').onclick = (ev) => { const tr = ev.target.closest('[data-noticia]'); if (!tr) return; if (foAbierto && foAbierto !== tr.dataset.noticia && !foPuedeSalir()) return; verPestana('for'); foAviso(''); abrirHilo(tr.dataset.noticia); void cargarForo() } // PANEL-CONTESTAR-1
 clicCab('t-cab', ordenT, () => pintarTesters()); clicCab('r-cab', ordenR, () => cargarRiders())
 $('r-inv').onclick = (ev) => { const b = ev.target.closest('.r-ficha'); if (b) verFicha(b.dataset.email, 'rid') } // QUIEN-INVITA-1
