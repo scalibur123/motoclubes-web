@@ -49,6 +49,7 @@ nav.pest button{background:none;border:none;border-bottom:2px solid transparent;
 nav.pest button.sel{color:var(--od);font-weight:700;border-bottom-color:var(--o)}
 nav.pest .n{background:#EFEAE3;color:var(--g);border-radius:50px;padding:2px 8px;font-size:12px;font-weight:700}
 nav.pest button.sel .n{background:#FFE7D4;color:#8F3E06}
+nav.pest .n.pend,nav.pest button.sel .n.pend{background:#D92D20;color:#fff} /* CONCENTRACIONES-ROJO-1: por revisar, en rojo */
 .filtros{display:flex;gap:8px;flex-wrap:wrap}.filtros label{flex-grow:0}.filtros label:first-child{flex-grow:1}
 select,textarea{padding:11px 14px;border:1.5px solid var(--line);border-radius:10px;font:500 14px Manrope,sans-serif;background:var(--bg);color:var(--tx)}
 textarea{resize:vertical}
@@ -2887,7 +2888,9 @@ async function cargarQdd(soloCifra) {
   if (error && error.code === '42703') ({ data, error } = await pedir(Q_COLS)) // sin el paso 2 de CONCENTRACION-EDITAR-1: como antes
   if (error) { if (!soloCifra) qAviso('No se han podido cargar: ' + esc(error.message)); return }
   QDD = data || []
-  $('n-qdd').textContent = String(QDD.filter(c => c.estado === 'propuesta' || (c.cambio && c.estado === 'publicada')).length)
+  // 🆕 CONCENTRACIONES-ROJO-1 (12-dic, sí de Mario 13:55): el número de las que hay por revisar (propuestas y cambios), en rojo si hay alguna
+  const qPend = QDD.filter(c => c.estado === 'propuesta' || (c.cambio && c.estado === 'publicada')).length
+  $('n-qdd').textContent = String(qPend); $('n-qdd').classList.toggle('pend', qPend > 0)
   if (soloCifra) return
   const faltan = [...new Set(QDD.map(c => c.creado_por).filter(id => id && !(id in qNombres)))]
   if (faltan.length) { const { data: ps } = await sb.from('profiles').select('id, nickname').in('id', faltan); for (const x of ps || []) qNombres[x.id] = x.nickname }
