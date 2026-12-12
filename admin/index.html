@@ -2852,6 +2852,26 @@ $('h-cifras').onclick = (ev) => { // ADMIN-HECHO-FILTROS-1: «Todo» o la misma 
 const Q_MAPBOX = 'pk.eyJ1IjoibW90b2NsdWJlcyIsImEiOiJjbXA2cmJxaTUwM3djMnJzZXlvMzBycGg0In0.dw_0jtLStDE_MyCAm6zOig' // el público de la web (negocio/perfil.html)
 const Q_COLS = 'id, nombre, fecha_inicio, fecha_fin, sitio, municipio, provincia, pais, lat, lng, enlace, descripcion, estado, creado_por, created_at, nota_admin, publicada_at'
 let QDD = [], qEditando = null, qNombres = {}
+// Revisión (importante 2): la provincia del buscador, con el nombre de la lista del perfil de la app (src/lib/provincias.ts: PROVINCIAS,
+// OTROS_NOMBRES y provinciaDeLista, copiados tal cual). Si no, «Lérida» o «Gerona» no casaban con «En tu provincia» de los riders.
+const Q_PROVINCIAS = ['Álava', 'Albacete', 'Alicante', 'Almería', 'Asturias', 'Ávila', 'Badajoz', 'Barcelona', 'Burgos', 'Cáceres', 'Cádiz', 'Cantabria',
+  'Castellón', 'Ceuta', 'Ciudad Real', 'Córdoba', 'Cuenca', 'Girona', 'Granada', 'Guadalajara', 'Gipuzkoa', 'Huelva', 'Huesca', 'Illes Balears', 'Jaén',
+  'La Coruña', 'La Rioja', 'Las Palmas', 'León', 'Lleida', 'Lugo', 'Madrid', 'Málaga', 'Melilla', 'Murcia', 'Navarra', 'Ourense', 'Palencia',
+  'Pontevedra', 'Salamanca', 'Santa Cruz de Tenerife', 'Segovia', 'Sevilla', 'Soria', 'Tarragona', 'Teruel', 'Toledo', 'Valencia', 'Valladolid',
+  'Bizkaia', 'Zamora', 'Zaragoza']
+const qSinAcentos = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+const Q_OTROS = { 'lerida': 'Lleida', 'gerona': 'Girona', 'a coruna': 'La Coruña', 'coruna': 'La Coruña', 'vizcaya': 'Bizkaia', 'biscay': 'Bizkaia',
+  'guipuzcoa': 'Gipuzkoa', 'araba': 'Álava', 'araba/alava': 'Álava', 'alava/araba': 'Álava', 'orense': 'Ourense',
+  'islas baleares': 'Illes Balears', 'baleares': 'Illes Balears', 'balears': 'Illes Balears', 'castellon de la plana': 'Castellón',
+  'castello': 'Castellón', 'castello de la plana': 'Castellón', 'valencia/valencia': 'Valencia', 'alicante/alacant': 'Alicante',
+  'alacant': 'Alicante', 'region de murcia': 'Murcia', 'comunidad de madrid': 'Madrid', 'comunidad foral de navarra': 'Navarra',
+  'principado de asturias': 'Asturias', 'illes balears': 'Illes Balears', 'santa cruz de tenerife': 'Santa Cruz de Tenerife' }
+function qProvincia(nombre) {
+  const t = String(nombre ?? '').replace(/^(provincia|province|prov\.?)\s+(de\s+|del\s+|d[eu]\s+)?/i, '').trim()
+  if (!t) return ''
+  const n = qSinAcentos(t)
+  return Q_PROVINCIAS.find((p) => qSinAcentos(p) === n) ?? Q_OTROS[n] ?? t
+}
 const qAviso = (t, bien) => { $('q-aviso').innerHTML = t ? `<div class="aviso ${bien ? 'ok' : 'mal'}">${t}</div>` : '' }
 const qMes = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('es-ES', { month: 'short' }).replace('.', '')
 function qFechas(c) { // «4-6 dic», como en la app (textoFechas)
@@ -2867,7 +2887,7 @@ async function cargarQdd(soloCifra) {
   if (error && error.code === '42703') ({ data, error } = await pedir(Q_COLS)) // sin el paso 2 de CONCENTRACION-EDITAR-1: como antes
   if (error) { if (!soloCifra) qAviso('No se han podido cargar: ' + esc(error.message)); return }
   QDD = data || []
-  $('n-qdd').textContent = String(QDD.filter(c => c.estado === 'propuesta' || c.cambio).length)
+  $('n-qdd').textContent = String(QDD.filter(c => c.estado === 'propuesta' || (c.cambio && c.estado === 'publicada')).length)
   if (soloCifra) return
   const faltan = [...new Set(QDD.map(c => c.creado_por).filter(id => id && !(id in qNombres)))]
   if (faltan.length) { const { data: ps } = await sb.from('profiles').select('id, nickname').in('id', faltan); for (const x of ps || []) qNombres[x.id] = x.nickname }
@@ -2876,7 +2896,7 @@ async function cargarQdd(soloCifra) {
 function pintarQdd() {
   const fila = (c, extra = '') => `<tr class="org-fila" data-q="${esc(c.id)}"><td class="partir"><button class="nombre-c">${esc(c.nombre)}</button>${extra}</td><td>${esc(qFechas(c))}</td><td class="sub">${esc(qSitio(c) || '—')}${c.lat == null ? ' · <b style="color:var(--red)">sin sitio en el mapa</b>' : ''}</td><td class="sub">${c.creado_por ? esc(qNombres[c.creado_por] || 'Rider') : 'MOTOCLUBes'}</td></tr>`
   const tabla = (titulo, l, extra) => l.length ? `<div style="font-weight:800;margin:18px 0 8px">${titulo} (${l.length})</div><div class="card tabla"><table><thead><tr><th>Nombre</th><th>Fechas</th><th>Sitio</th><th>La subió</th></tr></thead><tbody>${l.map(c => fila(c, extra ? extra(c) : '')).join('')}</tbody></table></div>` : ''
-  const cambios = QDD.filter(c => c.cambio)
+  const cambios = QDD.filter(c => c.cambio && c.estado === 'publicada') // revisión (6): solo de las publicadas
   $('q-listas').innerHTML = (cambios.length ? `<div style="font-weight:800;margin:18px 0 8px;color:var(--od)">Cambios por revisar (${cambios.length})</div><div class="card tabla"><table><thead><tr><th>Nombre</th><th>Qué cambia</th><th>Cuándo</th><th></th></tr></thead><tbody>${cambios.map(c => `<tr class="org-fila" data-cambio="${esc(c.id)}"><td><button class="nombre-c">${esc(c.nombre)}</button></td><td class="sub">${esc(qDiferencias(c).map(d => d.que).join(' · ') || 'Sin cambios')}</td><td class="sub">${fechaHora(c.cambio_at)}</td><td>${esc(qNombres[c.creado_por] || 'Rider')}</td></tr>`).join('')}</tbody></table></div>` : '')
     + tabla('Propuestas', QDD.filter(c => c.estado === 'propuesta'), c => ' <span class="chip amar">Por revisar</span>')
     + tabla('Publicadas', QDD.filter(c => c.estado === 'publicada'))
@@ -2887,7 +2907,7 @@ function qDatosDe(c) { // lo que se guarda, limpio (como filaConcentracion de la
   const t = (v, n) => { const x = String(v ?? '').trim(); return x ? x.slice(0, n) : null }
   const enlace = t(c.enlace, 500), conPunto = Number.isFinite(c.lat) && Number.isFinite(c.lng)
   return { nombre: t(c.nombre, 120) || '', fecha_inicio: c.fecha_inicio, fecha_fin: c.fecha_fin && c.fecha_fin !== c.fecha_inicio ? c.fecha_fin : null,
-    sitio: t(c.sitio, 160), municipio: t(c.municipio, 120), provincia: t(c.provincia, 80), pais: /^[A-Za-z]{2}$/.test(c.pais || '') ? c.pais.toUpperCase() : 'ES',
+    sitio: t(c.sitio, 160), municipio: t(c.municipio, 120), provincia: t(qProvincia(c.provincia), 80), pais: /^[A-Za-z]{2}$/.test(c.pais || '') ? c.pais.toUpperCase() : 'ES',
     lat: conPunto ? c.lat : null, lng: conPunto ? c.lng : null, enlace: enlace && /^https:\/\/[^\s]+$/i.test(enlace) ? enlace : null, descripcion: t(c.descripcion, 1500) }
 }
 function qDiferencias(c) { // CONCENTRACION-EDITAR-1: campo a campo, lo de antes y lo de ahora (como diferencias() del teléfono)
@@ -2919,7 +2939,8 @@ function abrirQdd(c) {
   $('q-estado').value = c?.estado === 'rechazada' ? 'rechazada' : 'publicada'
   $('q-nota').value = c?.nota_admin || ''; $('q-nota-caja').classList.toggle('oculto', $('q-estado').value !== 'rechazada')
   $('q-borrar').classList.toggle('oculto', !c)
-  qMapa(); $('q-form').classList.remove('oculto'); $('q-nombre').focus()
+  if (c?.cambio && c.estado === 'publicada') qAviso(`Ojo: ${esc(qNombres[c.creado_por] || 'quien la subió')} ha mandado un cambio que está en «Cambios por revisar». Lo que cambies aquí se queda aunque luego publiques su cambio (su cambio solo toca lo que cambió él).`)
+  qMapa(); $('q-form').classList.remove('oculto'); $('q-form').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('q-nombre').focus({ preventScroll: true })
 }
 function cerrarQdd() { qEditando = null; $('q-form').classList.add('oculto'); $('q-cambio').classList.add('oculto') }
 $('q-estado').onchange = () => $('q-nota-caja').classList.toggle('oculto', $('q-estado').value !== 'rechazada')
@@ -2958,7 +2979,7 @@ function abrirCambio(c) { // CONCENTRACION-EDITAR-1
     <div class="tabla"><table><thead><tr><th>Qué</th><th>Antes</th><th>Ahora</th></tr></thead><tbody>${difs.map(d => `<tr><td><b>${esc(d.que)}</b></td><td class="antes" style="text-decoration:line-through;color:var(--gl)">${esc(d.antes || '—')}</td><td style="white-space:pre-wrap">${esc(d.ahora || '—')}</td></tr>`).join('') || '<tr><td class="sub">Sin cambios</td></tr>'}</tbody></table></div>
     <label>POR QUÉ NO (LO VE QUIEN LA SUBIÓ; SOLO SI NO LO PUBLICAS)<input type="text" id="q-c-nota" maxlength="300"></label>
     <div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap"><button class="btn2" id="q-c-no" style="color:var(--red)">No publicar el cambio</button><span style="display:flex;gap:10px;margin-left:auto"><button class="btn2" id="q-c-cerrar">Cerrar</button><button class="btn" id="q-c-si">Publicar el cambio</button></span></div>`
-  $('q-cambio').classList.remove('oculto')
+  $('q-cambio').classList.remove('oculto'); $('q-cambio').scrollIntoView({ behavior: 'smooth', block: 'start' }) // revisión (8)
   const resolver = async (publicar) => {
     const { data, error } = await sb.rpc('mc_concentracion_cambio_resolver', { p_id: c.id, p_publicar: publicar, p_nota: publicar ? null : ($('q-c-nota').value.trim() || null) })
     if (error || data !== true) return qAviso('No se ha podido guardar: ' + esc(error?.message || 'ya no había cambio'))
@@ -2987,7 +3008,7 @@ $('q-buscar').oninput = () => {
         const f = feats[Number(b.dataset.i)], p = f.properties || {}, ctx = p.context || {}, [lng, lat] = f.geometry.coordinates
         const esPueblo = ['place', 'locality'].includes(p.feature_type)
         $('q-municipio').value = esPueblo ? (p.name || '') : (ctx.place?.name || ctx.locality?.name || '')
-        $('q-provincia').value = (ctx.region?.name || '').replace(/^Provincia de /i, '')
+        $('q-provincia').value = qProvincia(ctx.region?.name || '')
         if (!esPueblo) $('q-sitio').value = p.name || ''
         $('q-pais').value = (ctx.country?.country_code || 'ES').toUpperCase()
         $('q-punto').value = `${lat.toFixed(5)}, ${lng.toFixed(5)}`; qMapa()
