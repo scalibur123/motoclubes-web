@@ -106,7 +106,7 @@ input.vacio{border-color:#FFB27A;background:#FFF8F2}
 <header><img src="https://motoclubes.es/email-logo-helmet.png" alt=""><span class="m">MOTOCLUBes</span><span class="s">· Administración</span><div id="g-caja" class="oculto" style="position:relative"><input type="search" id="g-buscar" placeholder="🔍 Buscar en todo: apodo, correo, negocio, contacto" autocomplete="off" spellcheck="false" aria-label="Buscar en todo el panel"><div id="g-res" class="oculto"></div></div><!-- PANEL-BUSCAR-1 --><span class="u" id="quien"></span><button id="salir" class="oculto">Salir</button></header>
 
 <!-- MC-ADMIN-CANDIDATOS-2OCT-2026 (95.ª, ADMIN-CANDIDATOS-1, maqueta A4 aprobada por Mario): pestaña Candidatos. -->
-<nav class="pest oculto" id="pestanas"><button type="button" id="p-cont">💬 Contestar <span class="n" id="n-cont">·</span></button><button type="button" id="p-altas" class="sel">Altas <span class="n" id="n-altas">0</span></button><button type="button" id="p-cand">Negocios <span class="n" id="n-cand">0</span></button><button type="button" id="p-test">Solicitudes <span class="n" id="n-test">0</span></button><button type="button" id="p-rid">Riders <span class="n" id="n-rid">·</span></button><button type="button" id="p-inc">📣 Te escuchamos <span class="n" id="n-inc">·</span></button><button type="button" id="p-con">Contactos <span class="n" id="n-con">·</span></button><button type="button" id="p-gui">Guías en vídeo</button><button type="button" id="p-not">Noticias</button><button type="button" id="p-for" class="oculto">Foro <span class="n" id="n-for">·</span></button><button type="button" id="p-uso">Uso</button><button type="button" id="p-sos">🆘 SOS</button><button type="button" id="p-hec">✅ Hecho</button></nav>
+<nav class="pest oculto" id="pestanas"><button type="button" id="p-cont">💬 Contestar <span class="n" id="n-cont">·</span></button><button type="button" id="p-altas" class="sel">Altas <span class="n" id="n-altas">0</span></button><button type="button" id="p-cand">Negocios <span class="n" id="n-cand">0</span></button><button type="button" id="p-test">Solicitudes <span class="n" id="n-test">0</span></button><button type="button" id="p-rid">Riders <span class="n" id="n-rid">·</span></button><button type="button" id="p-inc">📣 Te escuchamos <span class="n" id="n-inc">·</span></button><button type="button" id="p-con">Contactos <span class="n" id="n-con">·</span></button><button type="button" id="p-gui">Guías en vídeo</button><button type="button" id="p-not">Noticias</button><button type="button" id="p-qdd">📅 Concentraciones <span class="n" id="n-qdd">·</span></button><button type="button" id="p-for" class="oculto">Foro <span class="n" id="n-for">·</span></button><button type="button" id="p-uso">Uso</button><button type="button" id="p-sos">🆘 SOS</button><button type="button" id="p-hec">✅ Hecho</button></nav>
 <!-- PANEL-CONTESTAR-1 (29-oct, 130.ª · Mario: «tiene que haber un sitio… lo que hago normalmente, que es contestar. Y dentro, foro,
      correo… tengo 9 pestañas»). Una pestaña «Contestar» con tres apartados: el Foro, Te escuchamos y un correo a un rider. -->
 <nav class="pest oculto" id="sub-cont" style="background:#FBF8F4"><button type="button" id="s-for">Foro <span class="n" id="s-n-for">·</span></button><button type="button" id="s-inc">Te escuchamos <span class="n" id="s-n-inc">·</span></button><button type="button" id="s-cor">✉️ Correo a un rider</button></nav>
@@ -318,6 +318,33 @@ input.vacio{border-color:#FFB27A;background:#FFF8F2}
     <div style="display:flex;justify-content:flex-end"><button class="btn" id="n-publicar">Publicar</button></div>
   </div>
   <div class="card tabla"><table><thead><tr><th>Noticias publicadas</th><th>Fecha</th><th>Opiniones</th><th>Vídeo / foto</th></tr></thead><tbody id="n-filas"></tbody></table></div>
+</main>
+<!-- 🆕 CONCENTRACIONES-ADMIN-WEB-1 (12-dic-2026, Mario 09:31: «he estado buscándolo como un loco y no lo encontraba»; A80): lo mismo que
+     Administración del teléfono → Concentraciones (app.admin.concentraciones.tsx): las propuestas de los riders, las publicadas y las no
+     publicadas; cambiarla y Publicar, Guardar, No publicar (con nota) o Borrar; «Nueva» la crea publicada. Y CONCENTRACION-EDITAR-1: los
+     cambios que mandan quienes las subieron, con lo de antes y lo de ahora, para publicarlos o no. -->
+<main id="v-qdd" class="oculto">
+  <div style="display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap">
+    <div style="flex-grow:1" class="partir"><h1>Concentraciones</h1><div class="sub">Las quedadas de la pestaña Quedadas. Las propuestas de los riders no las ve nadie hasta que las publicas: mira las fechas y pon el sitio en el mapa (sin él no salen en «Cerca de mí»).</div></div>
+    <button class="btn" id="q-nueva">+ Nueva</button>
+  </div>
+  <div id="q-aviso"></div>
+  <div id="q-listas"></div>
+  <div class="card oculto" id="q-form" style="display:flex;flex-direction:column;gap:12px">
+    <div style="font-weight:800;font-size:18px" id="q-f-titulo">Nueva concentración</div>
+    <label>NOMBRE<input type="text" id="q-nombre" maxlength="120"></label>
+    <div style="display:flex;gap:12px;flex-wrap:wrap"><label style="flex:1">EMPIEZA<input type="date" id="q-ini"></label><label style="flex:1">ACABA (SI DURA MÁS DE UN DÍA)<input type="date" id="q-fin"></label></div>
+    <label style="position:relative">BUSCAR EL SITIO<input type="search" id="q-buscar" placeholder="Pueblo, sitio o dirección" autocomplete="off"><div id="q-sug" class="card oculto" style="position:absolute;left:0;right:0;top:100%;z-index:5;padding:6px;display:flex;flex-direction:column;gap:2px"></div></label>
+    <div style="display:flex;gap:12px;flex-wrap:wrap"><label style="flex:2">SITIO<input type="text" id="q-sitio" maxlength="160"></label><label style="flex:2">MUNICIPIO<input type="text" id="q-municipio" maxlength="120"></label><label style="flex:2">PROVINCIA<input type="text" id="q-provincia" maxlength="80"></label><label style="flex:1">PAÍS<input type="text" id="q-pais" maxlength="2" value="ES"></label></div>
+    <label>PUNTO EN EL MAPA (LAT, LNG)<input type="text" id="q-punto" placeholder="42.5200, -0.3600"><span class="sub" style="font-weight:500;letter-spacing:0">Sale al buscar el sitio. También vale pegarlo de Google Maps (botón derecho sobre el sitio → tocar los números). Vacío = sin sitio en el mapa.</span></label>
+    <img id="q-mapa" alt="" class="oculto" style="width:100%;max-width:640px;border-radius:12px;border:1px solid var(--line)">
+    <label>WEB DEL EVENTO (https://…)<input type="url" id="q-enlace" maxlength="500"></label>
+    <label>DESCRIPCIÓN<textarea id="q-desc" rows="6" maxlength="1500"></textarea></label>
+    <label>AL GUARDAR<select id="q-estado"><option value="publicada">Publicada</option><option value="propuesta">Pendiente</option><option value="rechazada">No publicar</option></select></label>
+    <label id="q-nota-caja" class="oculto">POR QUÉ NO SE PUBLICA (LO VE QUIEN LA PROPUSO)<input type="text" id="q-nota" maxlength="300"></label>
+    <div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap"><button class="btn2" id="q-borrar" style="color:var(--red)">Borrar</button><span style="display:flex;gap:10px;margin-left:auto"><button class="btn2" id="q-cancelar">Cancelar</button><button class="btn" id="q-guardar">Guardar</button></span></div>
+  </div>
+  <div class="card oculto" id="q-cambio" style="display:flex;flex-direction:column;gap:12px"></div>
 </main>
 <!-- USO-APP-1 (28-oct, 129.ª · Mario: «hay que tener monitorizada la app para saber cuáles son lo que más visita o qué más
      mira la gente. Noticias, foro, todo»). Lee el registro que la app ya sube (app_registro, 90 días) con mc_admin_uso(p_dias)
@@ -633,14 +660,14 @@ function reinvitar(id) {
 }
 async function entrar() {
   const { data: { session } } = await sb.auth.getSession()
-  if (!session) { $('v-login').classList.remove('oculto'); $('v-panel').classList.add('oculto'); $('v-cand').classList.add('oculto'); $('v-test').classList.add('oculto'); $('v-rid').classList.add('oculto'); $('v-ficha').classList.add('oculto'); $('v-inc').classList.add('oculto'); $('v-gui').classList.add('oculto'); $('v-not').classList.add('oculto'); $('v-con').classList.add('oculto'); $('v-uso').classList.add('oculto'); $('v-for').classList.add('oculto'); $('v-cor').classList.add('oculto'); $('sub-cont').classList.add('oculto'); $('pestanas').classList.add('oculto'); $('g-caja').classList.add('oculto'); $('salir').classList.add('oculto'); $('quien').textContent = ''; return }
+  if (!session) { $('v-login').classList.remove('oculto'); $('v-panel').classList.add('oculto'); $('v-cand').classList.add('oculto'); $('v-test').classList.add('oculto'); $('v-rid').classList.add('oculto'); $('v-ficha').classList.add('oculto'); $('v-inc').classList.add('oculto'); $('v-gui').classList.add('oculto'); $('v-not').classList.add('oculto'); $('v-con').classList.add('oculto'); $('v-uso').classList.add('oculto'); $('v-for').classList.add('oculto'); $('v-qdd').classList.add('oculto'); $('v-cor').classList.add('oculto'); $('sub-cont').classList.add('oculto'); $('pestanas').classList.add('oculto'); $('g-caja').classList.add('oculto'); $('salir').classList.add('oculto'); $('quien').textContent = ''; return }
   const { data: admin } = await sb.rpc('mc_soy_admin')
   if (!admin) { await sb.auth.signOut({ scope: 'local' }); $('l-error').textContent = 'Este usuario no es administrador.'; $('l-error').classList.remove('oculto'); return entrar() }
   $('quien').textContent = session.user.email
   $('v-login').classList.add('oculto'); $('salir').classList.remove('oculto'); $('pestanas').classList.remove('oculto'); $('g-caja').classList.remove('oculto') // PANEL-BUSCAR-1
   // SIGUE-DONDE-ESTABAS-1: se vuelve a la pestaña (o la ficha) en la que estabas antes de recargar
   const donde = decodeURIComponent(location.hash.slice(1))
-  const PESTANAS = ['altas', 'cand', 'test', 'rid', 'inc', 'con', 'gui', 'not', 'uso', 'for', 'cor', 'hec', 'sos'] // CONTACTOS-1: + con · USO-APP-1: + uso · FORO-ADMIN-WEB-1: + for
+  const PESTANAS = ['altas', 'cand', 'test', 'rid', 'inc', 'con', 'gui', 'not', 'qdd', 'uso', 'for', 'cor', 'hec', 'sos'] // CONTACTOS-1: + con · USO-APP-1: + uso · FORO-ADMIN-WEB-1: + for · CONCENTRACIONES-ADMIN-WEB-1: + qdd
   verPestana('altas')
   // ENLACE-PLAY-1: el botón del aviso «Tester nuevo» abre /admin/?ficha=<correo>: directo a su ficha
   const fichaUrl = new URLSearchParams(location.search).get('ficha')
@@ -649,7 +676,7 @@ async function entrar() {
   if (fichaUrl) { history.replaceState(null, '', location.pathname); verFicha(fichaUrl, 'test').then(() => { if ($('f-play') && !FICHA?.web?.play_enviado_at) $('f-play').click() }) }
   // SOLICITUDES-1 (15-oct, Mario: «cuando entro en el portal no me lo refresca […] son solicitudes más que testers»): la
   // pestaña se llama «Solicitudes» y su cifra (los que faltan por invitar) se carga al entrar, como Riders.
-  await Promise.allSettled([cargar(), cargarCand(), cargarRiders(), cargarTesters(), cargarContactos(), cargarForo(true), cargarIncidencias()]) // si una carga falla, se sigue igual (y se vuelve a la pestaña donde estabas) // CONTACTOS-1: la cifra de la pestaña // FICHA-RIDER-1: la cifra de la pestaña Riders
+  await Promise.allSettled([cargar(), cargarCand(), cargarRiders(), cargarTesters(), cargarContactos(), cargarForo(true), cargarIncidencias(), cargarQdd(true)]) // si una carga falla, se sigue igual (y se vuelve a la pestaña donde estabas) // CONTACTOS-1: la cifra de la pestaña // FICHA-RIDER-1: la cifra de la pestaña Riders
   // PANEL-SALTO-1 (130.ª, revisión): mientras carga, si ya has tocado otra pestaña, no se te mueve de ahí.
   if (!fichaUrl && !pestanaTocada) { // SIGUE-DONDE-ESTABAS-1
     if (donde.startsWith('ficha=')) { const [em, vu] = donde.slice(6).split('|'); if (em) verFicha(em, PESTANAS.includes(vu) ? vu : 'rid') }
@@ -752,6 +779,7 @@ function verPestana(cual) {
   $('v-sos').classList.toggle('oculto', cual !== 'sos'); $('p-sos').classList.toggle('sel', cual === 'sos') // SOS-SOLO-1
   $('v-hec').classList.toggle('oculto', cual !== 'hec'); $('p-hec').classList.toggle('sel', cual === 'hec') // PANEL-HECHO-1
   $('v-for').classList.toggle('oculto', cual !== 'for') // FORO-ADMIN-WEB-1
+  $('v-qdd').classList.toggle('oculto', cual !== 'qdd'); $('p-qdd').classList.toggle('sel', cual === 'qdd') // CONCENTRACIONES-ADMIN-WEB-1
 }
 // ── MC-ADMIN-TESTERS-15OCT-2026 (109.ª, INVITAR-LISTA-1) ──
 function tAviso(txt, bien) { const h = txt ? `<div class="aviso ${bien ? 'ok' : 'mal'}">${txt}</div>` : ''; $('t-aviso').innerHTML = h; if ($('f-aviso')) $('f-aviso').innerHTML = h }
@@ -2819,6 +2847,156 @@ $('h-cifras').onclick = (ev) => { // ADMIN-HECHO-FILTROS-1: «Todo» o la misma 
   heFiltro = !k || heFiltro === k ? null : k
   pintarHecho()
 }
+
+// ── 🆕 CONCENTRACIONES-ADMIN-WEB-1 + CONCENTRACION-EDITAR-1 (12-dic-2026) · Concentraciones, igual que en el teléfono ──
+const Q_MAPBOX = 'pk.eyJ1IjoibW90b2NsdWJlcyIsImEiOiJjbXA2cmJxaTUwM3djMnJzZXlvMzBycGg0In0.dw_0jtLStDE_MyCAm6zOig' // el público de la web (negocio/perfil.html)
+const Q_COLS = 'id, nombre, fecha_inicio, fecha_fin, sitio, municipio, provincia, pais, lat, lng, enlace, descripcion, estado, creado_por, created_at, nota_admin, publicada_at'
+let QDD = [], qEditando = null, qNombres = {}
+const qAviso = (t, bien) => { $('q-aviso').innerHTML = t ? `<div class="aviso ${bien ? 'ok' : 'mal'}">${t}</div>` : '' }
+const qMes = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('es-ES', { month: 'short' }).replace('.', '')
+function qFechas(c) { // «4-6 dic», como en la app (textoFechas)
+  const a = c.fecha_inicio, b = c.fecha_fin && c.fecha_fin !== c.fecha_inicio ? c.fecha_fin : null, d = (x) => new Date(x + 'T12:00:00').getDate()
+  if (!b) return `${d(a)} ${qMes(a)}`
+  return a.slice(0, 7) === b.slice(0, 7) ? `${d(a)}-${d(b)} ${qMes(a)}` : `${d(a)} ${qMes(a)}-${d(b)} ${qMes(b)}`
+}
+const qSitio = (c) => [c.sitio, c.municipio, c.provincia].filter(Boolean).filter((x, i, l) => l.indexOf(x) === i).join(' · ')
+async function cargarQdd(soloCifra) {
+  const desde = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)
+  const pedir = (cols) => sb.from('mc_concentraciones').select(cols).gte('fecha_inicio', desde).order('fecha_inicio', { ascending: true }).limit(500)
+  let { data, error } = await pedir(Q_COLS + ', cambio, cambio_at, cambio_nota')
+  if (error && error.code === '42703') ({ data, error } = await pedir(Q_COLS)) // sin el paso 2 de CONCENTRACION-EDITAR-1: como antes
+  if (error) { if (!soloCifra) qAviso('No se han podido cargar: ' + esc(error.message)); return }
+  QDD = data || []
+  $('n-qdd').textContent = String(QDD.filter(c => c.estado === 'propuesta' || c.cambio).length)
+  if (soloCifra) return
+  const faltan = [...new Set(QDD.map(c => c.creado_por).filter(id => id && !(id in qNombres)))]
+  if (faltan.length) { const { data: ps } = await sb.from('profiles').select('id, nickname').in('id', faltan); for (const x of ps || []) qNombres[x.id] = x.nickname }
+  pintarQdd()
+}
+function pintarQdd() {
+  const fila = (c, extra = '') => `<tr class="org-fila" data-q="${esc(c.id)}"><td class="partir"><button class="nombre-c">${esc(c.nombre)}</button>${extra}</td><td>${esc(qFechas(c))}</td><td class="sub">${esc(qSitio(c) || '—')}${c.lat == null ? ' · <b style="color:var(--red)">sin sitio en el mapa</b>' : ''}</td><td class="sub">${c.creado_por ? esc(qNombres[c.creado_por] || 'Rider') : 'MOTOCLUBes'}</td></tr>`
+  const tabla = (titulo, l, extra) => l.length ? `<div style="font-weight:800;margin:18px 0 8px">${titulo} (${l.length})</div><div class="card tabla"><table><thead><tr><th>Nombre</th><th>Fechas</th><th>Sitio</th><th>La subió</th></tr></thead><tbody>${l.map(c => fila(c, extra ? extra(c) : '')).join('')}</tbody></table></div>` : ''
+  const cambios = QDD.filter(c => c.cambio)
+  $('q-listas').innerHTML = (cambios.length ? `<div style="font-weight:800;margin:18px 0 8px;color:var(--od)">Cambios por revisar (${cambios.length})</div><div class="card tabla"><table><thead><tr><th>Nombre</th><th>Qué cambia</th><th>Cuándo</th><th></th></tr></thead><tbody>${cambios.map(c => `<tr class="org-fila" data-cambio="${esc(c.id)}"><td><button class="nombre-c">${esc(c.nombre)}</button></td><td class="sub">${esc(qDiferencias(c).map(d => d.que).join(' · ') || 'Sin cambios')}</td><td class="sub">${fechaHora(c.cambio_at)}</td><td>${esc(qNombres[c.creado_por] || 'Rider')}</td></tr>`).join('')}</tbody></table></div>` : '')
+    + tabla('Propuestas', QDD.filter(c => c.estado === 'propuesta'), c => ' <span class="chip amar">Por revisar</span>')
+    + tabla('Publicadas', QDD.filter(c => c.estado === 'publicada'))
+    + tabla('No publicadas', QDD.filter(c => c.estado === 'rechazada'), c => c.nota_admin ? `<div class="sub" style="font-size:12px">${esc(c.nota_admin)}</div>` : '')
+    || '<div class="sub" style="margin-top:16px">No hay ninguna.</div>'
+}
+function qDatosDe(c) { // lo que se guarda, limpio (como filaConcentracion de la app)
+  const t = (v, n) => { const x = String(v ?? '').trim(); return x ? x.slice(0, n) : null }
+  const enlace = t(c.enlace, 500), conPunto = Number.isFinite(c.lat) && Number.isFinite(c.lng)
+  return { nombre: t(c.nombre, 120) || '', fecha_inicio: c.fecha_inicio, fecha_fin: c.fecha_fin && c.fecha_fin !== c.fecha_inicio ? c.fecha_fin : null,
+    sitio: t(c.sitio, 160), municipio: t(c.municipio, 120), provincia: t(c.provincia, 80), pais: /^[A-Za-z]{2}$/.test(c.pais || '') ? c.pais.toUpperCase() : 'ES',
+    lat: conPunto ? c.lat : null, lng: conPunto ? c.lng : null, enlace: enlace && /^https:\/\/[^\s]+$/i.test(enlace) ? enlace : null, descripcion: t(c.descripcion, 1500) }
+}
+function qDiferencias(c) { // CONCENTRACION-EDITAR-1: campo a campo, lo de antes y lo de ahora (como diferencias() del teléfono)
+  const n = qDatosDe({ ...c, ...(c.cambio || {}) })
+  const punto = (x) => x.lat == null ? 'sin sitio en el mapa' : `${Number(x.lat).toFixed(4)}, ${Number(x.lng).toFixed(4)}`
+  return [['Nombre', c.nombre, n.nombre], ['Fechas', qFechas(c), qFechas(n)], ['Sitio', qSitio(c), qSitio(n)], ['Punto en el mapa', punto(c), punto(n)],
+    ['Web', c.enlace || '—', n.enlace || '—'], ['Descripción', c.descripcion || '—', n.descripcion || '—']]
+    .filter(([, a, b]) => a !== b).map(([que, antes, ahora]) => ({ que, antes, ahora }))
+}
+function qMapa() {
+  const m = /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/.exec($('q-punto').value)
+  if (!m) { $('q-mapa').classList.add('oculto'); return null }
+  const lat = Number(m[1]), lng = Number(m[2])
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) { $('q-mapa').classList.add('oculto'); return null }
+  const p = `${lng.toFixed(5)},${lat.toFixed(5)}`
+  $('q-mapa').src = `https://api.mapbox.com/styles/v1/mapbox/outdoors-v12/static/pin-l+ff7a1a(${p})/${p},9/640x260@2x?access_token=${Q_MAPBOX}&attribution=false&logo=false`
+  $('q-mapa').classList.remove('oculto')
+  return { lat, lng }
+}
+function abrirQdd(c) {
+  qEditando = c; qAviso(''); $('q-cambio').classList.add('oculto')
+  $('q-f-titulo').textContent = c ? c.nombre : 'Nueva concentración'
+  $('q-nombre').value = c?.nombre || ''; $('q-ini').value = c?.fecha_inicio || ''; $('q-fin').value = c?.fecha_fin || ''
+  $('q-sitio').value = c?.sitio || ''; $('q-municipio').value = c?.municipio || ''; $('q-provincia').value = c?.provincia || ''; $('q-pais').value = c?.pais || 'ES'
+  $('q-punto').value = c?.lat != null ? `${c.lat}, ${c.lng}` : ''; $('q-enlace').value = c?.enlace || ''; $('q-desc').value = c?.descripcion || ''; $('q-buscar').value = ''
+  // Revisión 4-dic (teléfono): una ya publicada no vuelve a «Pendiente» (quien la propuso podría borrarla con quién va y los comentarios).
+  $('q-estado').innerHTML = (c?.estado === 'publicada' ? [['publicada', 'Publicada'], ['rechazada', 'No publicar']] : [['publicada', 'Publicada'], ['propuesta', 'Pendiente'], ['rechazada', 'No publicar']])
+    .map(([v, l]) => `<option value="${v}">${l}</option>`).join('')
+  $('q-estado').value = c?.estado === 'rechazada' ? 'rechazada' : 'publicada'
+  $('q-nota').value = c?.nota_admin || ''; $('q-nota-caja').classList.toggle('oculto', $('q-estado').value !== 'rechazada')
+  $('q-borrar').classList.toggle('oculto', !c)
+  qMapa(); $('q-form').classList.remove('oculto'); $('q-nombre').focus()
+}
+function cerrarQdd() { qEditando = null; $('q-form').classList.add('oculto'); $('q-cambio').classList.add('oculto') }
+$('q-estado').onchange = () => $('q-nota-caja').classList.toggle('oculto', $('q-estado').value !== 'rechazada')
+$('q-punto').oninput = () => qMapa()
+$('q-nueva').onclick = () => abrirQdd(null)
+$('q-cancelar').onclick = () => cerrarQdd()
+$('q-guardar').onclick = async () => {
+  const punto = qMapa()
+  if ($('q-punto').value.trim() && !punto) return qAviso('El punto en el mapa tiene que ser «latitud, longitud» (por ejemplo 42.52, -0.36).')
+  const d = qDatosDe({ nombre: $('q-nombre').value, fecha_inicio: $('q-ini').value, fecha_fin: $('q-fin').value || null, sitio: $('q-sitio').value, municipio: $('q-municipio').value,
+    provincia: $('q-provincia').value, pais: $('q-pais').value.trim(), lat: punto?.lat, lng: punto?.lng, enlace: $('q-enlace').value, descripcion: $('q-desc').value })
+  if (!d.nombre || !/^\d{4}-\d{2}-\d{2}$/.test(d.fecha_inicio || '')) return qAviso('Falta el nombre o el día que empieza.')
+  if (d.fecha_fin && d.fecha_fin < d.fecha_inicio) return qAviso('Acaba antes de empezar: mira las fechas.')
+  if ($('q-enlace').value.trim() && !d.enlace) return qAviso('La web tiene que empezar por https://')
+  const estado = $('q-estado').value
+  if (estado === 'publicada' && d.lat == null && !confirm('Sin el punto en el mapa no saldrá en «Cerca de mí» ni tendrá «Cómo llegar». ¿Publicarla igual?')) return
+  // Como adminGuardar del teléfono: la nota solo en las no publicadas; publicada_at solo la primera vez que se publica.
+  const fila = { ...d, estado, nota_admin: estado === 'rechazada' ? ($('q-nota').value.trim().slice(0, 500) || null) : null, updated_at: new Date().toISOString() }
+  if (estado === 'publicada' && qEditando?.estado !== 'publicada') fila.publicada_at = new Date().toISOString()
+  $('q-guardar').disabled = true; $('q-guardar').textContent = 'Guardando…'
+  const r = qEditando ? await sb.from('mc_concentraciones').update(fila).eq('id', qEditando.id).select('id') : await sb.from('mc_concentraciones').insert(fila).select('id')
+  $('q-guardar').disabled = false; $('q-guardar').textContent = 'Guardar'
+  if (r.error || !r.data?.length) return qAviso('No se ha podido guardar: ' + esc(r.error?.message || 'sin permiso'))
+  cerrarQdd(); await cargarQdd(); qAviso(estado === 'publicada' ? '✅ Publicada.' : estado === 'rechazada' ? '✅ Guardada como «No publicar».' : '✅ Guardada como pendiente.', true)
+}
+$('q-borrar').onclick = async () => {
+  if (!qEditando || !confirm(`¿Borrar «${qEditando.nombre}»? Se borran también quién va y los comentarios.`)) return
+  const { data, error } = await sb.from('mc_concentraciones').delete().eq('id', qEditando.id).select('id')
+  if (error || !data?.length) return qAviso('No se ha podido borrar: ' + esc(error?.message || 'sin permiso'))
+  cerrarQdd(); await cargarQdd(); qAviso('✅ Borrada.', true)
+}
+function abrirCambio(c) { // CONCENTRACION-EDITAR-1
+  qEditando = null; $('q-form').classList.add('oculto'); qAviso('')
+  const difs = qDiferencias(c)
+  $('q-cambio').innerHTML = `<div style="font-weight:800;font-size:18px">${esc(c.nombre)}</div><div class="sub">${esc(qNombres[c.creado_por] || 'Un rider')} la ha cambiado (${fechaHora(c.cambio_at)}). Mientras no lo publiques, los riders la ven como estaba.</div>
+    <div class="tabla"><table><thead><tr><th>Qué</th><th>Antes</th><th>Ahora</th></tr></thead><tbody>${difs.map(d => `<tr><td><b>${esc(d.que)}</b></td><td class="antes" style="text-decoration:line-through;color:var(--gl)">${esc(d.antes || '—')}</td><td style="white-space:pre-wrap">${esc(d.ahora || '—')}</td></tr>`).join('') || '<tr><td class="sub">Sin cambios</td></tr>'}</tbody></table></div>
+    <label>POR QUÉ NO (LO VE QUIEN LA SUBIÓ; SOLO SI NO LO PUBLICAS)<input type="text" id="q-c-nota" maxlength="300"></label>
+    <div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap"><button class="btn2" id="q-c-no" style="color:var(--red)">No publicar el cambio</button><span style="display:flex;gap:10px;margin-left:auto"><button class="btn2" id="q-c-cerrar">Cerrar</button><button class="btn" id="q-c-si">Publicar el cambio</button></span></div>`
+  $('q-cambio').classList.remove('oculto')
+  const resolver = async (publicar) => {
+    const { data, error } = await sb.rpc('mc_concentracion_cambio_resolver', { p_id: c.id, p_publicar: publicar, p_nota: publicar ? null : ($('q-c-nota').value.trim() || null) })
+    if (error || data !== true) return qAviso('No se ha podido guardar: ' + esc(error?.message || 'ya no había cambio'))
+    cerrarQdd(); await cargarQdd(); qAviso(publicar ? '✅ Cambio publicado. Le llega el aviso a quien la subió.' : '✅ Cambio no publicado. Le llega el aviso, con tu nota.', true)
+  }
+  $('q-c-si').onclick = () => resolver(true); $('q-c-no').onclick = () => resolver(false); $('q-c-cerrar').onclick = () => cerrarQdd()
+}
+$('q-listas').onclick = (ev) => {
+  const ca = ev.target.closest('[data-cambio]'); if (ca) return abrirCambio(QDD.find(c => c.id === ca.dataset.cambio))
+  const tr = ev.target.closest('[data-q]'); if (tr) abrirQdd(QDD.find(c => c.id === tr.dataset.q))
+}
+// Buscar el sitio (Mapbox, como el portal de negocio): rellena sitio, municipio, provincia, país y el punto.
+let qTBus = null, qPed = 0
+$('q-buscar').oninput = () => {
+  clearTimeout(qTBus); const q = $('q-buscar').value.trim(); const sug = $('q-sug')
+  if (q.length < 3) { sug.classList.add('oculto'); return }
+  qTBus = setTimeout(async () => {
+    const yo = ++qPed
+    try {
+      const j = await (await fetch(`https://api.mapbox.com/search/geocode/v6/forward?q=${encodeURIComponent(q)}&country=es,fr,pt,ad,it&language=es&limit=6&autocomplete=true&types=address,street,place,locality,neighborhood&access_token=${Q_MAPBOX}`)).json()
+      if (yo !== qPed) return
+      const feats = j.features || []
+      sug.innerHTML = feats.map((f, i) => `<button type="button" class="btn3" data-i="${i}" style="text-align:left"><b>${esc(f.properties?.name || '')}</b> <span class="sub">${esc(f.properties?.place_formatted || '')}</span></button>`).join('') || '<div class="sub">Sin resultados.</div>'
+      sug.classList.remove('oculto')
+      sug.querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
+        const f = feats[Number(b.dataset.i)], p = f.properties || {}, ctx = p.context || {}, [lng, lat] = f.geometry.coordinates
+        const esPueblo = ['place', 'locality'].includes(p.feature_type)
+        $('q-municipio').value = esPueblo ? (p.name || '') : (ctx.place?.name || ctx.locality?.name || '')
+        $('q-provincia').value = (ctx.region?.name || '').replace(/^Provincia de /i, '')
+        if (!esPueblo) $('q-sitio').value = p.name || ''
+        $('q-pais').value = (ctx.country?.country_code || 'ES').toUpperCase()
+        $('q-punto').value = `${lat.toFixed(5)}, ${lng.toFixed(5)}`; qMapa()
+        sug.classList.add('oculto'); $('q-buscar').value = ''
+      })
+    } catch (e) { sug.classList.add('oculto') }
+  }, 300)
+}
+$('p-qdd').onclick = () => { verPestana('qdd'); cerrarQdd(); qAviso(''); $('q-listas').innerHTML = '<div class="sub" style="margin-top:16px">Cargando…</div>'; cargarQdd() }
 
 // ── FORO-ADMIN-WEB-1 (29-oct, 130.ª) · hilos y respuestas como MOTOCLUBes ──
 // FORO-RUTAS-SITIOS-1 (12-dic): «Rutas» → «Rutas y sitios», como en la app; y «Motos» (FORO-FRANJAS-1, 1-dic), que faltaba aquí.
