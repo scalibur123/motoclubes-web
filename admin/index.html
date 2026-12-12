@@ -368,6 +368,12 @@ input.vacio{border-color:#FFB27A;background:#FFF8F2}
   </div>
   <div id="q-aviso"></div>
   <div id="q-listas"></div>
+  <!-- 🆕 SALIDA-ABIERTA-1 (12-dic-2026; A80: lo mismo que Administración del teléfono → «🌍 Salidas abiertas»). Las salidas de grupo que
+       los líderes abren a la comunidad (próximas y de los últimos 30 días). «Cerrar a la comunidad» la saca de Quedadas, cierra las
+       peticiones que esperan (con aviso) y el líder ya no la puede volver a abrir; «Quitar el cierre» se lo permite. Base: db/salida_abierta_2_hacer.sql -->
+  <div style="margin-top:26px"><h2 style="font-size:20px;margin:0">🌍 Salidas abiertas</h2><div class="sub">Las que los líderes han abierto a la comunidad. Ciérrala si alguien abusa.</div></div>
+  <div id="sa-aviso"></div>
+  <div id="sa-lista"><div class="sub" style="margin-top:10px">Cargando…</div></div>
   <div class="card oculto" id="q-form" style="display:flex;flex-direction:column;gap:12px">
     <div style="font-weight:800;font-size:18px" id="q-f-titulo">Nueva concentración</div>
     <label>NOMBRE<input type="text" id="q-nombre" maxlength="120"></label>
@@ -3056,6 +3062,35 @@ async function cargarQdd(soloCifra) {
   if (faltan.length) { const { data: ps } = await sb.from('profiles').select('id, nickname').in('id', faltan); for (const x of ps || []) qNombres[x.id] = x.nickname }
   pintarQdd()
 }
+// ── 🆕 SALIDA-ABIERTA-1: las salidas abiertas (mc_admin_salidas_abiertas / mc_admin_salida_cerrar), como el teléfono ──
+let SA = []
+const saFecha = (iso) => iso ? new Date(iso).toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'sin fecha'
+async function cargarSalidasAbiertasWeb() {
+  try {
+    const { data, error } = await sb.rpc('mc_admin_salidas_abiertas')
+    if (error) { $('sa-lista').innerHTML = `<div class="sub" style="margin-top:10px">${(error.code === 'PGRST202' || error.code === '42883') ? 'Falta el SQL de salidas abiertas (db/salida_abierta_2_hacer.sql).' : 'No se han podido cargar: ' + esc(error.message)}</div>`; return }
+    SA = data || []
+    if (!SA.length) { $('sa-lista').innerHTML = '<div class="sub" style="margin-top:10px">Ninguna todavía.</div>'; return }
+    $('sa-lista').innerHTML = `<div class="card tabla" style="margin-top:10px"><table><thead><tr><th>Salida</th><th>Grupo</th><th>Cuándo</th><th>Plazas</th><th>Estado</th><th></th></tr></thead><tbody>${SA.map(x => {
+      const pasada = x.meeting_date && new Date(x.meeting_date) < new Date()
+      const est = x.cerrada_admin_at ? '<span class="chip rojo">Cerrada por MOTOCLUBes</span>' : x.abierta ? '<span class="chip verde">Abierta</span>' : '<span class="chip">Cerrada</span>'
+      const boton = pasada ? '<span class="sub">ya pasó</span>' : `<button class="btn2" data-sa="${esc(x.id)}" data-cerrar="${x.cerrada_admin_at ? '0' : '1'}" style="padding:6px 14px">${x.cerrada_admin_at ? 'Quitar el cierre' : 'Cerrar a la comunidad'}</button>`
+      return `<tr><td class="partir"><b>${esc(x.nombre)}</b></td><td class="partir">${esc(x.grupo)}${x.lider ? `<div class="sub">líder ${esc(x.lider)}</div>` : ''}</td><td>${esc(saFecha(x.meeting_date))}</td><td>${esc(x.plazas ?? 0)} · <b>${esc(x.aceptadas)}</b> dentro · <b>${esc(x.pendientes)}</b> esperando</td><td>${est}</td><td>${boton}</td></tr>`
+    }).join('')}</tbody></table></div>`
+  } catch (e) { $('sa-lista').innerHTML = '<div class="sub" style="margin-top:10px">No se han podido cargar: ' + esc(e?.message || e) + '</div>' }
+}
+$('sa-lista').onclick = async (ev) => {
+  const b = ev.target.closest('[data-sa]'); if (!b) return
+  const x = SA.find(y => y.id === b.dataset.sa); if (!x) return
+  const cerrar = b.dataset.cerrar === '1'
+  if (!confirm(cerrar ? `¿Cerrar «${x.nombre}» a la comunidad?\n\nSale de Quedadas, las peticiones que esperan se cierran con un aviso y el líder ya no la puede volver a abrir. Los que ya están dentro siguen.` : `¿Quitar el cierre de «${x.nombre}»?\n\nNo se abre sola: el líder la podrá volver a abrir si quiere.`)) return
+  b.disabled = true
+  try {
+    const { data, error } = await sb.rpc('mc_admin_salida_cerrar', { p_trip: x.id, p_cerrar: cerrar })
+    $('sa-aviso').innerHTML = error || !data?.ok ? `<div class="aviso mal">No se ha podido: ${esc(error?.message || 'no encontrada')}</div>` : `<div class="aviso ok">${cerrar ? '✅ Cerrada.' : '✅ Cierre quitado.'}</div>`
+  } catch (e) { $('sa-aviso').innerHTML = `<div class="aviso mal">No se ha podido: ${esc(e?.message || e)}</div>` }
+  await cargarSalidasAbiertasWeb()
+}
 function pintarQdd() {
   const fila = (c, extra = '') => `<tr class="org-fila" data-q="${esc(c.id)}"><td class="partir"><button class="nombre-c">${esc(c.nombre)}</button>${extra}</td><td>${esc(qFechas(c))}</td><td class="sub">${esc(qSitio(c) || '—')}${c.lat == null ? ' · <b style="color:var(--red)">sin sitio en el mapa</b>' : ''}</td><td class="sub">${c.creado_por ? esc(qNombres[c.creado_por] || 'Rider') : 'MOTOCLUBes'}</td></tr>`
   const tabla = (titulo, l, extra) => l.length ? `<div style="font-weight:800;margin:18px 0 8px">${titulo} (${l.length})</div><div class="card tabla"><table><thead><tr><th>Nombre</th><th>Fechas</th><th>Sitio</th><th>La subió</th></tr></thead><tbody>${l.map(c => fila(c, extra ? extra(c) : '')).join('')}</tbody></table></div>` : ''
@@ -3180,7 +3215,7 @@ $('q-buscar').oninput = () => {
     } catch (e) { sug.classList.add('oculto') }
   }, 300)
 }
-$('p-qdd').onclick = () => { verPestana('qdd'); cerrarQdd(); qAviso(''); $('q-listas').innerHTML = '<div class="sub" style="margin-top:16px">Cargando…</div>'; cargarQdd() }
+$('p-qdd').onclick = () => { verPestana('qdd'); cerrarQdd(); qAviso(''); $('q-listas').innerHTML = '<div class="sub" style="margin-top:16px">Cargando…</div>'; cargarQdd(); $('sa-aviso').innerHTML = ''; cargarSalidasAbiertasWeb() } // + SALIDA-ABIERTA-1
 
 // ── 🆕 MERCADO-BM-1 (12-dic-2026, tanda 1) · Mercado: peticiones y motos de concesionario, igual que en el teléfono (A80) ──
 let MBP = [], MBM = [], mbEditando = null, mbFotos = [], mbNombres = {}
