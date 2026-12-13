@@ -1452,7 +1452,7 @@ async function cargarDeDonde() {
   }
   return (DE_DONDE = m)
 }
-const IDIOMA_APP = { es: 'Castellano', ca: 'Catalán', en: 'Inglés', fr: 'Francés', pt: 'Portugués', it: 'Italiano' }
+const IDIOMA_APP = { es: 'Castellano', ca: 'Catalán', gl: 'Gallego', en: 'Inglés', fr: 'Francés', pt: 'Portugués', it: 'Italiano' } // 13-dic: 7 idiomas, con el gallego
 const idiomaTxt = (i) => i ? (IDIOMA_APP[i] || i) : 'Sin dato'
 const bandera = (cc) => /^[A-Z]{2}$/.test(cc || '') ? String.fromCodePoint(...[...cc].map(c => 127397 + c.charCodeAt(0))) : ''
 let nombrePais = (cc) => cc || 'Sin dato'
@@ -1473,8 +1473,9 @@ async function pintarDeDonde() {
   caja.innerHTML = `<div style="font-weight:800">De dónde son <span class="sub" style="font-weight:400">· ${filas.length} riders con cuenta</span></div>` +
     grupo('Países', chips(contar(x => x.pais), paisTxt)) +
     grupo('Idioma de la app', chips(contar(x => x.idioma), (k) => esc(idiomaTxt(k)))) +
-    grupo('Provincias', chips(contar(x => x.provincia), (k) => esc(k))) +
-    `<div class="sub" style="font-size:12px;margin-top:8px">El país: si el rider no lo ha elegido nunca, la app pone España. La provincia, solo si la ha puesto en su perfil. «Sin dato» en el idioma: no ha abierto una versión que lo apunte.</div>`
+    // 13-dic-2026 (Mario 20:48: «si es de Portugal no puede contar como que no tiene provincia»): el de otro país sin provincia cuenta en su país.
+    grupo('Provincias', chips(contar(x => x.provincia || (x.pais && x.pais !== 'ES' ? '@' + x.pais : null)), (k) => k.startsWith('@') ? paisTxt(k.slice(1)) : esc(k))) +
+    `<div class="sub" style="font-size:12px;margin-top:8px">El país: si el rider no lo ha elegido nunca, la app pone España. La provincia, solo si la ha puesto en su perfil; el de otro país sin provincia cuenta en su país. «Sin dato» en el idioma: no ha abierto una versión que lo apunte.</div>`
 }
 async function pintarCifrasRiders() {
   if (!OCULTAS) {
