@@ -44,8 +44,8 @@ input[type=text],input[type=email],input[type=password],input[type=date]{padding
 .aviso{border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.5}.ok{background:#DFF3E4;color:#1E6B34}.mal{background:#FBE3E1;color:#8E1F18}
 .oculto{display:none!important}.login{max-width:420px;margin:60px auto;display:flex;flex-direction:column;gap:14px}
 .corona{color:#B8860B;font-weight:800}
-nav.pest{display:flex;gap:4px;padding:0 28px;background:#fff;border-bottom:1px solid var(--line)}
-nav.pest button{background:none;border:none;border-bottom:2px solid transparent;padding:14px 16px;font:600 14px Manrope,sans-serif;color:var(--g);cursor:pointer;display:flex;align-items:center;gap:8px}
+nav.pest{display:flex;flex-wrap:wrap;gap:0 4px;padding:0 28px;background:#fff;border-bottom:1px solid var(--line)} /* 13-dic (Mario 20:55): en el ordenador, todas a la vista, en dos filas si hace falta */
+nav.pest button{background:none;border:none;border-bottom:2px solid transparent;padding:12px 14px;font:600 14px Manrope,sans-serif;color:var(--g);cursor:pointer;display:flex;align-items:center;gap:8px;white-space:nowrap}
 nav.pest button.sel{color:var(--od);font-weight:700;border-bottom-color:var(--o)}
 nav.pest .n{background:#EFEAE3;color:var(--g);border-radius:50px;padding:2px 8px;font-size:12px;font-weight:700}
 nav.pest button.sel .n{background:#FFE7D4;color:#8F3E06}
@@ -88,7 +88,7 @@ input.vacio{border-color:#FFB27A;background:#FFF8F2}
   html,body{overflow-x:hidden}
   header{padding:10px 12px;flex-wrap:wrap;gap:8px}header .s{display:none}
   #g-caja{order:5;flex:1 1 100%}#g-buscar{width:100%}#g-res{width:calc(100vw - 24px);left:0;right:auto}
-  nav.pest{padding:0 6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}nav.pest::-webkit-scrollbar{display:none}
+  nav.pest{padding:0 6px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}nav.pest::-webkit-scrollbar{display:none}
   nav.pest button{flex:0 0 auto;padding:12px 10px;white-space:nowrap}
   main{padding:14px 12px;gap:14px}h1{font-size:22px}.card{padding:14px}
   input[type=text],input[type=email],input[type=password],input[type=date],input[type=search],select,textarea{font-size:16px;max-width:100%}
