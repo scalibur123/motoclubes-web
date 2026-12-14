@@ -2843,6 +2843,7 @@ function pintarEncuesta() {
   const panelAviso = encPorAvisar ? `<div class="card" style="border:2px solid var(--o);margin:12px 0;padding:14px 18px">
       <b>Le llegará al móvil a ${encPorAvisar.n} rider${encPorAvisar.n === 1 ? '' : 's'}, en su idioma, una sola vez:</b>
       <div class="sub partir" style="margin:4px 0 8px">${encPorAvisar.quien.slice(0, 60).map(esc).join(' · ')}${encPorAvisar.quien.length > 60 ? ` y ${encPorAvisar.quien.length - 60} más` : ''}</div>
+      <div class="sub" style="margin:0 0 8px">Solo a los que ya tienen la versión con la encuesta. A los demás les llegará la próxima vez que toques «Avisar», cuando hayan actualizado.</div>
       ${encActiva === true ? '' : '<div class="aviso mal" style="margin:6px 0">Ojo: la encuesta está APAGADA en la web (<b>encuesta_activa</b>). Al tocar el aviso la verán igual, pero no saldrá sola al abrir la app ni en la campanita.</div>'}
       <div style="display:flex;gap:8px"><button type="button" class="btn3" data-enc="cancelar">Cancelar</button><button type="button" class="btn3 o" data-enc="mandar">Mandar ahora</button></div></div>` : ''
   $('u-encuesta').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
