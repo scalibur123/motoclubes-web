@@ -1417,7 +1417,7 @@ async function cargarRiders(soloPintar) {
   pintarPeriodo('r-periodo', RIDERS, (r) => r.abrio, 'abrieron la app', verInvitan || verSinAvisos ? null : perR, (k) => { perR = k; verInvitan = false; verSinAvisos = false; cargarRiders() }) // PERIODO-1 · AVISOS-FICHA-1
   $('r-invitan').classList.toggle('sel', verInvitan); $('r-inv').classList.toggle('oculto', !verInvitan); $('r-tabla').classList.toggle('oculto', verInvitan)
   { const n = RIDERS.filter(sinAvisos).length, hay = RIDERS.some(r => r.avisos === true || r.avisos === false) // AVISOS-FICHA-1 (función vieja: sin botón)
-    if (verInvitan) verSinAvisos = false
+    if (verInvitan || !hay) verSinAvisos = false // revisión (M3): sin el dato (función vieja o lectura fallida), sin filtro
     $('r-sin-avisos').classList.toggle('oculto', !hay); $('r-sin-avisos').textContent = `🔕 Sin notificaciones · ${n}`; $('r-sin-avisos').classList.toggle('sel', verSinAvisos) }
   if (verInvitan) pintarInvitan()
   // Sin columna elegida: el último que abrió la app arriba (Mario, 11:06: «mira el orden de apertura de la app»). «Último envío»
@@ -1427,11 +1427,11 @@ async function cargarRiders(soloPintar) {
     : q ? ((r.rider || '').toLowerCase().includes(q) || (r.email || '').toLowerCase().includes(q)) : enPeriodo(r.abrio, perR)).sort((a, b) => (b.abrio || '').localeCompare(a.abrio || ''))
   marcarCab('r-cab', ordenR) // ORDENAR-TODO-1
   $('r-filas').innerHTML = ordenar(base, ordenR, (r, k) => k === 'origen' ? deDonde(r.origen) : k === 'movil' ? (r.modelo || movilTxt(r.movil)) : k === 'version' ? claveVer(r.version, r.build) : k === 'rider' ? (r.rider || '') : k === 'envio' ? (r.ultimo_envio?.creado || '') : r[k] ?? '').map(r => `<tr>
-    <td><button class="nombre-c r-ficha" data-email="${esc(r.email)}">${esc(r.rider || '(sin nombre)')}</button>${r.avisos === false ? ' <span title="Sin notificaciones activadas: un aviso no le llega al móvil">🔕</span>' : ''}</td><td class="sub">${esc(r.email)}</td>
+    <td><button class="nombre-c r-ficha" data-email="${esc(r.email)}">${esc(r.rider || '(sin nombre)')}</button>${sinAvisos(r) ? ' <span title="Sin notificaciones activadas: un aviso no le llega al móvil">🔕</span>' : ''}</td><td class="sub">${esc(r.email)}</td>
     <td>${movilTxt(r.movil)}${r.modelo ? `<div class="sub" style="font-size:12px">${esc(r.modelo)}</div>` : ''}</td><td class="sub">${esc(verApp(r.version, r.build))}${vieja(r.movil, r.version) ? ' <span class="chip amar">Versión vieja</span>' : ''}</td>
     <td>${hace(r.abrio)}${chipDormido(r.rider, r.abrio)}</td>
     <td>${r.ultimo_envio ? `${esc(ENVIO_TXT[r.ultimo_envio.que] || r.ultimo_envio.que)}<div class="sub" style="font-size:12px">${hace(r.ultimo_envio.creado)}</div>` : '<span class="sub">—</span>'}</td><td class="sub">${fecha(r.alta)}</td><td class="sub">${esc(deDonde(r.origen))}</td>
-    <td style="white-space:nowrap"><button class="btn3 r-avisar" data-email="${esc(r.email)}">Avisar</button> <button class="btn3 r-correo" data-email="${esc(r.email)}">✉️ Correo</button></td></tr>`).join('') || `<tr><td colspan="9" class="sub">${q ? 'Nadie con ese nombre o correo.' : perR === 'todos' ? 'Sin cuentas.' : 'Nadie abrió la app en ese periodo.'}</td></tr>`
+    <td style="white-space:nowrap"><button class="btn3 r-avisar" data-email="${esc(r.email)}">Avisar</button> <button class="btn3 r-correo" data-email="${esc(r.email)}">✉️ Correo</button></td></tr>`).join('') || `<tr><td colspan="9" class="sub">${verSinAvisos ? 'Todos tienen las notificaciones activadas.' : q ? 'Nadie con ese nombre o correo.' : perR === 'todos' ? 'Sin cuentas.' : 'Nadie abrió la app en ese periodo.'}</td></tr>`
 }
 $('p-rid').onclick = () => { verPestana('rid'); cargarRiders() }
 // ── RIDERS-RESUMEN-1 (19-oct-2026, 116.ª) · Mario: «de un vistazo, cuántos están ya con todo preparado y pueden utilizar la app, y
@@ -1935,7 +1935,7 @@ $('n-filas').onclick = (ev) => { const tr = ev.target.closest('[data-noticia]');
 clicCab('t-cab', ordenT, () => pintarTesters()); clicCab('r-cab', ordenR, () => cargarRiders())
 $('r-inv').onclick = (ev) => { const b = ev.target.closest('.r-ficha'); if (b) verFicha(b.dataset.email, 'rid') } // QUIEN-INVITA-1
 let rBuscarT = null
-$('r-buscar').oninput = () => { verInvitan = false; clearTimeout(rBuscarT); rBuscarT = setTimeout(() => cargarRiders(true), 150) } // RIDERS-BUSCAR-1 (en «Quién invita» la tabla está oculta)
+$('r-buscar').oninput = () => { verInvitan = false; verSinAvisos = false; clearTimeout(rBuscarT); rBuscarT = setTimeout(() => cargarRiders(true), 150) } // RIDERS-BUSCAR-1 (en «Quién invita» la tabla está oculta)
 $('r-filas').onclick = (ev) => {
   const co = ev.target.closest('.r-correo') // CORREO-SOPORTE-1: correo a un rider, de Soporte o Equipo MOTOCLUBes
   if (co) { const r = RIDERS.find(x => x.email === co.dataset.email); return abrirCorreo(r?.rider || co.dataset.email, co.dataset.email, null, 'rider') }
@@ -2040,9 +2040,16 @@ async function verFicha(email, vuelve) {
   // 🆕 AVISOS-FICHA-1 (14-dic-2026, Mario 11:24: «que aparezca en la ficha arriba en rojo sin notificaciones y en verde con
   // notificaciones, para verlo rápido»). Sale de si su móvil nos dio permiso de notificaciones (la función lo dice en `avisos`). Sin
   // cuenta, nada: no hay móvil. Con una función vieja (sin `avisos`), nada.
-  const avisosTxt = !c || !f.avisos ? '' : f.avisos.activadas
-    ? `<div style="margin-top:10px"><span class="chip verde" style="font-size:14px;padding:6px 14px">🔔 Notificaciones activadas${f.avisos.moviles?.length ? ' · ' + f.avisos.moviles.map(movilTxt).join(' y ') : ''}</span></div>`
-    : `<div style="margin-top:10px"><span class="chip rojo" style="font-size:14px;padding:6px 14px">🔕 ${f.avisos.apagadas_en_movil ? 'Notificaciones apagadas en su móvil' : 'Sin notificaciones activadas'}</span><div class="sub" style="font-size:12px;margin-top:6px">Un aviso no le llega al móvil: escríbele un correo (o manda el aviso con «Mandarlo también por correo»).</div></div>` // parte 2 (app del jueves): «apagadas en su móvil» cuando su móvil lo dice
+  const av = f.avisos
+  const etiq = (color, txt, nota) => `<div style="margin:10px 0"><span class="chip ${color}" style="font-size:14px;padding:6px 14px">${txt}</span>${nota ? `<div class="sub" style="font-size:12px;margin-top:6px">${nota}</div>` : ''}</div>`
+  // Revisión: tres rojos distintos (no tiene la app · nunca nos dio permiso · las apagó en el móvil) y qué pasa con un aviso en cada uno:
+  // sin dirección, el aviso ya sale solo por correo; con dirección pero apagadas, no (hay que marcar «Mandarlo también por correo»).
+  const avisosTxt = !c || !av ? ''
+    : av.activadas ? etiq('verde', `🔔 Notificaciones activadas${av.moviles?.length ? ' · ' + av.moviles.map(movilTxt).join(' y ') : ''}`, 'Si borró la app o las apagó hace poco, aquí aún no se ve.')
+    : !p?.app_version_at && !av.moviles?.length ? etiq('rojo', '🔕 No ha abierto la app', 'Si le mandas un aviso, le llega por correo.')
+    : av.apagadas_en_movil ? etiq('rojo', av.seguro ? '🔕 Notificaciones apagadas en su móvil' : '🔕 Parece que las tiene apagadas en su móvil',
+        `${av.seguro ? '' : 'Abre la app y su móvil ya no nos da su dirección de avisos. '}Un aviso no le llega al móvil: márcale «Mandarlo también por correo».`)
+    : etiq('rojo', '🔕 Sin notificaciones activadas', 'Nunca nos dio permiso en su móvil. Si le mandas un aviso, le llega por correo.')
   $('f-cuerpo').innerHTML = `<div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap"><div style="flex-grow:1"><h1>${esc(p?.nickname || f.email)}</h1><div class="sub">${esc(f.email)}</div>${avisosTxt}</div>
     ${c ? '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn2" id="f-avisar">Mandarle un aviso</button><button class="btn2" id="f-correo-rider">✉️ Mandarle un correo</button></div>'
       // CORREO-TESTER-SIN-CUENTA-1 (138.ª, Mario: «si no estoy utilizando mi cuenta»): también a quien aún no tiene cuenta, de Soporte;
