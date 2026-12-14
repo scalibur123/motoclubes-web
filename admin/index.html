@@ -3172,6 +3172,22 @@ $('q-estado').onchange = () => $('q-nota-caja').classList.toggle('oculto', $('q-
 $('q-punto').oninput = () => qMapa()
 $('q-nueva').onclick = () => abrirQdd(null)
 $('q-cancelar').onclick = () => cerrarQdd()
+// 🆕 CONCENTRACION-PUNTO-AUTO-1 (14-dic-2026, sí de Mario 12:27: «eso debería hacerse automáticamente»): si tiene el pueblo escrito pero no
+// el punto (las de la agenda de Derek se cargaron así y no salían en el mapa), al guardar se busca el pueblo solo. Solo vale un pueblo con
+// ese mismo nombre (sin mirar acentos) y, si hay provincia, de esa provincia: mejor avisar que poner el punto en otro sitio.
+async function qPuntoDelPueblo(d) {
+  const pueblo = d.municipio || d.sitio
+  if (!pueblo) return null
+  try {
+    const q = [pueblo, d.provincia].filter(Boolean).join(', ')
+    const j = await (await fetch(`https://api.mapbox.com/search/geocode/v6/forward?q=${encodeURIComponent(q)}&country=${encodeURIComponent((d.pais || 'ES').toLowerCase())}&language=es&limit=8&types=place,locality&access_token=${Q_MAPBOX}`)).json()
+    const f = (j.features || []).find((x) => qSinAcentos(x.properties?.name || '') === qSinAcentos(pueblo)
+      && (!d.provincia || qSinAcentos(qProvincia(x.properties?.context?.region?.name || '')) === qSinAcentos(d.provincia)))
+    if (!f) return null
+    const [lng, lat] = f.geometry.coordinates
+    return Number.isFinite(lat) && Number.isFinite(lng) ? { lat: Number(lat.toFixed(5)), lng: Number(lng.toFixed(5)), pueblo: f.properties.name } : null
+  } catch (e) { return null }
+}
 $('q-guardar').onclick = async () => {
   const punto = qMapa()
   if ($('q-punto').value.trim() && !punto) return qAviso('El punto en el mapa tiene que ser «latitud, longitud» (por ejemplo 42.52, -0.36).')
@@ -3181,7 +3197,18 @@ $('q-guardar').onclick = async () => {
   if (d.fecha_fin && d.fecha_fin < d.fecha_inicio) return qAviso('Acaba antes de empezar: mira las fechas.')
   if ($('q-enlace').value.trim() && !d.enlace) return qAviso('La web tiene que empezar por https://')
   const estado = $('q-estado').value
-  if (estado === 'publicada' && d.lat == null && !confirm('Sin el punto en el mapa no saldrá en «Cerca de mí» ni tendrá «Cómo llegar». ¿Publicarla igual?')) return
+  let puntoSolo = null, preguntado = false
+  if (d.lat == null && (d.municipio || d.sitio)) { // CONCENTRACION-PUNTO-AUTO-1
+    $('q-guardar').disabled = true; $('q-guardar').textContent = 'Buscando el sitio…'
+    puntoSolo = await qPuntoDelPueblo(d)
+    $('q-guardar').disabled = false; $('q-guardar').textContent = 'Guardar'
+    if (puntoSolo) { d.lat = puntoSolo.lat; d.lng = puntoSolo.lng; $('q-punto').value = `${d.lat}, ${d.lng}`; qMapa() }
+    else {
+      if (!confirm(`No encuentro «${d.municipio || d.sitio}» en el mapa. Búscalo en «Buscar el sitio» (Cancelar).\n\nSi la guardas sin el punto, no saldrá en «Cerca de mí» ni tendrá «Cómo llegar». ¿Guardarla igual?`)) return
+      preguntado = true
+    }
+  }
+  if (estado === 'publicada' && d.lat == null && !preguntado && !confirm('Sin el punto en el mapa no saldrá en «Cerca de mí» ni tendrá «Cómo llegar». ¿Publicarla igual?')) return
   // Como adminGuardar del teléfono: la nota solo en las no publicadas; publicada_at solo la primera vez que se publica.
   const fila = { ...d, estado, nota_admin: estado === 'rechazada' ? ($('q-nota').value.trim().slice(0, 500) || null) : null, updated_at: new Date().toISOString() }
   if (estado === 'publicada' && qEditando?.estado !== 'publicada') fila.publicada_at = new Date().toISOString()
@@ -3189,7 +3216,8 @@ $('q-guardar').onclick = async () => {
   const r = qEditando ? await sb.from('mc_concentraciones').update(fila).eq('id', qEditando.id).select('id') : await sb.from('mc_concentraciones').insert(fila).select('id')
   $('q-guardar').disabled = false; $('q-guardar').textContent = 'Guardar'
   if (r.error || !r.data?.length) return qAviso('No se ha podido guardar: ' + esc(r.error?.message || 'sin permiso'))
-  cerrarQdd(); await cargarQdd(); qAviso(estado === 'publicada' ? '✅ Publicada.' : estado === 'rechazada' ? '✅ Guardada como «No publicar».' : '✅ Guardada como pendiente.', true)
+  cerrarQdd(); await cargarQdd(); qAviso((estado === 'publicada' ? '✅ Publicada.' : estado === 'rechazada' ? '✅ Guardada como «No publicar».' : '✅ Guardada como pendiente.')
+    + (puntoSolo ? ` He puesto el punto de ${esc(puntoSolo.pueblo)}${d.provincia ? ' (' + esc(d.provincia) + ')' : ''} en el mapa.` : ''), true)
 }
 $('q-borrar').onclick = async () => {
   if (!qEditando || !confirm(`¿Borrar «${qEditando.nombre}»? Se borran también quién va y los comentarios.`)) return
