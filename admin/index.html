@@ -2818,7 +2818,7 @@ $('u-bateria').onclick = (ev) => {
   const b = ev.target.closest('[data-btodos]'); if (b) { const t = b.dataset.btodos === '1'; if (t !== batTodos) { batTodos = t; pintarBateria() } }
 }
 // ── 🆕 ENCUESTA-1 (14-dic): «📝 Encuesta ¿Cómo vamos?», en Uso. Cuántos la han contestado, la media de estrellas, cuántos han marcado
-// cada cosa y lo que han escrito (en castellano: lo traduce traducir-encuesta), cada uno con su nick que abre su ficha. «Avisar a los
+// cada cosa y lo que han escrito (en castellano: lo traduce traducir-encuesta), cada uno con su nick que abre su ficha. ENCUESTA-NICK-1 (14-dic 19:12, sí de Mario): en «Lo que han escrito» el nick y las estrellas en una sola línea (se partían: «Albis_M / an», 4+1 estrellas). «Avisar a los
 // riders»: primero cuenta a quién le llegaría y lo enseña con «Mandar ahora» (nunca dos veces al mismo). Mismos textos que la app. ──
 const ENC_TXT = {
   usa: { planificar: 'Planificar rutas', navegar: 'Navegar', grupo: 'Salidas en grupo y radio', comunidad: 'Rutas de la comunidad', rider_friendly: 'Rider Friendly', grabar: 'Grabar mis salidas' },
@@ -2859,7 +2859,7 @@ function pintarEncuesta() {
   }
   const escritos = filas.filter(f => f.antes_otra || f.echa_menos_texto)
   const trad = (f) => (f.antes_otra_es || f.echa_menos_texto_es) && f.de ? `<div class="sub">Traducido del ${esc(ENC_IDIOMA[f.de] || f.de)}</div>` : ''
-  const textos = escritos.map(f => `<tr><td class="partir">${nombre(f)}<br>${estrellas(f.estrellas)}</td>
+  const textos = escritos.map(f => `<tr><td style="white-space:nowrap">${nombre(f)}<br>${estrellas(f.estrellas)}</td>
       <td class="partir">${f.antes_otra ? `<div><span class="sub">Otra app:</span> ${esc(f.antes_otra_es || f.antes_otra)}</div>` : ''}${f.echa_menos_texto ? `<div><span class="sub">Echa de menos:</span> ${esc(f.echa_menos_texto_es || f.echa_menos_texto)}</div>` : ''}${trad(f)}</td>
       <td class="sub">${fecha(f.creado_at)}</td></tr>`).join('') || '<tr><td colspan="3" class="sub">Nadie ha escrito nada todavía.</td></tr>'
   const quien = filas.map(f => `<tr><td class="partir">${nombre(f)}</td><td>${estrellas(f.estrellas)}</td>
