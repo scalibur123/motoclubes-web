@@ -256,7 +256,7 @@ input.vacio{border-color:#FFB27A;background:#FFF8F2}
   <div class="sub" id="r-cifras-nota" style="font-size:12px"></div>
   <div class="card" id="r-origen" style="padding:14px 18px"></div><!-- RIDERS-ORIGEN-1 -->
   <div id="r-aviso"></div>
-  <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center"><input type="text" id="r-buscar" placeholder="🔍 Buscar rider o correo" style="flex:1;min-width:220px;max-width:340px"><div class="opc" id="r-periodo"></div><div class="opc"><button type="button" id="r-invitan">💬 Quién invita</button></div><button type="button" class="btn" id="r-aviso-todos" style="padding:9px 18px">📣 Aviso a todos</button></div><!-- PERIODO-1 · QUIEN-INVITA-1 · RIDERS-BUSCAR-1 · AVISO-TODOS-ADMIN-1 -->
+  <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center"><input type="text" id="r-buscar" placeholder="🔍 Buscar rider o correo" style="flex:1;min-width:220px;max-width:340px"><div class="opc" id="r-periodo"></div><div class="opc"><button type="button" id="r-invitan">💬 Quién invita</button></div><div class="opc"><button type="button" id="r-sin-avisos" class="oculto">🔕 Sin notificaciones</button></div><button type="button" class="btn" id="r-aviso-todos" style="padding:9px 18px">📣 Aviso a todos</button></div><!-- PERIODO-1 · QUIEN-INVITA-1 · RIDERS-BUSCAR-1 · AVISO-TODOS-ADMIN-1 -->
   <div class="card tabla oculto" id="r-inv"></div>
   <div class="card tabla" id="r-tabla"><table><thead id="r-cab"><tr><th data-k="rider">Rider</th><th data-k="email">Correo</th><th data-k="movil">Móvil</th><th data-k="version">Versión</th><th data-k="abrio">Abrió la app</th><th data-k="envio">Último envío</th><th data-k="alta">Alta</th><th data-k="origen">De dónde</th><th></th></tr></thead><tbody id="r-filas"></tbody></table></div>
 </main>
@@ -1361,6 +1361,11 @@ document.addEventListener('click', (ev) => { const b = ev.target.closest && ev.t
 let verInvitan = false, INVITAN = null
 try { verInvitan = sessionStorage.getItem('mc_rid_invitan') === '1' } catch (e) {}
 $('r-invitan').onclick = () => { verInvitan = !verInvitan; try { sessionStorage.setItem('mc_rid_invitan', verInvitan ? '1' : '') } catch (e) {} ; cargarRiders() }
+// 🆕 AVISOS-FICHA-1 (14-dic-2026, Mario 11:24: «un resumen en algún sitio de quién no tiene las notificaciones activadas»): el botón
+// dice cuántos riders no las tienen (sin la cuenta oficial, las de prueba ni los robots) y, pulsado, la lista enseña solo esos.
+let verSinAvisos = false
+const sinAvisos = (r) => r.avisos === false && !!r.rider && !(OCULTAS && OCULTAS.has(r.rider)) && !esRobot(r.rider)
+$('r-sin-avisos').onclick = () => { verSinAvisos = !verSinAvisos; verInvitan = false; cargarRiders(true) }
 async function pintarInvitan() {
   const { data, error } = await sb.rpc('mc_admin_invitadores')
   if (error) { $('r-inv').innerHTML = `<div class="sub" style="padding:16px">${/mc_admin_invitadores/.test(error.message) ? 'Falta el SQL nuevo (db/invitadores.sql) para verlo.' : 'No se ha podido cargar: ' + esc(error.message)}</div>`; return }
@@ -1409,16 +1414,20 @@ async function cargarRiders(soloPintar) {
   await pintarCifrasRiders() // RIDERS-RESUMEN-1
   }
   // RIDERS-FILTRO-HOY-1 (17-oct, Mario: «hoy sigue sin aparecer Rapazdoorgal»): el periodo mira cuándo abrió la app, no el alta
-  pintarPeriodo('r-periodo', RIDERS, (r) => r.abrio, 'abrieron la app', verInvitan ? null : perR, (k) => { perR = k; verInvitan = false; cargarRiders() }) // PERIODO-1
+  pintarPeriodo('r-periodo', RIDERS, (r) => r.abrio, 'abrieron la app', verInvitan || verSinAvisos ? null : perR, (k) => { perR = k; verInvitan = false; verSinAvisos = false; cargarRiders() }) // PERIODO-1 · AVISOS-FICHA-1
   $('r-invitan').classList.toggle('sel', verInvitan); $('r-inv').classList.toggle('oculto', !verInvitan); $('r-tabla').classList.toggle('oculto', verInvitan)
+  { const n = RIDERS.filter(sinAvisos).length, hay = RIDERS.some(r => r.avisos === true || r.avisos === false) // AVISOS-FICHA-1 (función vieja: sin botón)
+    if (verInvitan) verSinAvisos = false
+    $('r-sin-avisos').classList.toggle('oculto', !hay); $('r-sin-avisos').textContent = `🔕 Sin notificaciones · ${n}`; $('r-sin-avisos').classList.toggle('sel', verSinAvisos) }
   if (verInvitan) pintarInvitan()
   // Sin columna elegida: el último que abrió la app arriba (Mario, 11:06: «mira el orden de apertura de la app»). «Último envío»
   // se ordena pulsando su cabecera.
   const q = ($('r-buscar').value || '').trim().toLowerCase() // RIDERS-BUSCAR-1
-  const base = RIDERS.filter(r => q ? ((r.rider || '').toLowerCase().includes(q) || (r.email || '').toLowerCase().includes(q)) : enPeriodo(r.abrio, perR)).sort((a, b) => (b.abrio || '').localeCompare(a.abrio || ''))
+  const base = RIDERS.filter(r => verSinAvisos ? sinAvisos(r) && (!q || (r.rider || '').toLowerCase().includes(q) || (r.email || '').toLowerCase().includes(q)) // AVISOS-FICHA-1: todos los que no las tienen, sin mirar el periodo
+    : q ? ((r.rider || '').toLowerCase().includes(q) || (r.email || '').toLowerCase().includes(q)) : enPeriodo(r.abrio, perR)).sort((a, b) => (b.abrio || '').localeCompare(a.abrio || ''))
   marcarCab('r-cab', ordenR) // ORDENAR-TODO-1
   $('r-filas').innerHTML = ordenar(base, ordenR, (r, k) => k === 'origen' ? deDonde(r.origen) : k === 'movil' ? (r.modelo || movilTxt(r.movil)) : k === 'version' ? claveVer(r.version, r.build) : k === 'rider' ? (r.rider || '') : k === 'envio' ? (r.ultimo_envio?.creado || '') : r[k] ?? '').map(r => `<tr>
-    <td><button class="nombre-c r-ficha" data-email="${esc(r.email)}">${esc(r.rider || '(sin nombre)')}</button></td><td class="sub">${esc(r.email)}</td>
+    <td><button class="nombre-c r-ficha" data-email="${esc(r.email)}">${esc(r.rider || '(sin nombre)')}</button>${r.avisos === false ? ' <span title="Sin notificaciones activadas: un aviso no le llega al móvil">🔕</span>' : ''}</td><td class="sub">${esc(r.email)}</td>
     <td>${movilTxt(r.movil)}${r.modelo ? `<div class="sub" style="font-size:12px">${esc(r.modelo)}</div>` : ''}</td><td class="sub">${esc(verApp(r.version, r.build))}${vieja(r.movil, r.version) ? ' <span class="chip amar">Versión vieja</span>' : ''}</td>
     <td>${hace(r.abrio)}${chipDormido(r.rider, r.abrio)}</td>
     <td>${r.ultimo_envio ? `${esc(ENVIO_TXT[r.ultimo_envio.que] || r.ultimo_envio.que)}<div class="sub" style="font-size:12px">${hace(r.ultimo_envio.creado)}</div>` : '<span class="sub">—</span>'}</td><td class="sub">${fecha(r.alta)}</td><td class="sub">${esc(deDonde(r.origen))}</td>
@@ -2028,7 +2037,13 @@ async function verFicha(email, vuelve) {
        <td>${pushTxt(x.push)}</td><td>${correoTxt2(x.correo)}</td><td class="sub">${x.por === 'auto' ? 'Automático' : 'Tú'}</td></tr>`).join('')}</tbody></table>`
     : '<div class="sub" style="padding:16px">Todavía no le hemos mandado nada.</div>'
   await cargarUltima()
-  $('f-cuerpo').innerHTML = `<div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap"><div style="flex-grow:1"><h1>${esc(p?.nickname || f.email)}</h1><div class="sub">${esc(f.email)}</div></div>
+  // 🆕 AVISOS-FICHA-1 (14-dic-2026, Mario 11:24: «que aparezca en la ficha arriba en rojo sin notificaciones y en verde con
+  // notificaciones, para verlo rápido»). Sale de si su móvil nos dio permiso de notificaciones (la función lo dice en `avisos`). Sin
+  // cuenta, nada: no hay móvil. Con una función vieja (sin `avisos`), nada.
+  const avisosTxt = !c || !f.avisos ? '' : f.avisos.activadas
+    ? `<div style="margin-top:10px"><span class="chip verde" style="font-size:14px;padding:6px 14px">🔔 Notificaciones activadas${f.avisos.moviles?.length ? ' · ' + f.avisos.moviles.map(movilTxt).join(' y ') : ''}</span></div>`
+    : `<div style="margin-top:10px"><span class="chip rojo" style="font-size:14px;padding:6px 14px">🔕 Sin notificaciones activadas</span><div class="sub" style="font-size:12px;margin-top:6px">Un aviso no le llega al móvil: escríbele un correo (o manda el aviso con «Mandarlo también por correo»).</div></div>`
+  $('f-cuerpo').innerHTML = `<div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap"><div style="flex-grow:1"><h1>${esc(p?.nickname || f.email)}</h1><div class="sub">${esc(f.email)}</div>${avisosTxt}</div>
     ${c ? '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn2" id="f-avisar">Mandarle un aviso</button><button class="btn2" id="f-correo-rider">✉️ Mandarle un correo</button></div>'
       // CORREO-TESTER-SIN-CUENTA-1 (138.ª, Mario: «si no estoy utilizando mi cuenta»): también a quien aún no tiene cuenta, de Soporte;
       // y a un Android con un correo que no es de Gmail, el correo para pedirle su cuenta de Google, ya escrito.
