@@ -410,6 +410,10 @@ input.vacio{border-color:#FFB27A;background:#FFF8F2}
   <!-- BATERIA-AVISOS-1 (27-nov · Mario: «establecer algún tipo de control para saber si el rider lo ha hecho o no»). Lee
        mc_bateria_android_admin() (db/bateria_avisos_2_hacer.sql). Lo mismo en el móvil: Panel de administrador → «Batería en Android». -->
   <div class="card" id="u-bateria" style="padding:16px 22px"></div>
+  <!-- 🆕 ENCUESTA-1 (14-dic · Mario 13-dic 20:27: «se ven en la Administración del teléfono y en la de la web… y un resumen en Uso»).
+       Lee mc_encuesta_admin() y manda el aviso con mc_encuesta_avisar(p_probar) (db/encuesta_2_hacer.sql). Lo mismo en el móvil:
+       Panel de administrador → «Encuesta ¿Cómo vamos?» (regla 18). Sin contar a los admin, la cuenta oficial, Prueba_Android ni robots. -->
+  <div class="card" id="u-encuesta" style="padding:16px 22px"></div>
   <div id="u-bloques" style="display:flex;flex-direction:column;gap:16px"></div>
 </main>
 <!-- PANEL-HECHO-1 (30-oct, 131.ª). Mario: «echo de menos una visión general de todo lo hecho en el portal». Todo en una lista, de lo último a lo primero. -->
@@ -2721,7 +2725,7 @@ function pintarUso() {
 }
 $('u-bloques').onclick = (ev) => { const tr = ev.target.closest('[data-uso]'); if (!tr) return; usoAbierta = usoAbierta === tr.dataset.uso ? null : tr.dataset.uso; pintarUso() }
 $('u-dias').onchange = () => cargarUso()
-$('p-uso').onclick = () => { verPestana('uso'); cargarUso(); cargarUltimos(); cargarVideos(); cargarBateria() }
+$('p-uso').onclick = () => { verPestana('uso'); cargarUso(); cargarUltimos(); cargarVideos(); cargarBateria(); cargarEncuesta() }
 // ── ADMIN-VIDEOS-1 (25-nov): «🎬 Quién ve los vídeos», en Uso. Esta semana o este mes; va aparte de los días de arriba. ──
 let VID = null, VID_DIAS = 7, vidPet = 0, vidTodos = false
 async function cargarVideos() {
@@ -2812,6 +2816,100 @@ function pintarBateria() {
 $('u-bateria').onclick = (ev) => {
   const f = ev.target.closest('.r-ficha'); if (f) return verFicha(f.dataset.email, 'uso')
   const b = ev.target.closest('[data-btodos]'); if (b) { const t = b.dataset.btodos === '1'; if (t !== batTodos) { batTodos = t; pintarBateria() } }
+}
+// ── 🆕 ENCUESTA-1 (14-dic): «📝 Encuesta ¿Cómo vamos?», en Uso. Cuántos la han contestado, la media de estrellas, cuántos han marcado
+// cada cosa y lo que han escrito (en castellano: lo traduce traducir-encuesta), cada uno con su nick que abre su ficha. «Avisar a los
+// riders»: primero cuenta a quién le llegaría y lo enseña con «Mandar ahora» (nunca dos veces al mismo). Mismos textos que la app. ──
+const ENC_TXT = {
+  usa: { planificar: 'Planificar rutas', navegar: 'Navegar', grupo: 'Salidas en grupo y radio', comunidad: 'Rutas de la comunidad', rider_friendly: 'Rider Friendly', grabar: 'Grabar mis salidas' },
+  guias: { sirven: 'Sí, y me sirven', mas: 'Me harían falta más', no_sabia: 'No sabía que había', no_hacen_falta: 'No me hacen falta' },
+  antes: { google_maps: 'Google Maps', waze: 'Waze', apple_maps: 'Apple Maps', gps_moto: 'Un GPS de moto', otra: 'Otra app', ninguna: 'Ninguna' },
+  conocio: { instagram: 'Instagram', amigo: 'Un amigo', grupo: 'Mi grupo o motoclub', internet: 'Buscando en internet', otro: 'Otro' },
+}
+const ENC_IDIOMA = { es: 'castellano', ca: 'catalán', gl: 'gallego', en: 'inglés', fr: 'francés', pt: 'portugués', it: 'italiano', de: 'alemán' }
+let ENC = null, encPet = 0, encTodo = false, encPorAvisar = null, encActiva = null
+async function cargarEncuesta() {
+  const n = ++encPet
+  $('u-encuesta').innerHTML = '<div class="sub">Cargando la encuesta…</div>'
+  try { const r = await fetch('/status.json?t=' + Date.now(), { cache: 'no-store' }); const j = await r.json(); encActiva = j?.interruptores?.encuesta_activa === true } catch { encActiva = null }
+  const { data, error } = await sb.rpc('mc_encuesta_admin')
+  if (n !== encPet) return
+  if (error) {
+    $('u-encuesta').innerHTML = /mc_encuesta_admin|PGRST202|schema cache/i.test(error.message + ' ' + (error.code || ''))
+      ? '<div class="aviso mal">«Encuesta ¿Cómo vamos?»: aún no está creada en la base. Falta ejecutar <b>db/encuesta_2_hacer.sql</b> en Supabase.</div>'
+      : `<div class="aviso mal">No se ha podido cargar la encuesta: ${esc(error.message)}</div>`
+    return
+  }
+  ENC = data || null
+  pintarEncuesta()
+  // Revisión: si alguna traducción falló, se vuelve a pedir (la base solo pide las de hace más de 5 min; como mucho 20).
+  if ((ENC?.filas || []).some(f => (f.antes_otra || f.echa_menos_texto) && !f.traducida)) sb.rpc('mc_encuesta_traducir_pendientes').then(() => {}, () => {})
+}
+function pintarEncuesta() {
+  const e = ENC || { respuestas: 0, posibles: 0, avisados: 0, media: null, estrellas: {}, usa: {}, guias: {}, antes: {}, conocio: {}, echa_menos: { si: 0, no: 0 }, filas: [] }
+  const filas = Array.isArray(e.filas) ? e.filas : []
+  const total = e.respuestas || 0
+  const nombre = (f) => f.email ? `<button class="nombre-c r-ficha" data-email="${esc(f.email)}">${esc(f.nick || 'Sin nick')}</button>` : `<b>${esc(f.nick || 'Sin nick')}</b>`
+  const estrellas = (n) => '<span style="color:var(--o)">' + '★'.repeat(n) + '</span>'
+  const barras = (titulo, cuenta, textos) => {
+    const l = Object.keys(textos).map(k => ({ k, n: (cuenta || {})[k] || 0 })).sort((a, b) => b.n - a.n)
+    return `<div style="flex:1 1 240px;min-width:220px"><div style="font-weight:800;margin-bottom:6px">${titulo}</div>` + l.map(({ k, n }) =>
+      `<div style="display:flex;justify-content:space-between;font-size:13px"><span>${esc(textos[k])}</span><b>${n}</b></div>
+       <div style="height:6px;border-radius:6px;background:#EFEAE3;margin:2px 0 6px"><div style="height:6px;border-radius:6px;background:var(--o);width:${total ? Math.round(n / total * 100) : 0}%"></div></div>`).join('') + '</div>'
+  }
+  const escritos = filas.filter(f => f.antes_otra || f.echa_menos_texto)
+  const trad = (f) => (f.antes_otra_es || f.echa_menos_texto_es) && f.de ? `<div class="sub">Traducido del ${esc(ENC_IDIOMA[f.de] || f.de)}</div>` : ''
+  const textos = escritos.map(f => `<tr><td class="partir">${nombre(f)}<br>${estrellas(f.estrellas)}</td>
+      <td class="partir">${f.antes_otra ? `<div><span class="sub">Otra app:</span> ${esc(f.antes_otra_es || f.antes_otra)}</div>` : ''}${f.echa_menos_texto ? `<div><span class="sub">Echa de menos:</span> ${esc(f.echa_menos_texto_es || f.echa_menos_texto)}</div>` : ''}${trad(f)}</td>
+      <td class="sub">${fecha(f.creado_at)}</td></tr>`).join('') || '<tr><td colspan="3" class="sub">Nadie ha escrito nada todavía.</td></tr>'
+  const quien = filas.map(f => `<tr><td class="partir">${nombre(f)}</td><td>${estrellas(f.estrellas)}</td>
+      <td class="sub partir">${(f.usa || []).map(k => esc(ENC_TXT.usa[k] || k)).join(', ')}</td><td class="sub">${esc(ENC_TXT.conocio[f.conocio] || f.conocio)}</td><td class="sub">${fecha(f.creado_at)}</td></tr>`).join('')
+    || '<tr><td colspan="5" class="sub">Nadie todavía.</td></tr>'
+  const estado = encActiva === true ? '<span class="chip verde">Encendida en la web</span>' : encActiva === false ? '<span class="chip gris">Apagada en la web</span>' : ''
+  const panelAviso = encPorAvisar ? `<div class="card" style="border:2px solid var(--o);margin:12px 0;padding:14px 18px">
+      <b>Le llegará al móvil a ${encPorAvisar.n} rider${encPorAvisar.n === 1 ? '' : 's'}, en su idioma, una sola vez:</b>
+      <div class="sub partir" style="margin:4px 0 8px">${encPorAvisar.quien.slice(0, 60).map(esc).join(' · ')}${encPorAvisar.quien.length > 60 ? ` y ${encPorAvisar.quien.length - 60} más` : ''}</div>
+      <div class="sub" style="margin:0 0 8px">Solo a los que ya tienen la versión con la encuesta. A los demás les llegará la próxima vez que toques «Avisar», cuando hayan actualizado.</div>
+      ${encActiva === true ? '' : '<div class="aviso mal" style="margin:6px 0">Ojo: la encuesta está APAGADA en la web (<b>encuesta_activa</b>). Al tocar el aviso la verán igual, pero no saldrá sola al abrir la app ni en la campanita.</div>'}
+      <div style="display:flex;gap:8px"><button type="button" class="btn3" data-enc="cancelar">Cancelar</button><button type="button" class="btn3 o" data-enc="mandar">Mandar ahora</button></div></div>` : ''
+  $('u-encuesta').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+      <div class="partir" style="flex:1 1 300px"><div style="font-weight:800;font-size:18px">📝 Encuesta «¿Cómo vamos?» ${estado}</div>
+        <div class="sub">Lo que contestan los riders en la app (sin ti, la cuenta oficial ni Prueba_Android). Toca un rider para ver su ficha.</div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn3 o" data-enc="contar">📣 Avisar a los riders</button>
+        <button type="button" class="btn3" data-enc="todo">${encTodo ? 'Ver menos' : 'Ver todo'}</button></div></div>
+    ${panelAviso}
+    <div style="margin:12px 0 10px"><b style="font-size:22px">${total}</b> de <b>${e.posibles || 0}</b> la han contestado ·
+      ${e.media != null ? `<b>★ ${String(e.media).replace('.', ',')}</b> de media` : 'sin estrellas todavía'} · <b>${e.avisados || 0}</b> avisados al móvil ·
+      <b>${(e.echa_menos || {}).si || 0}</b> echan algo de menos ·
+      ${[5, 4, 3, 2, 1].map(n => `${'★'.repeat(n)} ${(e.estrellas || {})[n] || 0}`).join(' &nbsp; ')}</div>
+    ${encTodo ? `<div style="display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 14px">${barras('¿Qué es lo que más usas?', e.usa, ENC_TXT.usa)}${barras('¿Conoces las guías en vídeo?', e.guias, ENC_TXT.guias)}${barras('¿Con qué ibas antes?', e.antes, ENC_TXT.antes)}${barras('¿Cómo nos conociste?', e.conocio, ENC_TXT.conocio)}</div>
+      <div style="font-weight:800;margin:6px 0">Lo que han escrito</div>
+      <div class="tabla"><table><thead><tr><th>Rider</th><th>Texto</th><th>Cuándo</th></tr></thead><tbody>${textos}</tbody></table></div>
+      <div style="font-weight:800;margin:14px 0 6px">Quién la ha contestado</div>
+      <div class="tabla"><table><thead><tr><th>Rider</th><th>Estrellas</th><th>Lo que más usa</th><th>Nos conoció por</th><th>Cuándo</th></tr></thead><tbody>${quien}</tbody></table></div>` : ''}`
+}
+$('u-encuesta').onclick = async (ev) => {
+  const f = ev.target.closest('.r-ficha'); if (f) return verFicha(f.dataset.email, 'uso')
+  const b = ev.target.closest('[data-enc]'); if (!b) return
+  const que = b.dataset.enc
+  if (que === 'todo') { encTodo = !encTodo; pintarEncuesta(); return }
+  if (que === 'cancelar') { encPorAvisar = null; pintarEncuesta(); return }
+  b.disabled = true
+  if (que === 'contar') {
+    const { data, error } = await sb.rpc('mc_encuesta_avisar', { p_probar: true })
+    b.disabled = false
+    if (error || !data) { aviso('No se ha podido contar a quién avisar: ' + esc(error?.message || '')); return }
+    if (!data.n) { encPorAvisar = null; pintarEncuesta(); aviso('No queda nadie por avisar: o ya la han contestado o ya les llegó el aviso.', true); return }
+    encPorAvisar = { n: data.n, quien: Array.isArray(data.quien) ? data.quien : [] }
+    pintarEncuesta(); return
+  }
+  if (que === 'mandar') {
+    const { data, error } = await sb.rpc('mc_encuesta_avisar', { p_probar: false })
+    if (error || !data) { b.disabled = false; aviso('No se ha podido mandar: ' + esc(error?.message || '')); return }
+    encPorAvisar = null
+    aviso(`Aviso de la encuesta mandado a ${data.n} rider${data.n === 1 ? '' : 's'}.`, true)
+    cargarEncuesta()
+  }
 }
 // ── ADMIN-ULTIMOS-1 (151.ª): «Lo último», arriba de Uso. Las 10 últimas cosas de la app, de la más nueva a la más vieja. ──
 const ULT_TIPO = { alta: 'Alta', entrada: 'Entra en la app', ruta: 'Ruta', publica: 'Ruta pública', foto: 'Foto', comentario: 'Comentario',
