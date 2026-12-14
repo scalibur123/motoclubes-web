@@ -2,11 +2,14 @@
   "activo": false,
   "mensaje": "",
   "version": {
-    "ios": "1.26.1203",
-    "android": "1.26.12112"
+    "ios": "1.26.1213",
+    "android": "1.26.12134"
   },
   "interruptores": {
     "medir_fondo": true,
-    "correo_google": true
+    "correo_google": true,
+    "encuesta_activa": true,
+    "mercado_concesionarios": false,
+    "tarjeta_radio": true
   }
 }
