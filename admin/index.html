@@ -2042,7 +2042,7 @@ async function verFicha(email, vuelve) {
   // cuenta, nada: no hay móvil. Con una función vieja (sin `avisos`), nada.
   const avisosTxt = !c || !f.avisos ? '' : f.avisos.activadas
     ? `<div style="margin-top:10px"><span class="chip verde" style="font-size:14px;padding:6px 14px">🔔 Notificaciones activadas${f.avisos.moviles?.length ? ' · ' + f.avisos.moviles.map(movilTxt).join(' y ') : ''}</span></div>`
-    : `<div style="margin-top:10px"><span class="chip rojo" style="font-size:14px;padding:6px 14px">🔕 Sin notificaciones activadas</span><div class="sub" style="font-size:12px;margin-top:6px">Un aviso no le llega al móvil: escríbele un correo (o manda el aviso con «Mandarlo también por correo»).</div></div>`
+    : `<div style="margin-top:10px"><span class="chip rojo" style="font-size:14px;padding:6px 14px">🔕 ${f.avisos.apagadas_en_movil ? 'Notificaciones apagadas en su móvil' : 'Sin notificaciones activadas'}</span><div class="sub" style="font-size:12px;margin-top:6px">Un aviso no le llega al móvil: escríbele un correo (o manda el aviso con «Mandarlo también por correo»).</div></div>` // parte 2 (app del jueves): «apagadas en su móvil» cuando su móvil lo dice
   $('f-cuerpo').innerHTML = `<div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap"><div style="flex-grow:1"><h1>${esc(p?.nickname || f.email)}</h1><div class="sub">${esc(f.email)}</div>${avisosTxt}</div>
     ${c ? '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn2" id="f-avisar">Mandarle un aviso</button><button class="btn2" id="f-correo-rider">✉️ Mandarle un correo</button></div>'
       // CORREO-TESTER-SIN-CUENTA-1 (138.ª, Mario: «si no estoy utilizando mi cuenta»): también a quien aún no tiene cuenta, de Soporte;
