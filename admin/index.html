@@ -1365,7 +1365,7 @@ $('r-invitan').onclick = () => { verInvitan = !verInvitan; try { sessionStorage.
 // dice cuántos riders no las tienen (sin la cuenta oficial, las de prueba ni los robots) y, pulsado, la lista enseña solo esos.
 let verSinAvisos = false
 const sinAvisos = (r) => r.avisos === false && !!r.rider && !(OCULTAS && OCULTAS.has(r.rider)) && !esRobot(r.rider)
-$('r-sin-avisos').onclick = () => { verSinAvisos = !verSinAvisos; verInvitan = false; cargarRiders(true) }
+$('r-sin-avisos').onclick = () => { verSinAvisos = !verSinAvisos; verInvitan = false; if (verSinAvisos) $('r-buscar').value = ''; cargarRiders(true) } // 2.ª revisión: con algo escrito en el buscador, «Todos tienen…» saldría falso
 async function pintarInvitan() {
   const { data, error } = await sb.rpc('mc_admin_invitadores')
   if (error) { $('r-inv').innerHTML = `<div class="sub" style="padding:16px">${/mc_admin_invitadores/.test(error.message) ? 'Falta el SQL nuevo (db/invitadores.sql) para verlo.' : 'No se ha podido cargar: ' + esc(error.message)}</div>`; return }
@@ -2041,15 +2041,19 @@ async function verFicha(email, vuelve) {
   // notificaciones, para verlo rápido»). Sale de si su móvil nos dio permiso de notificaciones (la función lo dice en `avisos`). Sin
   // cuenta, nada: no hay móvil. Con una función vieja (sin `avisos`), nada.
   const av = f.avisos
-  const etiq = (color, txt, nota) => `<div style="margin:10px 0"><span class="chip ${color}" style="font-size:14px;padding:6px 14px">${txt}</span>${nota ? `<div class="sub" style="font-size:12px;margin-top:6px">${nota}</div>` : ''}</div>`
+  const etiq = (color, txt, nota) => `<div style="margin:10px 0"><span class="chip ${color}" style="font-size:14px;padding:6px 14px;white-space:normal;display:inline-block;max-width:100%">${txt}</span>${nota ? `<div class="sub" style="font-size:12px;margin-top:6px">${nota}</div>` : ''}</div>`
   // Revisión: tres rojos distintos (no tiene la app · nunca nos dio permiso · las apagó en el móvil) y qué pasa con un aviso en cada uno:
   // sin dirección, el aviso ya sale solo por correo; con dirección pero apagadas, no (hay que marcar «Mandarlo también por correo»).
+  // 2.ª revisión: sin dirección de avisos no siempre es «no dio permiso» (cerró sesión, borró la app, otra cuenta en el mismo móvil);
+  // y el correo no le llega si se dio de baja de los correos.
+  const porCorreo = 'Si le mandas un aviso, le llega por correo (salvo que se haya dado de baja de los correos).'
   const avisosTxt = !c || !av ? ''
-    : av.activadas ? etiq('verde', `🔔 Notificaciones activadas${av.moviles?.length ? ' · ' + av.moviles.map(movilTxt).join(' y ') : ''}`, 'Si borró la app o las apagó hace poco, aquí aún no se ve.')
-    : !p?.app_version_at && !av.moviles?.length ? etiq('rojo', '🔕 No ha abierto la app', 'Si le mandas un aviso, le llega por correo.')
+    : av.activadas ? etiq('verde', `🔔 Notificaciones activadas${av.moviles?.length ? ' · ' + av.moviles.map(movilTxt).join(' y ') : ''}`, 'Si borró la app o las apagó en los ajustes del móvil, puede que aquí todavía no se vea.')
+    : !p?.app_version_at && !av.moviles?.length ? etiq('rojo', '🔕 No ha abierto la app', porCorreo)
     : av.apagadas_en_movil ? etiq('rojo', av.seguro ? '🔕 Notificaciones apagadas en su móvil' : '🔕 Parece que las tiene apagadas en su móvil',
-        `${av.seguro ? '' : 'Abre la app y su móvil ya no nos da su dirección de avisos. '}Un aviso no le llega al móvil: márcale «Mandarlo también por correo».`)
-    : etiq('rojo', '🔕 Sin notificaciones activadas', 'Nunca nos dio permiso en su móvil. Si le mandas un aviso, le llega por correo.')
+        !av.moviles?.length ? porCorreo
+          : `${av.seguro ? '' : 'Abre la app y su móvil ya no nos da su dirección de avisos. '}Un aviso no le llega al móvil: márcale «Mandarlo también por correo».`)
+    : etiq('rojo', '🔕 Sin notificaciones activadas', 'No tenemos la dirección de avisos de su móvil: no dio permiso, cerró sesión o borró la app. ' + porCorreo)
   $('f-cuerpo').innerHTML = `<div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap"><div style="flex-grow:1"><h1>${esc(p?.nickname || f.email)}</h1><div class="sub">${esc(f.email)}</div>${avisosTxt}</div>
     ${c ? '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn2" id="f-avisar">Mandarle un aviso</button><button class="btn2" id="f-correo-rider">✉️ Mandarle un correo</button></div>'
       // CORREO-TESTER-SIN-CUENTA-1 (138.ª, Mario: «si no estoy utilizando mi cuenta»): también a quien aún no tiene cuenta, de Soporte;
