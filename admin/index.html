@@ -2816,6 +2816,8 @@ async function cargarEncuesta() {
   }
   ENC = data || null
   pintarEncuesta()
+  // Revisión: si alguna traducción falló, se vuelve a pedir (la base solo pide las de hace más de 5 min; como mucho 20).
+  if ((ENC?.filas || []).some(f => (f.antes_otra || f.echa_menos_texto) && !f.traducida)) sb.rpc('mc_encuesta_traducir_pendientes').then(() => {}, () => {})
 }
 function pintarEncuesta() {
   const e = ENC || { respuestas: 0, posibles: 0, avisados: 0, media: null, estrellas: {}, usa: {}, guias: {}, antes: {}, conocio: {}, echa_menos: { si: 0, no: 0 }, filas: [] }
