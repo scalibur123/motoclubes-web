@@ -348,8 +348,8 @@ input.vacio{border-color:#FFB27A;background:#FFF8F2}
     <div id="mb-fotos" style="display:flex;gap:8px;flex-wrap:wrap"></div>
     <label>AÑADIR FOTO<input type="file" id="mb-foto" accept="image/*"></label>
     <div style="display:flex;gap:12px;flex-wrap:wrap"><label style="flex:2">TIENDA<input type="text" id="mb-tienda" maxlength="80"></label><label style="flex:1">MARCA<input type="text" id="mb-marca" maxlength="40"></label><label style="flex:2">MODELO<input type="text" id="mb-modelo" maxlength="80" placeholder="R 1250 GS"></label></div>
-    <div style="display:flex;gap:12px;flex-wrap:wrap"><label style="flex:1">AÑO<input type="number" id="mb-ano"></label><label style="flex:1">KM<input type="number" id="mb-km"></label><label style="flex:2">CIUDAD<input type="text" id="mb-ciudad" maxlength="80"></label></div>
-    <div style="display:flex;gap:12px;flex-wrap:wrap"><label style="flex:1">PRECIO DE LA TIENDA (€)<input type="number" id="mb-pt"></label><label style="flex:1">PRECIO PARA RIDERS (€)<input type="number" id="mb-pr"></label><label style="flex:1">HASTA (OPCIONAL)<input type="date" id="mb-hasta"></label></div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap"><label style="flex:1">AÑO<input type="number" id="mb-ano"></label><label style="flex:1">KM<input type="text" inputmode="numeric" id="mb-km"></label><label style="flex:2">CIUDAD<input type="text" id="mb-ciudad" maxlength="80"></label></div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap"><label style="flex:1">PRECIO DE LA TIENDA (€)<input type="text" inputmode="numeric" id="mb-pt"></label><label style="flex:1">PRECIO PARA RIDERS (€)<input type="text" inputmode="numeric" id="mb-pr"></label><label style="flex:1">HASTA (OPCIONAL)<input type="date" id="mb-hasta"></label></div>
     <label>DESCRIPCIÓN<textarea id="mb-desc" rows="5" maxlength="1500"></textarea></label>
     <label style="flex-direction:row;align-items:center;gap:8px;display:flex"><input type="checkbox" id="mb-solo-mc" style="width:auto"> «Solo en MOTOCLUBes»</label>
     <label style="flex-direction:row;align-items:center;gap:8px;display:flex"><input type="checkbox" id="mb-solo-admin" style="width:auto"> Moto de prueba: solo la ven los admin</label>
@@ -3469,7 +3469,9 @@ $('mb-foto').onchange = async (e) => {
   } catch (err) { mbAviso('No se ha podido subir la foto: ' + esc(err.message || err)) }
 }
 $('mb-guardar').onclick = async () => {
-  const n = (id) => $(id).value === '' ? null : Math.round(Number($(id).value))
+  // M2 (13-dic, revisión del 12-dic; sí de Mario 10:11): como el teléfono — «15.990» es 15990 € y «46.000» km son 46000, no 16 € ni 46 km
+  // (con type=number el punto se leía como decimal). Se quita todo lo que no sea cifra.
+  const n = (id) => { const c = String($(id).value || '').trim().replace(/[.,]\d{1,2}$/, '').replace(/[^0-9]/g, ''); return c === '' ? null : Number(c) } // revisión: sin céntimos («15.990,00» → 15990)
   const fila = { tienda: $('mb-tienda').value.trim() || 'Barcelona Motos', marca: $('mb-marca').value.trim(), modelo: $('mb-modelo').value.trim(),
     ano: n('mb-ano'), km: n('mb-km'), ciudad: $('mb-ciudad').value.trim() || null, precio_tienda: n('mb-pt'), precio_riders: n('mb-pr'),
     hasta: $('mb-hasta').value || null, descripcion: $('mb-desc').value.trim() || null, fotos: mbFotos, solo_motoclubes: $('mb-solo-mc').checked,
