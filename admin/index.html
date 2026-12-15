@@ -1607,7 +1607,7 @@ function respuestaLlega(r) {
   const correo = r.correo === 'enviado' ? '✅ Correo enviado' : r.correo === 'baja' ? '❌ Sin correo: se dio de baja de los correos' : '❌ El correo no ha salido'
   if (r.enviados) return [`✅ Notificación en ${r.enviados} ${r.enviados === 1 ? 'móvil' : 'móviles'}${r.campanita ? ' y en la campanita' : ''}`, correo]
   if (r.campanita === false) return ['❌ Ni notificación ni campanita', correo]
-  const a = r.avisos, porque = !a ? 'No le suena en el móvil' : a.apagadas_en_movil ? (a.seguro ? 'Tiene las notificaciones apagadas' : 'Parece que tiene las notificaciones apagadas') : 'No tiene las notificaciones activadas'
+  const a = r.avisos, porque = a === undefined ? 'No le suena en el móvil' : !a ? 'No se ha podido comprobar si le suena en el móvil' : a.apagadas_en_movil ? (a.seguro ? 'Tiene las notificaciones apagadas' : 'Parece que tiene las notificaciones apagadas') : 'No tiene las notificaciones activadas'
   return r.correo === 'enviado' ? [`🔕 ${porque}: le llega por correo y en la campanita`] : [`🔕 ${porque}: la tiene en la campanita`, correo]
 }
 function resListo(listo) { // mandada, solo «Salir» (como AVISO-SALIR-1)
