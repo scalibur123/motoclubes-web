@@ -329,7 +329,7 @@ input.vacio{border-color:#FFB27A;background:#FFF8F2}
     </div>
     <div style="display:flex;justify-content:flex-end"><button class="btn" id="n-publicar">Publicar</button></div>
   </div>
-  <div class="card tabla"><table><thead><tr><th>Noticias publicadas</th><th>Fecha</th><th>Opiniones</th><th>Vídeo / foto</th></tr></thead><tbody id="n-filas"></tbody></table></div>
+  <div class="card tabla"><table><thead><tr><th>Noticias publicadas</th><th>Fecha</th><th>Opiniones</th><th>Caritas</th><th>Vídeo / foto</th></tr></thead><tbody id="n-filas"></tbody></table></div>
 </main>
 <!-- 🆕 MERCADO-BM-1 (12-dic-2026, tanda 1; A80): lo mismo que Administración del teléfono → Mercado (app.admin.mercado.tsx). Las peticiones
      de los riders («Que me la tase» y «Me interesa»: la moto, el precio que vio, cómo quiere que le contacten, sus fotos; Nueva / Vista /
@@ -470,7 +470,7 @@ input.vacio{border-color:#FFB27A;background:#FFF8F2}
     <label class="check"><input type="checkbox" id="fo-f-como" checked> Publicar como MOTOCLUBes <span class="sub" style="font-weight:500">(si la quitas, sale con tu cuenta)</span></label>
     <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn2" id="fo-f-cancelar">Cancelar</button><button class="btn" id="fo-f-publicar">Publicar</button></div>
   </div>
-  <div class="card tabla" id="fo-lista"><table><thead><tr><th>Hilo</th><th>Categoría</th><th>Abierto por</th><th>Último mensaje</th><th>Respuestas</th></tr></thead><tbody id="fo-filas"></tbody></table></div>
+  <div class="card tabla" id="fo-lista"><table><thead><tr><th>Hilo</th><th>Categoría</th><th>Abierto por</th><th>Último mensaje</th><th>Respuestas</th><th>Caritas</th></tr></thead><tbody id="fo-filas"></tbody></table></div>
   <div id="fo-hilo" class="oculto" style="display:flex;flex-direction:column;gap:12px"></div>
 </main>
 <!-- TESTERS-SEGUIMIENTO-1: el aviso (push) a un rider -->
@@ -1728,6 +1728,21 @@ $('p-gui').onclick = () => { verPestana('gui'); gAviso(''); cargarGuias() }
 const NO_VISTO_CLAVE = 'mc_admin_hilo_visto'
 function hiloVisto(id) { try { const m = JSON.parse(localStorage.getItem(NO_VISTO_CLAVE) || '{}'); m[id] = new Date().toISOString(); localStorage.setItem(NO_VISTO_CLAVE, JSON.stringify(m)) } catch (e) { /* sin memoria del navegador: solo cuenta contestar */ } }
 function vistoEn(id) { try { return JSON.parse(localStorage.getItem(NO_VISTO_CLAVE) || '{}')[id] || null } catch (e) { return null } }
+// 🆕 VALORAR-TODO-1 (15-dic-2026, Mario 17:34: «yo en la administración quiero saber quién ha puesto algún emoticono o ha valorado»). Las
+// caritas de las noticias y de los temas (db/hilo_reacciones_2_hacer.sql): cuántas en las listas y, al abrir una, quién ha puesto cada
+// una y quién ha votado 👍 o 👎 en las respuestas. Lo mismo en el móvil (app.foro.$id.tsx, «Ver quién»). Sin el SQL puesto: «—».
+const CARITAS = ['👍', '😂', '❤️', '😮', '😢', '🙏']
+async function caritasDe(ids) { // { hilo: { '👍': 3 } }; null = la base aún no las tiene
+  const m = {}
+  for (let i = 0; i < ids.length; i += 300) {
+    const { data, error } = await sb.rpc('mc_hilos_reacciones', { p_hilos: ids.slice(i, i + 300) })
+    if (error) return null
+    for (const x of data || []) m[x.thread_id] = x.cuentas || {}
+  }
+  return m
+}
+const caritasN = (m, id) => Object.values(m?.[id] || {}).reduce((t, n) => t + (Number(n) || 0), 0)
+const caritasTxt = (m, id) => !m ? '—' : CARITAS.filter(e => m[id]?.[e]).map(e => `<span style="white-space:nowrap">${e} ${Number(m[id][e]) || 0}</span>`).join(' ') || '0'
 async function cargarNoticias() {
   if (!foOficial) { const { data } = await sb.rpc('mc_cuenta_oficial'); foOficial = data || null }
   if (!foYo) foYo = (await sb.auth.getSession()).data.session?.user?.id || null
@@ -1745,6 +1760,7 @@ async function cargarNoticias() {
     if (ec) return nAviso('No se han podido contar los comentarios: ' + esc(ec.message)) // mejor nada que una cifra falsa
     coms.push(...(ps || []))
   }
+  const car = await caritasDe(ids) // VALORAR-TODO-1
   const filas = (data || []).map(t => {
     const cs = coms.filter(p => p.thread_id === t.id).sort((a, b) => a.created_at < b.created_at ? -1 : 1)
     const u = cs[cs.length - 1] || null
@@ -1753,7 +1769,7 @@ async function cargarNoticias() {
     const nuevo = !yo && (!hasta || new Date(u.created_at) > new Date(hasta))
     return { ...t, n: cs.length, ult: u ? u.created_at : t.created_at, nuevo }
   }).sort((a, b) => (b.nuevo - a.nuevo) || (a.nuevo ? (a.ult < b.ult ? 1 : -1) : (a.created_at < b.created_at ? 1 : -1)))
-  $('n-filas').innerHTML = filas.map(t => `<tr class="org-fila" data-noticia="${esc(t.id)}"><td><button class="nombre-c">${esc(t.title)}</button>${t.nuevo ? ' <span class="sub" style="font-size:12px;color:var(--od);font-weight:700">💬 comentario nuevo</span>' : ''}</td><td class="sub">${fecha(t.created_at)}</td><td>${t.n}${t.n ? `<div class="sub" style="font-size:12px">la última ${fechaHora(t.ult)}</div>` : ''}</td><td>${t.video_url ? '🎬' : ''}${t.foto_url ? '📷' : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="sub">Aún no hay noticias.</td></tr>'
+  $('n-filas').innerHTML = filas.map(t => `<tr class="org-fila" data-noticia="${esc(t.id)}"><td><button class="nombre-c">${esc(t.title)}</button>${t.nuevo ? ' <span class="sub" style="font-size:12px;color:var(--od);font-weight:700">💬 comentario nuevo</span>' : ''}</td><td class="sub">${fecha(t.created_at)}</td><td>${t.n}${t.n ? `<div class="sub" style="font-size:12px">la última ${fechaHora(t.ult)}</div>` : ''}</td><td data-v="${caritasN(car, t.id)}">${caritasTxt(car, t.id)}</td><td>${t.video_url ? '🎬' : ''}${t.foto_url ? '📷' : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="sub">Aún no hay noticias.</td></tr>'
 }
 $('n-video').onchange = () => { const f = $('n-video').files[0]; $('n-video-txt').textContent = f ? `${f.name} · ${mb(f.size)}` : '' }
 $('n-foto').onchange = () => { const f = $('n-foto').files[0]; $('n-foto-txt').textContent = f ? `${f.name} · ${mb(f.size)}` : '' } // NOTICIA-FOTO-1
@@ -3516,6 +3532,7 @@ $('p-mbm').onclick = () => { verPestana('mbm'); mbAviso(''); $('mb-pet').innerHT
 // ── FORO-ADMIN-WEB-1 (29-oct, 130.ª) · hilos y respuestas como MOTOCLUBes ──
 // FORO-RUTAS-SITIOS-1 (12-dic): «Rutas» → «Rutas y sitios», como en la app; y «Motos» (FORO-FRANJAS-1, 1-dic), que faltaba aquí.
 const FO_CAT = { rutas: 'Rutas y sitios', motos: 'Motos', equipamiento: 'Equipamiento', mecanica: 'Mecánica', general: 'General', noticias: 'Noticias' }
+let foCaritas = null // VALORAR-TODO-1
 let FO = [], foYo = null, foOficial = null, foNombres = {}, foAbierto = null, foPet = 0, foAtendidos = {} // FORO-ATENDIDO-1: hilo → cuándo lo marcaste «No hace falta contestar»
 const foAviso = (t, bien) => { $('fo-aviso').innerHTML = t ? `<div class="aviso ${bien ? 'ok' : 'mal'}">${t}</div>` : '' }
 const foQuien = (id) => id && id === foOficial ? '<b style="color:var(--od)">MOTOCLUBes</b>' : esc(foNombres[id] || 'Rider')
@@ -3568,8 +3585,9 @@ async function cargarForo(soloCifra) {
   $('n-for').textContent = String(FO.filter(h => h.pend).length)
   if (soloCifra) return
   if (cortado) foAviso('Algún hilo tiene más de 1.000 respuestas y puede que «Por contestar» no sea exacto en él.')
-  await foNombresDe(FO.flatMap(h => [h.user_id, h.ultimoDe]))
+  const [, car] = await Promise.all([foNombresDe(FO.flatMap(h => [h.user_id, h.ultimoDe])), caritasDe(ids)]) // VALORAR-TODO-1
   if (n !== foPet) return
+  foCaritas = car
   pintarForo()
 }
 function pintarForo() {
@@ -3577,24 +3595,30 @@ function pintarForo() {
   const lista = FO.filter(h => cat === 'pend' ? h.pend : !cat || h.category === cat)
   $('fo-filas').innerHTML = lista.map(h => `<tr class="org-fila" data-hilo="${esc(h.id)}"><td class="partir"><button class="nombre-c">${esc(h.title)}</button>${h.pend ? ' <span class="chip amar">Por contestar</span> <button type="button" class="btn2" data-atendido="1" style="padding:3px 9px;font-size:12px">✓ No hace falta contestar</button>' : h.atendido ? ' <span class="chip gris">✓ No hacía falta contestar</span>' : ''}</td>
     <td><span class="chip gris">${esc(FO_CAT[h.category] || h.category)}</span></td><td>${foQuien(h.user_id)}</td>
-    <td class="sub" data-v="${esc(h.ultimoEn)}">${fechaHora(h.ultimoEn)} · ${foQuien(h.ultimoDe)}</td><td>${h.respuestas}</td></tr>`).join('')
-    || `<tr><td colspan="5" class="sub">${cat === 'pend' ? 'Nada por contestar. 👍' : 'No hay hilos.'}</td></tr>`
+    <td class="sub" data-v="${esc(h.ultimoEn)}">${fechaHora(h.ultimoEn)} · ${foQuien(h.ultimoDe)}</td><td>${h.respuestas}</td><td data-v="${caritasN(foCaritas, h.id)}">${caritasTxt(foCaritas, h.id)}</td></tr>`).join('')
+    || `<tr><td colspan="6" class="sub">${cat === 'pend' ? 'Nada por contestar. 👍' : 'No hay hilos.'}</td></tr>`
 }
 async function abrirHilo(id) {
   foAbierto = id; foAviso(''); hiloVisto(id) // NOTICIAS-ORDEN-1: abierta = leída
   $('fo-lista').classList.add('oculto'); $('fo-form').classList.add('oculto'); $('fo-hilo').classList.remove('oculto')
   $('fo-hilo').innerHTML = '<div class="sub">Cargando…</div>'
   const hiloCon = (campos) => sb.from('threads').select(campos).eq('id', id).maybeSingle()
-  let [{ data: h, error }, { data: ps, error: e2 }] = await Promise.all([
+  let [{ data: h, error }, { data: ps, error: e2 }, rCar, rVot] = await Promise.all([
     hiloCon('id, user_id, category, title, body, created_at, video_url, foto_url'), // FORO-WEB-FOTO-1: el vídeo y la foto de la noticia, como en el móvil
     sb.from('posts').select('id, user_id, body, created_at').eq('thread_id', id).is('hidden_at', null).order('created_at', { ascending: true }),
+    sb.rpc('mc_admin_hilo_reacciones', { p_hilo: id }), sb.rpc('mc_admin_foro_votos', { p_hilo: id }), // VALORAR-TODO-1: quién
   ])
   if (error && error.code === '42703') ({ data: h, error } = await hiloCon('id, user_id, category, title, body, created_at')) // sin esas columnas: como antes
   if (foAbierto !== id) return
   if (error || e2 || !h) { $('fo-hilo').innerHTML = ''; verForoLista(); return foAviso('No se ha podido abrir el hilo: ' + esc((error || e2)?.message || 'ya no está')) }
   const [urlVid] = await Promise.all([h.video_url ? urlVideoWeb(h.video_url) : null, foNombresDe([h.user_id, ...(ps || []).map(p => p.user_id)])])
   if (foAbierto !== id) return
-  const msg = (quien, cuando, texto, arriba = '') => `<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:8px"><div class="sub">${foQuien(quien)} · ${fechaHora(cuando)}</div>${arriba}${foTexto(texto)}</div>`
+  const msg = (quien, cuando, texto, arriba = '', abajo = '') => `<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:8px"><div class="sub">${foQuien(quien)} · ${fechaHora(cuando)}</div>${arriba}${foTexto(texto)}${abajo}</div>`
+  // VALORAR-TODO-1: «👍 2: Joca, Salva». Si la base aún no lo tiene (o falla), no sale.
+  const quienes = (filas, clase) => { const g = clase.map(([e, f]) => [e, (filas || []).filter(f)]).filter(([, l]) => l.length)
+    return g.length ? `<div style="border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:4px;font-size:13px">${g.map(([e, l]) => `<div>${e} <b>${l.length}</b> · ${l.map(x => esc(x.nickname || 'Rider')).join(', ')}</div>`).join('')}</div>` : '' }
+  const quienCaritas = quienes(rCar.error ? [] : rCar.data, CARITAS.map(e => [e, x => x.emoji === e]))
+  const quienVotos = (post) => quienes((rVot.error ? [] : rVot.data || []).filter(x => x.post_id === post), [['👍', x => x.voto === 1], ['👎', x => x.voto === -1]])
   // FORO-WEB-FOTO-1 (Mario, 25-nov: «no aparece la foto»): arriba del texto, el vídeo y la foto, en el orden del móvil (app.foro.$id.tsx).
   // La foto, solo en las noticias (en un hilo de rider no se enseña una foto de fuera, igual que en el móvil); tocarla la abre entera.
   const fotoUrl = h.category === 'noticias' && /^https:\/\//i.test(h.foto_url || '') ? h.foto_url : null
@@ -3602,8 +3626,8 @@ async function abrirHilo(id) {
     + (fotoUrl ? `<a href="${esc(fotoUrl)}" target="_blank" rel="noreferrer" style="display:block"><img src="${esc(fotoUrl)}" alt="" loading="lazy" style="display:block;width:100%;height:auto;max-height:560px;object-fit:contain;border-radius:12px;background:#f3f3f3"></a>` : '')
   $('fo-hilo').innerHTML = `<div><button class="btn2" id="fo-volver">← Volver al foro</button></div>
     <div><span class="chip gris" id="fo-cat-chip">${esc(FO_CAT[h.category] || h.category)}</span>${h.category === 'noticias' ? '' : ` <label class="sub" style="display:inline-flex;align-items:center;gap:6px;margin-left:8px">Mover a otro apartado <select id="fo-mover">${['rutas', 'motos', 'equipamiento', 'mecanica', 'general'].map(c => `<option value="${c}"${c === h.category ? ' selected' : ''}>${FO_CAT[c]}</option>`).join('')}</select></label>`}<h2 style="margin-top:8px;font-size:22px">${esc(h.title)}</h2></div>
-    ${msg(h.user_id, h.created_at, h.body, medios)}
-    ${(ps || []).map(p => msg(p.user_id, p.created_at, p.body)).join('') || '<div class="sub">Aún no hay respuestas.</div>'}
+    ${msg(h.user_id, h.created_at, h.body, medios, quienCaritas)}
+    ${(ps || []).map(p => msg(p.user_id, p.created_at, p.body, '', quienVotos(p.id))).join('') || '<div class="sub">Aún no hay respuestas.</div>'}
     <div class="card" style="display:flex;flex-direction:column;gap:10px"><label>TU RESPUESTA<textarea id="fo-resp" rows="6"></textarea></label>
     <label class="check"><input type="checkbox" id="fo-como" checked> Contestar como MOTOCLUBes <span class="sub" style="font-weight:500">(si la quitas, sale con tu cuenta)</span></label>
     <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap"><span id="fo-at-sitio"></span><button class="btn" id="fo-enviar">Contestar</button></div></div>`
@@ -3684,7 +3708,7 @@ async function marcarAtendido(id, si) {
   cargarForo(!!foAbierto).then(() => pintarBotonAtendido(id)) // y se pide de nuevo a la base, por si alguien ha escrito
 }
 $('fo-cat').onchange = () => { if (foAbierto && !foPuedeSalir()) return; verForoLista() }
-$('p-for').onclick = () => { if (foAbierto && !foPuedeSalir()) return verPestana('for'); verPestana('for'); foAviso(''); verForoLista(); $('fo-filas').innerHTML = '<tr><td colspan="5" class="sub">Cargando…</td></tr>'; cargarForo() }
+$('p-for').onclick = () => { if (foAbierto && !foPuedeSalir()) return verPestana('for'); verPestana('for'); foAviso(''); verForoLista(); $('fo-filas').innerHTML = '<tr><td colspan="6" class="sub">Cargando…</td></tr>'; cargarForo() }
 
 // ── PANEL-CONTESTAR-1 (29-oct, 130.ª) · «Contestar»: Foro, Te escuchamos y Correo a un rider en un sitio ──
 function cifraContestar() {
