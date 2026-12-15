@@ -256,7 +256,7 @@ input.vacio{border-color:#FFB27A;background:#FFF8F2}
   <div class="sub" id="r-cifras-nota" style="font-size:12px"></div>
   <div class="card" id="r-origen" style="padding:14px 18px"></div><!-- RIDERS-ORIGEN-1 -->
   <div id="r-aviso"></div>
-  <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center"><input type="text" id="r-buscar" placeholder="🔍 Buscar rider o correo" style="flex:1;min-width:220px;max-width:340px"><div class="opc" id="r-periodo"></div><div class="opc"><button type="button" id="r-invitan">💬 Quién invita</button></div><div class="opc"><button type="button" id="r-sin-avisos" class="oculto">🔕 Sin notificaciones</button></div><button type="button" class="btn" id="r-aviso-todos" style="padding:9px 18px">📣 Aviso a todos</button></div><!-- PERIODO-1 · QUIEN-INVITA-1 · RIDERS-BUSCAR-1 · AVISO-TODOS-ADMIN-1 -->
+  <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center"><input type="text" id="r-buscar" placeholder="🔍 Buscar rider o correo" style="flex:1;min-width:220px;max-width:340px"><div class="opc" id="r-periodo"></div><div class="opc"><button type="button" id="r-invitan">💬 Quién invita</button></div><div class="opc"><button type="button" id="r-sin-avisos" class="oculto">🔕 Sin notificaciones</button><button type="button" id="r-sin-sonido" class="oculto">🔇 Sin sonido</button></div><button type="button" class="btn" id="r-aviso-todos" style="padding:9px 18px">📣 Aviso a todos</button></div><!-- PERIODO-1 · QUIEN-INVITA-1 · RIDERS-BUSCAR-1 · AVISO-TODOS-ADMIN-1 -->
   <div class="card tabla oculto" id="r-inv"></div>
   <div class="card tabla" id="r-tabla"><table><thead id="r-cab"><tr><th data-k="rider">Rider</th><th data-k="email">Correo</th><th data-k="movil">Móvil</th><th data-k="version">Versión</th><th data-k="abrio">Abrió la app</th><th data-k="envio">Último envío</th><th data-k="alta">Alta</th><th data-k="origen">De dónde</th><th></th></tr></thead><tbody id="r-filas"></tbody></table></div>
 </main>
@@ -1374,9 +1374,16 @@ try { verInvitan = sessionStorage.getItem('mc_rid_invitan') === '1' } catch (e) 
 $('r-invitan').onclick = () => { verInvitan = !verInvitan; try { sessionStorage.setItem('mc_rid_invitan', verInvitan ? '1' : '') } catch (e) {} ; cargarRiders() }
 // 🆕 AVISOS-FICHA-1 (14-dic-2026, Mario 11:24: «un resumen en algún sitio de quién no tiene las notificaciones activadas»): el botón
 // dice cuántos riders no las tienen (sin la cuenta oficial, las de prueba ni los robots) y, pulsado, la lista enseña solo esos.
-let verSinAvisos = false
-const sinAvisos = (r) => r.avisos === false && !!r.rider && !(OCULTAS && OCULTAS.has(r.rider)) && !esRobot(r.rider)
-$('r-sin-avisos').onclick = () => { verSinAvisos = !verSinAvisos; verInvitan = false; if (verSinAvisos) $('r-buscar').value = ''; cargarRiders(true) } // 2.ª revisión: con algo escrito en el buscador, «Todos tienen…» saldría falso
+// 🆕 ANDROID-AVISO-SIN-SONIDO-1 (15-dic-2026, Mario 12:23: «lo que quería verlo yo es en el portal: cuántos no tienen el sonido activado»):
+// al lado, los que tienen las notificaciones pero les llegan sin sonido. Solo cuenta a los que su móvil ya lo ha dicho (versión del
+// jueves 17 en adelante): «3 de 40». A ellos no se les dice nada.
+let verSinAvisos = false // false · 'avisos' · 'sonido'
+const deVerdad = (r) => !!r.rider && !(OCULTAS && OCULTAS.has(r.rider)) && !esRobot(r.rider)
+const sinAvisos = (r) => r.avisos === false && deVerdad(r)
+const sonidoSabido = (r) => r.avisos === true && typeof r.sonido === 'boolean' && deVerdad(r)
+const sinSonido = (r) => sonidoSabido(r) && !r.sonido
+$('r-sin-sonido').onclick = () => { verSinAvisos = verSinAvisos === 'sonido' ? false : 'sonido'; verInvitan = false; if (verSinAvisos) $('r-buscar').value = ''; cargarRiders(true) }
+$('r-sin-avisos').onclick = () => { verSinAvisos = verSinAvisos === 'avisos' ? false : 'avisos'; verInvitan = false; if (verSinAvisos) $('r-buscar').value = ''; cargarRiders(true) } // 2.ª revisión: con algo escrito en el buscador, «Todos tienen…» saldría falso
 async function pintarInvitan() {
   const { data, error } = await sb.rpc('mc_admin_invitadores')
   if (error) { $('r-inv').innerHTML = `<div class="sub" style="padding:16px">${/mc_admin_invitadores/.test(error.message) ? 'Falta el SQL nuevo (db/invitadores.sql) para verlo.' : 'No se ha podido cargar: ' + esc(error.message)}</div>`; return }
@@ -1428,21 +1435,24 @@ async function cargarRiders(soloPintar) {
   pintarPeriodo('r-periodo', RIDERS, (r) => r.abrio, 'abrieron la app', verInvitan || verSinAvisos ? null : perR, (k) => { perR = k; verInvitan = false; verSinAvisos = false; cargarRiders() }) // PERIODO-1 · AVISOS-FICHA-1
   $('r-invitan').classList.toggle('sel', verInvitan); $('r-inv').classList.toggle('oculto', !verInvitan); $('r-tabla').classList.toggle('oculto', verInvitan)
   { const n = RIDERS.filter(sinAvisos).length, hay = RIDERS.some(r => r.avisos === true || r.avisos === false) // AVISOS-FICHA-1 (función vieja: sin botón)
-    if (verInvitan || !hay) verSinAvisos = false // revisión (M3): sin el dato (función vieja o lectura fallida), sin filtro
-    $('r-sin-avisos').classList.toggle('oculto', !hay); $('r-sin-avisos').textContent = `🔕 Sin notificaciones · ${n}`; $('r-sin-avisos').classList.toggle('sel', verSinAvisos) }
+    const sab = RIDERS.filter(sonidoSabido).length
+    if (verInvitan || !hay || (verSinAvisos === 'sonido' && !sab)) verSinAvisos = false // revisión (M3): sin el dato (función vieja o lectura fallida), sin filtro
+    $('r-sin-sonido').classList.toggle('oculto', !sab); $('r-sin-sonido').textContent = `🔇 Sin sonido · ${RIDERS.filter(sinSonido).length} de ${sab}`
+    $('r-sin-sonido').title = `De los ${sab} riders con notificaciones cuyo móvil ya nos ha dicho si le suenan`; $('r-sin-sonido').classList.toggle('sel', verSinAvisos === 'sonido')
+    $('r-sin-avisos').classList.toggle('oculto', !hay); $('r-sin-avisos').textContent = `🔕 Sin notificaciones · ${n}`; $('r-sin-avisos').classList.toggle('sel', verSinAvisos === 'avisos') }
   if (verInvitan) pintarInvitan()
   // Sin columna elegida: el último que abrió la app arriba (Mario, 11:06: «mira el orden de apertura de la app»). «Último envío»
   // se ordena pulsando su cabecera.
   const q = ($('r-buscar').value || '').trim().toLowerCase() // RIDERS-BUSCAR-1
-  const base = RIDERS.filter(r => verSinAvisos ? sinAvisos(r) && (!q || (r.rider || '').toLowerCase().includes(q) || (r.email || '').toLowerCase().includes(q)) // AVISOS-FICHA-1: todos los que no las tienen, sin mirar el periodo
+  const base = RIDERS.filter(r => verSinAvisos ? (verSinAvisos === 'sonido' ? sinSonido(r) : sinAvisos(r)) && (!q || (r.rider || '').toLowerCase().includes(q) || (r.email || '').toLowerCase().includes(q)) // AVISOS-FICHA-1: todos los que no las tienen, sin mirar el periodo
     : q ? ((r.rider || '').toLowerCase().includes(q) || (r.email || '').toLowerCase().includes(q)) : enPeriodo(r.abrio, perR)).sort((a, b) => (b.abrio || '').localeCompare(a.abrio || ''))
   marcarCab('r-cab', ordenR) // ORDENAR-TODO-1
   $('r-filas').innerHTML = ordenar(base, ordenR, (r, k) => k === 'origen' ? deDonde(r.origen) : k === 'movil' ? (r.modelo || movilTxt(r.movil)) : k === 'version' ? claveVer(r.version, r.build) : k === 'rider' ? (r.rider || '') : k === 'envio' ? (r.ultimo_envio?.creado || '') : r[k] ?? '').map(r => `<tr>
-    <td><button class="nombre-c r-ficha" data-email="${esc(r.email)}">${esc(r.rider || '(sin nombre)')}</button>${sinAvisos(r) ? ' <span title="Sin notificaciones activadas: un aviso no le llega al móvil">🔕</span>' : ''}</td><td class="sub">${esc(r.email)}</td>
+    <td><button class="nombre-c r-ficha" data-email="${esc(r.email)}">${esc(r.rider || '(sin nombre)')}</button>${sinAvisos(r) ? ' <span title="Sin notificaciones activadas: un aviso no le llega al móvil">🔕</span>' : sinSonido(r) ? ' <span title="Le llegan sin sonido: lo tiene apagado en su móvil">🔇</span>' : ''}</td><td class="sub">${esc(r.email)}</td>
     <td>${movilTxt(r.movil)}${r.modelo ? `<div class="sub" style="font-size:12px">${esc(r.modelo)}</div>` : ''}</td><td class="sub">${esc(verApp(r.version, r.build))}${vieja(r.movil, r.version) ? ' <span class="chip amar">Versión vieja</span>' : ''}</td>
     <td>${hace(r.abrio)}${chipDormido(r.rider, r.abrio)}</td>
     <td>${r.ultimo_envio ? `${esc(ENVIO_TXT[r.ultimo_envio.que] || r.ultimo_envio.que)}<div class="sub" style="font-size:12px">${hace(r.ultimo_envio.creado)}</div>` : '<span class="sub">—</span>'}</td><td class="sub">${fecha(r.alta)}</td><td class="sub">${esc(deDonde(r.origen))}</td>
-    <td style="white-space:nowrap"><button class="btn3 r-avisar" data-email="${esc(r.email)}">Avisar</button> <button class="btn3 r-correo" data-email="${esc(r.email)}">✉️ Correo</button></td></tr>`).join('') || `<tr><td colspan="9" class="sub">${verSinAvisos ? 'Todos tienen las notificaciones activadas.' : q ? 'Nadie con ese nombre o correo.' : perR === 'todos' ? 'Sin cuentas.' : 'Nadie abrió la app en ese periodo.'}</td></tr>`
+    <td style="white-space:nowrap"><button class="btn3 r-avisar" data-email="${esc(r.email)}">Avisar</button> <button class="btn3 r-correo" data-email="${esc(r.email)}">✉️ Correo</button></td></tr>`).join('') || `<tr><td colspan="9" class="sub">${verSinAvisos === 'sonido' ? 'A todos los que se sabe, les suenan.' : verSinAvisos ? 'Todos tienen las notificaciones activadas.' : q ? 'Nadie con ese nombre o correo.' : perR === 'todos' ? 'Sin cuentas.' : 'Nadie abrió la app en ese periodo.'}</td></tr>`
 }
 $('p-rid').onclick = () => { verPestana('rid'); cargarRiders() }
 // ── RIDERS-RESUMEN-1 (19-oct-2026, 116.ª) · Mario: «de un vistazo, cuántos están ya con todo preparado y pueden utilizar la app, y
@@ -2070,7 +2080,7 @@ async function verFicha(email, vuelve) {
   // no. Y así veo las dos»). Lo dice el último móvil con el que abrió la app (versión del jueves 17 en adelante). Con una función de antes, nada.
   const sonidoTxt = !av || av.sonido === undefined ? ''
     : av.sonido === true ? etiq('verde', '🔊 Con sonido')
-    : av.sonido === false ? etiq('rojo', '🔇 Sin sonido', 'Le llegan, pero el móvil no suena: lo tiene apagado en sus ajustes.' + (/oppo|realme|oneplus/i.test(p?.app_movil || '') ? ' Oppo, realme y OnePlus vienen así de serie; la app se lo dice una vez, con un botón para encenderlo.' : ''))
+    : av.sonido === false ? etiq('rojo', '🔇 Sin sonido', 'Le llegan, pero el móvil no suena: lo tiene apagado en sus ajustes.' + (/oppo|realme|oneplus/i.test(p?.app_movil || '') ? ' Oppo, realme y OnePlus vienen así de serie.' : ''))
     : etiq('gris', '🔈 Sonido: todavía no se sabe', av.mirado_at ? 'En Android se sabe después del primer aviso que le llega.' : 'Lo dirá su móvil cuando abra la versión nueva de la app.')
   const avisosTxt = !c || !av ? ''
     : av.activadas ? etiq('verde', `🔔 Notificaciones activadas${av.moviles?.length ? ' · ' + av.moviles.map(movilTxt).join(' y ') : ''}`, '') + sonidoTxt + '<div class="sub" style="font-size:12px;margin-top:6px">Si borró la app o las apagó en los ajustes del móvil, puede que aquí todavía no se vea.</div>'
