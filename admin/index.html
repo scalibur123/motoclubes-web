@@ -1432,7 +1432,6 @@ async function cargarRiders(soloPintar) {
   await pintarCifrasRiders() // RIDERS-RESUMEN-1
   }
   // RIDERS-FILTRO-HOY-1 (17-oct, Mario: «hoy sigue sin aparecer Rapazdoorgal»): el periodo mira cuándo abrió la app, no el alta
-  pintarPeriodo('r-periodo', RIDERS, (r) => r.abrio, 'abrieron la app', verInvitan || verSinAvisos ? null : perR, (k) => { perR = k; verInvitan = false; verSinAvisos = false; cargarRiders() }) // PERIODO-1 · AVISOS-FICHA-1
   $('r-invitan').classList.toggle('sel', verInvitan); $('r-inv').classList.toggle('oculto', !verInvitan); $('r-tabla').classList.toggle('oculto', verInvitan)
   { const n = RIDERS.filter(sinAvisos).length, hay = RIDERS.some(r => r.avisos === true || r.avisos === false) // AVISOS-FICHA-1 (función vieja: sin botón)
     const sab = RIDERS.filter(sonidoSabido).length
@@ -1440,6 +1439,7 @@ async function cargarRiders(soloPintar) {
     $('r-sin-sonido').classList.toggle('oculto', !sab); $('r-sin-sonido').textContent = `🔇 Sin sonido · ${RIDERS.filter(sinSonido).length} de ${sab}`
     $('r-sin-sonido').title = `De los ${sab} riders con notificaciones cuyo móvil ya nos ha dicho si le suenan`; $('r-sin-sonido').classList.toggle('sel', verSinAvisos === 'sonido')
     $('r-sin-avisos').classList.toggle('oculto', !hay); $('r-sin-avisos').textContent = `🔕 Sin notificaciones · ${n}`; $('r-sin-avisos').classList.toggle('sel', verSinAvisos === 'avisos') }
+  pintarPeriodo('r-periodo', RIDERS, (r) => r.abrio, 'abrieron la app', verInvitan || verSinAvisos ? null : perR, (k) => { perR = k; verInvitan = false; verSinAvisos = false; cargarRiders() }) // PERIODO-1 · AVISOS-FICHA-1 · después de quitar el filtro, para que el periodo quede marcado
   if (verInvitan) pintarInvitan()
   // Sin columna elegida: el último que abrió la app arriba (Mario, 11:06: «mira el orden de apertura de la app»). «Último envío»
   // se ordena pulsando su cabecera.
