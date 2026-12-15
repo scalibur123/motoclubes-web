@@ -8,6 +8,7 @@
   "interruptores": {
     "medir_fondo": true,
     "correo_google": true,
+    "correo_google_escuchamos": true,
     "encuesta_activa": true,
     "mercado_concesionarios": false,
     "tarjeta_radio": true
