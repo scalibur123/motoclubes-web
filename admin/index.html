@@ -1256,7 +1256,7 @@ $('push-enviar').onclick = async () => {
     const r = await invitar({ modo: 'avisar', email: pushPara, titulo, texto, correo: $('push-correo').checked })
     // AVISO-CORREO-1: por dónde le ha llegado
     const partes = [r.enviados ? `✅ Notificación en ${r.enviados} ${r.enviados === 1 ? 'móvil' : 'móviles'}` : '❌ Sin notificación (no tiene la app o las notificaciones)',
-      r.correo === 'enviado' ? '✅ Correo enviado' : r.correo === 'baja' ? '❌ Sin correo: se dio de baja de los correos' : r.correo === 'fallo' ? '❌ El correo no ha salido' : '']
+      r.dudoso ? CORREO_DUDOSO : r.correo === 'enviado' ? '✅ Correo enviado' : r.correo === 'baja' ? '❌ Sin correo: se dio de baja de los correos' : r.correo === 'fallo' ? '❌ El correo no ha salido' : '']
     const llego = r.enviados || r.correo === 'enviado'
     $('push-aviso').innerHTML = `<div class="aviso ${llego ? 'ok' : 'mal'}">${partes.filter(Boolean).join(' · ')}</div>`
     if (llego) avisoListo(true) // AVISO-SALIR-1
@@ -1593,7 +1593,7 @@ $('i-filas').addEventListener('click', async (ev) => {
   b.disabled = true; b.textContent = 'Avisando…'
   try {
     const r = await invitar({ modo: 'arreglada', id: f.id, version: v })
-    iAviso(`✅ Avisado ${esc(f.nickname || f.email)} (${esc(f.ref_code)}): push a ${r.enviados} móvil${r.enviados === 1 ? '' : 'es'} · correo ${r.correo === 'enviado' ? 'enviado' : r.correo === 'baja' ? 'no (se dio de baja de los correos)' : 'no salió'}${r.ya_la_tiene ? ' · ya tenía esa versión instalada' : ''}.`, true)
+    iAviso(`✅ Avisado ${esc(f.nickname || f.email)} (${esc(f.ref_code)}): push a ${r.enviados} móvil${r.enviados === 1 ? '' : 'es'} · correo ${r.dudoso ? 'sin confirmar (Google no ha contestado: míralo en «Enviados» de mario@ antes de repetir)' : r.correo === 'enviado' ? 'enviado' : r.correo === 'baja' ? 'no (se dio de baja de los correos)' : 'no salió'}${r.ya_la_tiene ? ' · ya tenía esa versión instalada' : ''}.`, true)
   } catch (e) { iAviso('No se ha podido avisar: ' + esc(e.message)) }
   await cargarIncidencias()
 })
@@ -1603,8 +1603,9 @@ const QUE_INC = { incidencia: 'tu incidencia', mejora: 'tu propuesta de mejora',
 let resPara = null
 // 🆕 RESPUESTA-CON-PUSH-1 (15-dic-2026, Mario: «quiero poder enviar notificaciones cuando el rider las tenga activadas»): por dónde le
 // llega la respuesta. Si no le suena en el móvil, se dice por qué (la función lo mira: `avisos`) y dónde la tiene.
+const CORREO_DUDOSO = '⚠️ Google no ha contestado: puede que el correo haya salido. Míralo en «Enviados» de mario@ antes de repetir' // CORREO-GOOGLE-1 (15-dic)
 function respuestaLlega(r) {
-  const correo = r.dudoso ? '⚠️ Google no ha contestado: puede que el correo haya salido. Míralo en «Enviados» de mario@ antes de repetir' : r.correo === 'enviado' ? '✅ Correo enviado' : r.correo === 'baja' ? '❌ Sin correo: se dio de baja de los correos' : '❌ El correo no ha salido'
+  const correo = r.dudoso ? CORREO_DUDOSO : r.correo === 'enviado' ? '✅ Correo enviado' : r.correo === 'baja' ? '❌ Sin correo: se dio de baja de los correos' : '❌ El correo no ha salido'
   if (r.enviados) return [`✅ Notificación en ${r.enviados} ${r.enviados === 1 ? 'móvil' : 'móviles'}${r.campanita ? ' y en la campanita' : ''}`, correo]
   if (r.campanita === false) return ['❌ Ni notificación ni campanita', correo]
   const a = r.avisos, porque = a === undefined ? 'No le suena en el móvil' : !a ? 'No se ha podido comprobar si le suena en el móvil' : a.apagadas_en_movil ? (a.seguro ? 'Tiene las notificaciones apagadas' : 'Parece que tiene las notificaciones apagadas') : 'No tiene las notificaciones activadas'
