@@ -2066,11 +2066,11 @@ async function verFicha(email, vuelve) {
   // y el correo no le llega si se dio de baja de los correos.
   const porCorreo = 'Si le mandas un aviso, le llega por correo (salvo que se haya dado de baja de los correos).'
   // 🆕 ANDROID-AVISO-SIN-SONIDO-1 (15-dic-2026, Mario 11:43: «además de donde tengo el botón verde… me lo pones también si tiene sonido o
-  // no. Y así veo las dos»). Lo dice su móvil al abrir la app (versión del jueves 17 en adelante). Con una función de antes, nada.
+  // no. Y así veo las dos»). Lo dice el último móvil con el que abrió la app (versión del jueves 17 en adelante). Con una función de antes, nada.
   const sonidoTxt = !av || av.sonido === undefined ? ''
     : av.sonido === true ? etiq('verde', '🔊 Con sonido')
-    : av.sonido === false ? etiq('rojo', '🔇 Sin sonido', 'Le llegan, pero el móvil no suena: lo tiene apagado en sus ajustes.' + (av.moviles?.includes('android') ? ' Oppo y realme vienen así de serie; la app se lo dice una vez, con un botón para encenderlo.' : ''))
-    : etiq('gris', '🔈 Sonido: todavía no se sabe', 'Lo dirá su móvil cuando abra la versión nueva de la app.')
+    : av.sonido === false ? etiq('rojo', '🔇 Sin sonido', 'Le llegan, pero el móvil no suena: lo tiene apagado en sus ajustes.' + (/oppo|realme|oneplus/i.test(p?.app_movil || '') ? ' Oppo, realme y OnePlus vienen así de serie; la app se lo dice una vez, con un botón para encenderlo.' : ''))
+    : etiq('gris', '🔈 Sonido: todavía no se sabe', av.mirado_at ? 'En Android se sabe después del primer aviso que le llega.' : 'Lo dirá su móvil cuando abra la versión nueva de la app.')
   const avisosTxt = !c || !av ? ''
     : av.activadas ? etiq('verde', `🔔 Notificaciones activadas${av.moviles?.length ? ' · ' + av.moviles.map(movilTxt).join(' y ') : ''}`, '') + sonidoTxt + '<div class="sub" style="font-size:12px;margin-top:6px">Si borró la app o las apagó en los ajustes del móvil, puede que aquí todavía no se vea.</div>'
     : !p?.app_version_at && !av.moviles?.length ? etiq('rojo', '🔕 No ha abierto la app', porCorreo)
