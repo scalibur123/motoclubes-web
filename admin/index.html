@@ -515,13 +515,13 @@ input.vacio{border-color:#FFB27A;background:#FFF8F2}
   </div>
 </div>
 <!-- INCIDENCIA-CONTESTAR-1 (17-oct, 113.ª · Mario: «desde aquí no le puedo contestar, ¿no?»): lo que escribes le llega tal cual,
-     por notificación y por correo, y queda en «Lo que le contestaste» y en su ficha. -->
+     al móvil, a la campanita y por correo (RESPUESTA-CON-PUSH-1, 15-dic), y queda en «Lo que le contestaste» y en su ficha. -->
 <div id="res-capa" class="oculto" style="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px">
   <div class="card" style="max-width:560px;width:100%;display:flex;flex-direction:column;gap:12px">
     <div style="font-weight:800;font-size:18px">Contestar a <span id="res-quien"></span> · <span id="res-ref"></span></div>
     <div class="sub" style="white-space:pre-wrap;max-height:120px;overflow:auto;border-left:3px solid #EBE0D2;padding-left:10px" id="res-msg"></div>
     <label>TU RESPUESTA<textarea id="res-texto" rows="8" maxlength="3000"></textarea></label>
-    <div class="sub">Le llega tal cual, con tu despedida: notificación al móvil y correo con el asunto «<span id="res-asunto"></span>».</div>
+    <div class="sub">Le llega tal cual, con tu despedida: al móvil (si tiene las notificaciones activadas), a su campanita y por correo, con el asunto «<span id="res-asunto"></span>».</div>
     <!-- INCIDENCIA-CONTESTAR-2 (19-oct, 116.ª · Mario: «si le envío un correo porque he contestado y lo de avisar que está arreglado,
          le vuelve a llegar otra notificación […] no tiene mucho sentido»): la respuesta cierra la incidencia, salvo que la desmarques
          porque le has dicho «sale en la siguiente versión» y quieras avisarle cuando salga. -->
@@ -1319,6 +1319,11 @@ document.addEventListener('click', (ev) => {
   th.parentNode.querySelectorAll('th[data-o]').forEach(h => { h.textContent = h.textContent.replace(/ [▲▼]$/, '') + (h === th ? (asc ? ' ▲' : ' ▼') : '') })
 })
 const ENVIO_TXT = { correo: 'Correo', aviso: 'Aviso', arreglo: 'Aviso de arreglo', recordatorio: 'Recordatorio', ayuda: 'Ayuda', invitacion: 'Invitación', play: 'Enlace de Play', testflight: 'Enlace de TestFlight' }
+// 🆕 RESPUESTA-CON-PUSH-1 (15-dic-2026): una respuesta de «Te escuchamos» que no sonó en el móvil está en su campanita, no es que «no le
+// llegó». Las de antes del 15-dic no lo tienen apuntado: del 17-nov (AVISO-TRIPLE-1) al 15-dic iban así todas, por correo y campanita.
+const enCampanita = (x, titulo) => x.push === 0 && (x.campanita == null
+  ? x.que === 'aviso' && /^Respuesta a /.test(titulo || '') && new Date(x.creado) >= new Date('2026-11-17T00:00:00+01:00')
+  : String(x.campanita) === 'true')
 // ENVIOS-FICHA-1 (17-oct, Mario: «¿y cómo sé qué le he mandado?»): la notificación y el correo tal cual le llegaron
 async function verEnvio(id) {
   $('ver-cuerpo').innerHTML = '<div class="sub">Cargando…</div>'; $('ver-capa').classList.remove('oculto')
@@ -1327,7 +1332,9 @@ async function verEnvio(id) {
   const caja = (t) => `<div style="white-space:pre-wrap;background:var(--bg,#f6f4f1);border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.5">${esc(t)}</div>`
   // 113.ª (revisión de la 112.ª): si no llegó a ningún móvil o el correo no salió, se dice arriba en rojo (antes parecía recibido)
   const noLlego = (t) => `<div class="aviso mal" style="margin:0">${t}</div>`
-  const not = r.notificacion ? `<div style="font-weight:800">📱 Notificación${r.push > 0 ? ` · le llegó a ${r.push} ${r.push === 1 ? 'móvil' : 'móviles'}` : ''}</div>${r.push === 0 ? noLlego('No le llegó a ningún móvil (no tiene la app o tiene las notificaciones quitadas). Esto es lo que se intentó mandar:') : ''}${caja((r.notificacion.titulo ? r.notificacion.titulo + '\n' : '') + (r.notificacion.texto || ''))}` : ''
+  const camp = r.notificacion && enCampanita(r, r.notificacion.titulo)
+  const not = camp ? `<div style="font-weight:800">🔔 En la campanita</div><div class="sub">No le sonó en el móvil: lo lee en su campanita al abrir la app.</div>${caja((r.notificacion.titulo ? r.notificacion.titulo + '\n' : '') + (r.notificacion.texto || ''))}`
+    : r.notificacion ? `<div style="font-weight:800">📱 Notificación${r.push > 0 ? ` · le llegó a ${r.push} ${r.push === 1 ? 'móvil' : 'móviles'}` : ''}</div>${r.push === 0 ? noLlego('No le llegó a ningún móvil (no tiene la app o tiene las notificaciones quitadas). Esto es lo que se intentó mandar:') : ''}${caja((r.notificacion.titulo ? r.notificacion.titulo + '\n' : '') + (r.notificacion.texto || ''))}` : ''
   const malCorreo = r.estado_correo === 'fallo' ? 'Este correo NO salió (falló el envío). Esto es lo que se intentó mandar:' : r.estado_correo === 'baja' ? 'Este correo NO se le mandó: se dio de baja de los correos.' : ''
   const cor = r.correo ? `<div style="font-weight:800">✉️ Correo${r.estado_correo === 'enviado' ? ' · enviado' : ''}</div>${malCorreo ? noLlego(malCorreo) : ''}<div class="sub">Asunto: <b>${esc(r.correo.asunto || '—')}</b></div>${r.correo.texto ? caja(r.correo.texto) : `<div class="sub">${esc(r.correo.nota || 'Sin texto guardado.')}</div>`}` : ''
   $('ver-cuerpo').innerHTML = `<div style="font-weight:800;font-size:18px;margin-bottom:6px">${esc(QUE_TXT_E[r.que] || r.que)} · ${fechaHora(r.creado)}</div>
@@ -1594,6 +1601,15 @@ $('i-version').addEventListener('change', versionArreglo)
 // ── INCIDENCIA-CONTESTAR-1 (17-oct, 113.ª) · contestar con tu texto (web-invitar-testers {modo:'contestar'}) ──
 const QUE_INC = { incidencia: 'tu incidencia', mejora: 'tu propuesta de mejora', sugerencia: 'tu sugerencia' }
 let resPara = null
+// 🆕 RESPUESTA-CON-PUSH-1 (15-dic-2026, Mario: «quiero poder enviar notificaciones cuando el rider las tenga activadas»): por dónde le
+// llega la respuesta. Si no le suena en el móvil, se dice por qué (la función lo mira: `avisos`) y dónde la tiene.
+function respuestaLlega(r) {
+  const correo = r.correo === 'enviado' ? '✅ Correo enviado' : r.correo === 'baja' ? '❌ Sin correo: se dio de baja de los correos' : '❌ El correo no ha salido'
+  if (r.enviados) return [`✅ Notificación en ${r.enviados} ${r.enviados === 1 ? 'móvil' : 'móviles'}${r.campanita ? ' y en la campanita' : ''}`, correo]
+  if (r.campanita === false) return ['❌ Ni notificación ni campanita', correo]
+  const a = r.avisos, porque = !a ? 'No le suena en el móvil' : a.apagadas_en_movil ? (a.seguro ? 'Tiene las notificaciones apagadas' : 'Parece que tiene las notificaciones apagadas') : 'No tiene las notificaciones activadas'
+  return r.correo === 'enviado' ? [`🔕 ${porque}: le llega por correo y en la campanita`] : [`🔕 ${porque}: la tiene en la campanita`, correo]
+}
 function resListo(listo) { // mandada, solo «Salir» (como AVISO-SALIR-1)
   $('res-enviar').classList.toggle('oculto', listo)
   $('res-cancelar').textContent = listo ? 'Salir' : 'Cancelar'
@@ -1617,15 +1633,13 @@ $('res-enviar').onclick = async () => {
   const texto = $('res-texto').value.trim(), f = resPara
   if (!f) return
   if (texto.replace(/^Hola[^\n]*|Un saludo,\s*(Mario|El equipo de MOTOCLUBes)$/g, '').trim().length < 3) return ($('res-aviso').innerHTML = '<div class="aviso mal">Escribe la respuesta.</div>')
-  if (!confirm(`¿Mandar la respuesta a ${f.nickname || f.email} (${f.ref_code})? Le llega una notificación y un correo.`)) return
+  if (!confirm(`¿Mandar la respuesta a ${f.nickname || f.email} (${f.ref_code})? Le llega al móvil (si tiene las notificaciones activadas), a su campanita y por correo.`)) return
   $('res-enviar').disabled = true
   try {
     const cerrar = f.type === 'incidencia' && !f.arreglo_avisado_at && $('res-cerrar').checked // INCIDENCIA-CONTESTAR-2
     const r = await invitar({ modo: 'contestar', id: f.id, texto, cerrar })
     if (!r || !('enviados' in r)) throw new Error('la función del servidor aún no tiene «Contestar» (falta publicarla)')
-    const partes = [r.enviados ? `✅ Notificación en ${r.enviados} ${r.enviados === 1 ? 'móvil' : 'móviles'}` : '❌ Sin notificación (no tiene la app o las notificaciones)',
-      r.correo === 'enviado' ? '✅ Correo enviado' : r.correo === 'baja' ? '❌ Sin correo: se dio de baja de los correos' : '❌ El correo no ha salido',
-      ...(cerrar ? [r.cerrada ? '✅ Incidencia cerrada' : '⚠️ No se ha cerrado (la función del servidor es la de antes)'] : [])]
+    const partes = [...respuestaLlega(r), ...(cerrar ? [r.cerrada ? '✅ Incidencia cerrada' : '⚠️ No se ha cerrado (la función del servidor es la de antes)'] : [])]
     $('res-aviso').innerHTML = `<div class="aviso ok">${partes.join(' · ')}</div>`
     resListo(true)
   } catch (e) { $('res-aviso').innerHTML = `<div class="aviso mal">No se ha podido mandar: ${esc(e.message)}</div>` }
@@ -2032,13 +2046,13 @@ async function verFicha(email, vuelve) {
   const envios = (f.envios || []).slice()
   if (p?.tester_welcome_sent_at) envios.push({ que: 'bienvenida', titulo: null, push: null, correo: 'enviado', por: 'auto', creado: p.tester_welcome_sent_at })
   envios.sort((a, b) => String(b.creado).localeCompare(String(a.creado)))
-  const pushTxt = (n) => n == null ? '<span class="sub">—</span>' : n > 0 ? `<span class="chip verde">✅ ${n} ${n === 1 ? 'móvil' : 'móviles'}</span>` : '<span class="chip rojo">No le llegó</span>'
+  const pushTxt = (n, camp) => camp ? '<span class="chip azul">🔔 En la campanita</span>' : n == null ? '<span class="sub">—</span>' : n > 0 ? `<span class="chip verde">✅ ${n} ${n === 1 ? 'móvil' : 'móviles'}</span>` : '<span class="chip rojo">No le llegó</span>'
   const correoTxt2 = (c) => c === 'enviado' ? '<span class="chip verde">✅ Enviado</span>' : c === 'fallo' ? '<span class="chip rojo">No salió</span>' : c === 'baja' ? '<span class="chip rojo">Se dio de baja</span>' : '<span class="sub">—</span>'
   const env = !('envios' in f) ? '<div class="sub" style="padding:16px">Falta desplegar la función nueva para verlo.</div>'
     : f.envios === null ? '<div class="sub" style="padding:16px">Falta crear la tabla en Supabase (db/envios_rider.sql) para verlo.</div>'
     : envios.length ? `<table class="ordenable"><thead><tr><th data-o>Cuándo</th><th data-o>Qué</th><th data-o>Notificación</th><th data-o>Correo</th><th data-o>Quién</th></tr></thead><tbody>${envios.map(x =>
       `<tr><td class="sub" data-v="${esc(x.creado)}">${fechaHora(x.creado)}</td><td><b>${esc(QUE_TXT[x.que] || x.que)}</b>${x.titulo ? `<div class="sub" style="font-size:12px">${esc(x.titulo)}</div>` : ''}${x.id ? `<div><button class="btn3 f-ver" data-id="${esc(x.id)}" style="margin-top:6px;padding:4px 12px">Ver lo que le llegó</button></div>` : ''}</td>
-       <td>${pushTxt(x.push)}</td><td>${correoTxt2(x.correo)}</td><td class="sub">${x.por === 'auto' ? 'Automático' : 'Tú'}</td></tr>`).join('')}</tbody></table>`
+       <td>${pushTxt(x.push, enCampanita(x, x.titulo))}</td><td>${correoTxt2(x.correo)}</td><td class="sub">${x.por === 'auto' ? 'Automático' : 'Tú'}</td></tr>`).join('')}</tbody></table>`
     : '<div class="sub" style="padding:16px">Todavía no le hemos mandado nada.</div>'
   await cargarUltima()
   // 🆕 AVISOS-FICHA-1 (14-dic-2026, Mario 11:24: «que aparezca en la ficha arriba en rojo sin notificaciones y en verde con
