@@ -413,6 +413,10 @@ input.vacio{border-color:#FFB27A;background:#FFF8F2}
   <!-- 🆕 ENCUESTA-1 (14-dic · Mario 13-dic 20:27: «se ven en la Administración del teléfono y en la de la web… y un resumen en Uso»).
        Lee mc_encuesta_admin() y manda el aviso con mc_encuesta_avisar(p_probar) (db/encuesta_2_hacer.sql). Lo mismo en el móvil:
        Panel de administrador → «Encuesta ¿Cómo vamos?» (regla 18). Sin contar a los admin, la cuenta oficial, Prueba_Android ni robots. -->
+  <!-- 🆕 RESUMEN-2026-1 (17-dic · Mario 12:22: «crear en el portal de administración lo mismo que hicimos para la encuesta… saber cuántos lo
+       abren y cuántos lo ven»). Lee mc_r26_admin(); enciende el envío con mc_r26_encender() y «solo a mí» con mc_r26_a_mi() (db/resumen_2026_2_crear.sql).
+       Falta la misma pantalla en el móvil (regla 18): va en la siguiente versión de la app. -->
+  <div class="card" id="u-resumen" style="padding:16px 22px"></div>
   <div class="card" id="u-encuesta" style="padding:16px 22px"></div>
   <div id="u-bloques" style="display:flex;flex-direction:column;gap:16px"></div>
 </main>
@@ -2762,7 +2766,7 @@ function pintarUso() {
 }
 $('u-bloques').onclick = (ev) => { const tr = ev.target.closest('[data-uso]'); if (!tr) return; usoAbierta = usoAbierta === tr.dataset.uso ? null : tr.dataset.uso; pintarUso() }
 $('u-dias').onchange = () => cargarUso()
-$('p-uso').onclick = () => { verPestana('uso'); cargarUso(); cargarUltimos(); cargarVideos(); cargarBateria(); cargarEncuesta() }
+$('p-uso').onclick = () => { verPestana('uso'); cargarUso(); cargarUltimos(); cargarVideos(); cargarBateria(); cargarResumen(); cargarEncuesta() }
 // ── ADMIN-VIDEOS-1 (25-nov): «🎬 Quién ve los vídeos», en Uso. Esta semana o este mes; va aparte de los días de arriba. ──
 let VID = null, VID_DIAS = 7, vidPet = 0, vidTodos = false
 async function cargarVideos() {
@@ -2946,6 +2950,78 @@ $('u-encuesta').onclick = async (ev) => {
     encPorAvisar = null
     aviso(`Aviso de la encuesta mandado a ${data.n} rider${data.n === 1 ? '' : 's'}.`, true)
     cargarEncuesta()
+  }
+}
+// ── 🆕 RESUMEN-2026-1 (17-dic): «🎁 Tu 2026 en moto», en Uso. Cuántos lo han recibido, abierto, visto hasta el final y compartido, dónde se
+// paran los que no lo acaban y quién es cada uno. «Encender» deja puesto el envío del miércoles 30-dic a las 10:00 (lo manda la base, de 20 en
+// 20); «Mandármelo solo a mí» manda a quien lo toca el suyo. «Ver el suyo» abre el de un rider sin contarlo como visto (?mirar). ──
+const R26_CUAL = { intro: 'La portada', dias: 'Días con MOTOCLUBes', km: 'Kilómetros', mes: 'Su mes', cur: 'Curvas', pue: 'Puertos', map: 'Su mapa', rec: 'Récords', gru: 'En grupo', app: 'Veces en la app', com: 'La comunidad', reg: 'El regalo', fin: 'El final' }
+let R26 = null, r26Pet = 0, r26Todo = false, r26Seguro = false
+async function cargarResumen() {
+  const n = ++r26Pet
+  $('u-resumen').innerHTML = '<div class="sub">Cargando «Tu 2026 en moto»…</div>'
+  const { data, error } = await sb.rpc('mc_r26_admin')
+  if (n !== r26Pet) return
+  if (error) {
+    $('u-resumen').innerHTML = /mc_r26_admin|PGRST202|schema cache/i.test(error.message + ' ' + (error.code || ''))
+      ? '<div class="aviso mal">«Tu 2026 en moto»: aún no está creado en la base. Falta ejecutar <b>db/resumen_2026_2_crear.sql</b> en Supabase.</div>'
+      : `<div class="aviso mal">No se ha podido cargar «Tu 2026 en moto»: ${esc(error.message)}</div>`
+    return
+  }
+  R26 = data || null
+  pintarResumen()
+}
+function pintarResumen() {
+  const e = R26; if (!e) return
+  const filas = Array.isArray(e.filas) ? e.filas : []
+  const pct = (a, b) => b ? ` <span class="sub">(${Math.round(a / b * 100)} %)</span>` : ''
+  const nombre = (f) => f.email ? `<button class="nombre-c r-ficha" data-email="${esc(f.email)}">${esc(f.nick || 'Sin nick')}</button>` : `<b>${esc(f.nick || 'Sin nick')}</b>`
+  const estado = e.mandados ? '<span class="chip verde">Mandado</span>' : e.encendido ? '<span class="chip verde">Encendido: sale el miércoles 30 a las 10:00</span>' : '<span class="chip gris">Apagado: no sale nada</span>'
+  const paran = Object.entries(e.paran || {}).sort((a, b) => b[1] - a[1])
+  const llega = (f) => f.fin_at ? '<b>Hasta el final</b>' : f.hasta ? `${f.hasta} de ${f.tarjetas} · ${esc(R26_CUAL[f.ultima] || '')}` : f.visto_at ? 'Solo la portada' : '—'
+  const seguro = r26Seguro ? `<div class="card" style="border:2px solid var(--o);margin:12px 0;padding:14px 18px">
+      <b>El miércoles 30 de diciembre a las 10:00 les llegará al móvil a ${e.preparados} riders, en su idioma, una sola vez.</b>
+      <div class="sub" style="margin:4px 0 8px">Salen de 20 en 20 cada 2 minutos. ${e.app_vieja} llevan una versión que todavía no abre la página: a esos les dice que actualicen la app y lo abran desde la campanita. Hasta ese día lo puedes apagar.</div>
+      <div style="display:flex;gap:8px"><button type="button" class="btn3" data-r26="cancelar">Cancelar</button><button type="button" class="btn3 o" data-r26="si">Dejarlo encendido</button></div></div>` : ''
+  const tabla = filas.map(f => `<tr><td class="partir">${nombre(f)}</td><td style="white-space:nowrap">${Math.round(f.km || 0).toLocaleString('es-ES')} km</td>
+      <td class="sub">${f.enviado_at ? fecha(f.enviado_at) : '—'}${f.abre_web ? '' : '<br>App sin actualizar'}</td>
+      <td class="sub">${f.visto_at ? fecha(f.visto_at) + (f.visto_n > 1 ? `<br>${f.visto_n} veces` : '') : '—'}</td>
+      <td class="sub partir">${llega(f)}</td><td class="sub">${f.comp_at ? '<b>Sí</b>' : '—'}</td>
+      <td><a class="sub" style="text-decoration:underline" target="_blank" rel="noopener" href="/2026/?c=${encodeURIComponent(f.clave)}&mirar">Ver el suyo</a></td></tr>`).join('')
+    || '<tr><td colspan="7" class="sub">Todavía no está preparado el de nadie. Se preparan solos el 30 de madrugada.</td></tr>'
+  $('u-resumen').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+      <div class="partir" style="flex:1 1 300px"><div style="font-weight:800;font-size:18px">🎁 «Tu 2026 en moto» ${estado}</div>
+        <div class="sub">El resumen del año de cada rider (sin ti, la cuenta oficial ni Prueba_Android). Toca un rider para ver su ficha.</div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn3" data-r26="yo">Mandármelo solo a mí</button>
+        ${e.mandados ? '' : e.encendido ? '<button type="button" class="btn3" data-r26="no">Apagar</button>' : '<button type="button" class="btn3 o" data-r26="encender">📣 Encender para el 30</button>'}
+        <button type="button" class="btn3" data-r26="todo">${r26Todo ? 'Ver menos' : 'Ver todo'}</button></div></div>
+    ${seguro}
+    <div style="margin:12px 0 4px"><b style="font-size:22px">${e.abiertos}</b> de <b>${e.mandados}</b> lo han abierto${pct(e.abiertos, e.mandados)} ·
+      <b>${e.enteros}</b> lo han visto entero${pct(e.enteros, e.abiertos)} · <b>${e.compartidos}</b> han compartido su tarjeta${pct(e.compartidos, e.abiertos)}</div>
+    ${paran.length ? `<div class="sub" style="margin:0 0 8px">Los que no lo acaban se quedan en: ${paran.map(([k, n]) => `${esc(R26_CUAL[k] || k)} (${n})`).join(' · ')}</div>` : ''}
+    ${r26Todo ? `<div class="tabla" style="margin-top:10px"><table><thead><tr><th>Rider</th><th>Su 2026</th><th>Mandado</th><th>Abierto</th><th>Hasta dónde llega</th><th>Compartido</th><th></th></tr></thead><tbody>${tabla}</tbody></table></div>` : ''}`
+}
+$('u-resumen').onclick = async (ev) => {
+  const f = ev.target.closest('.r-ficha'); if (f) return verFicha(f.dataset.email, 'uso')
+  const b = ev.target.closest('[data-r26]'); if (!b) return
+  const que = b.dataset.r26
+  if (que === 'todo') { r26Todo = !r26Todo; pintarResumen(); return }
+  if (que === 'encender') { r26Seguro = true; pintarResumen(); return }
+  if (que === 'cancelar') { r26Seguro = false; pintarResumen(); return }
+  b.disabled = true
+  if (que === 'si' || que === 'no') {
+    const { error } = await sb.rpc('mc_r26_encender', { p_si: que === 'si' })
+    b.disabled = false
+    if (error) { aviso('No se ha podido cambiar: ' + esc(error.message)); return }
+    r26Seguro = false
+    aviso(que === 'si' ? 'Encendido: sale solo el miércoles 30 a las 10:00.' : 'Apagado: no sale nada hasta que lo enciendas.', true)
+    cargarResumen(); return
+  }
+  if (que === 'yo') {
+    const { data, error } = await sb.rpc('mc_r26_a_mi')
+    b.disabled = false
+    if (error || !data?.riders) { aviso('No se ha podido mandar: ' + esc(error?.message || 'no estaba preparado')); return }
+    aviso('Mandado solo a tu móvil. Míralo también en la campanita.', true)
   }
 }
 // ── ADMIN-ULTIMOS-1 (151.ª): «Lo último», arriba de Uso. Las 10 últimas cosas de la app, de la más nueva a la más vieja. ──
