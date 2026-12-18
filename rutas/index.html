@@ -715,8 +715,8 @@ function construirGpx(r, pts) {
    de estas rutas también se puede hacer aquí, porque lo pidió su dueño. Solo el vídeo: el GPX sigue como dice GPX-CERRADO-1.
    SE QUITA al salir la versión con el pase. */
 var VIDEO_SUELTAS = ["935644a2-7f92-4e1b-8966-f706cf4a5944"]; // «Cervelló - Prades», de José Carlos (lo avisó él, 18-dic)
-function pintar(r, gpxLibre) {
-  var videoOk = gpxLibre || VIDEO_SUELTAS.indexOf(String(r.id)) >= 0; // VIDEO-PASE-HOY-1
+function pintar(r, gpxLibre, paseVideo) {
+  var videoOk = gpxLibre || paseVideo === true || VIDEO_SUELTAS.indexOf(String(r.id)) >= 0; // VIDEO-PASE-HOY-1 · VIDEO-PASE-1 (el pase de la app)
   var pts = puntosDe(r);
   var paradas = paradasConKm(r, pts); // WEB-RUTA-DETALLE-1
   var origen = r.municipio_inicio || r.provincia_inicio || "";
@@ -1131,10 +1131,21 @@ if (!id || !/^[0-9a-f-]{36}$/i.test(id)) {
       if (!r || !r.id) { fallo("Esta ruta no está disponible."); return; }
       document.title = r.title + " · MOTOCLUBes";
       // GPX-CERRADO-1: ¿se puede bajar el GPX de esta ruta aquí? (solo las de Mario y la oficial). Si falla, no.
-      return fetch(SB_URL + "/rest/v1/rpc/mc_gpx_libre?p_route=" + encodeURIComponent(r.id) + "&apikey=" + encodeURIComponent(SB_KEY))
+      var libre = fetch(SB_URL + "/rest/v1/rpc/mc_gpx_libre?p_route=" + encodeURIComponent(r.id) + "&apikey=" + encodeURIComponent(SB_KEY))
         .then(function (res) { return res.ok ? res.json() : null; })
-        .catch(function () { return null; })
-        .then(function (l) { pintar(r, !!(l && l.ruta_libre === true)); });
+        .catch(function () { return null; });
+      // 🆕 VIDEO-PASE-1 (18-dic, sí de Mario 10:25): la app (dueño de la ruta o Mario) abre esta página con un pase de 10 minutos
+      // («&pase=»). La base dice si vale para ESTA ruta (`mc_video_pase_ok`, db/video_pase_2_hacer.sql en motoclubes-v2); si vale,
+      // sale el botón del vídeo (y con «&hacer=video» arranca solo). Sin pase, o si la pregunta falla, como antes.
+      var pase = "";
+      try { pase = new URLSearchParams(location.search).get("pase") || ""; } catch (e4) {}
+      var paseOk = !/^[0-9a-f-]{36}$/i.test(pase) ? Promise.resolve(false) :
+        fetch(SB_URL + "/rest/v1/rpc/mc_video_pase_ok?p_route=" + encodeURIComponent(r.id) + "&p_pase=" + encodeURIComponent(pase) +
+              "&apikey=" + encodeURIComponent(SB_KEY))
+          .then(function (res) { return res.ok ? res.json() : false; })
+          .then(function (v) { return v === true; })
+          .catch(function () { return false; });
+      return Promise.all([libre, paseOk]).then(function (x) { pintar(r, !!(x[0] && x[0].ruta_libre === true), x[1]); });
     })
     .catch(function (e) {
       fallo("No hemos podido cargar la ruta.");
