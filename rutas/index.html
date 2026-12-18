@@ -711,7 +711,12 @@ function construirGpx(r, pts) {
    el GPX solo se baja aquí de las rutas públicas de Mario y de la cuenta oficial (su promoción: Instagram, «Rutas en moto»).
    Lo dice la base (`mc_gpx_libre`, db/gpx_libre_paso2_crear.sql en motoclubes-v2). Las demás: «Abrir en la app», donde manda la
    regla de la app (el GPX, de lo que has navegado). Si la pregunta falla, no se ofrece el GPX. */
+/* 🆕 VIDEO-PASE-HOY-1 (18-dic-2026, sí de Mario 10:25): hasta que salga el pase de la app (VIDEO-PASE-1, en la 1.26.12182), el vídeo
+   de estas rutas también se puede hacer aquí, porque lo pidió su dueño. Solo el vídeo: el GPX sigue como dice GPX-CERRADO-1.
+   SE QUITA al salir la versión con el pase. */
+var VIDEO_SUELTAS = ["935644a2-7f92-4e1b-8966-f706cf4a5944"]; // «Cervelló - Prades», de José Carlos (lo avisó él, 18-dic)
 function pintar(r, gpxLibre) {
+  var videoOk = gpxLibre || VIDEO_SUELTAS.indexOf(String(r.id)) >= 0; // VIDEO-PASE-HOY-1
   var pts = puntosDe(r);
   var paradas = paradasConKm(r, pts); // WEB-RUTA-DETALLE-1
   var origen = r.municipio_inicio || r.provincia_inicio || "";
@@ -743,7 +748,7 @@ function pintar(r, gpxLibre) {
       (gpxLibre && pts.length ? '<a class="boton boton-suave" id="bajar" href="#">⬇ Descargar GPX</a>' : "") + // GPX-CERRADO-1
       '<a class="boton boton-suave" id="abrirApp" href="' + (esMovil() ? "motoclubes://ruta/" + esc(r.id) : "#") + '">Abrir en la app</a>' + // WEB-ABRIR-APP-1
       '<a class="boton boton-suave" id="noTengoApp" href="' + esc(urlProbar()) + '">No tengo la app</a>' + // WEB-ABRIR-APP-2: a /probar/
-      (gpxLibre ? '<a class="boton boton-suave" id="hacerVideo" href="#">🎬 Vídeo para publicar</a>' : "") + // GPX-CERRADO-1 (Mario 9-dic 12:04: «el vídeo solo para las tuyas») · VIDEO-RUTA-1 · a la vista de todos desde el 25-sep; «para publicar» y no «para Instagram» (Mario: vale para TikTok o cualquier red)
+      (videoOk ? '<a class="boton boton-suave" id="hacerVideo" href="#">🎬 Vídeo para publicar</a>' : "") + // VIDEO-PASE-HOY-1 (antes: gpxLibre) // GPX-CERRADO-1 (Mario 9-dic 12:04: «el vídeo solo para las tuyas») · VIDEO-RUTA-1 · a la vista de todos desde el 25-sep; «para publicar» y no «para Instagram» (Mario: vale para TikTok o cualquier red)
     "</div>" +
     '<div id="alMovil" class="al-movil" hidden></div>' + // WEB-ABRIR-APP-1: en el ordenador, cómo llevarla al teléfono
     (gpxLibre // GPX-CERRADO-1
