@@ -58,7 +58,7 @@ const CSS = `.idiomas{margin-top:14px;font-size:13px;color:rgba(255,255,255,0.45
 
 function marcar(s, doc, l) {
   // quita lo que pusiera una pasada anterior y lo vuelve a poner
-  s = s.replace(/\n?<p class="idiomas">.*?<\/p>/s, "").replace(/\n?<link rel="alternate" hreflang="[^"]*" href="[^"]*">/g, "");
+  s = s.replace(/\n?[ \t]*<p class="idiomas">.*?<\/p>/s, "").replace(/\n[ \t]+\n<\/header>/, "\n</header>").replace(/\n?<link rel="alternate" hreflang="[^"]*" href="[^"]*">/g, "");
   s = s.replace(/(<p class="version">[^<]*<\/p>)/, `$1\n  ${lineaIdiomas(doc, l)}`);
   s = s.replace(/(<link rel="canonical" href="[^"]*">)/, `$1\n${alternos(doc)}`);
   if (!s.includes(".idiomas{")) s = s.replace("</style>", CSS + "\n</style>");
