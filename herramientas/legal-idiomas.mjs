@@ -4,8 +4,10 @@
 // castellano), la línea de idiomas de arriba y los «hreflang» de la cabecera.
 // Uso, desde motoclubes-web:  node herramientas/legal-idiomas.mjs /ruta/a/motoclubes-v2   (con sus node_modules)
 // Un idioma se pone solo si la app tiene su componente (el alemán, cuando esté: PrivacidadTextoDe y TerminosTexto.de).
+// Tercer argumento (opcional): solo esos idiomas, p. ej. «de» (los demás se quedan como están; la línea de idiomas cuenta los que ya hay).
 import fs from "node:fs"; import path from "node:path"; import { pathToFileURL } from "node:url";
 const app = path.resolve(process.argv[2] ?? "");
+const SOLO = process.argv[3] ? process.argv[3].split(",") : null;
 const { build } = await import(pathToFileURL(path.join(app, "node_modules/esbuild/lib/main.js")).href);
 
 const IDIOMAS = ["es", "ca", "en", "fr", "pt", "it", "de"];
@@ -39,6 +41,7 @@ async function render(fichero, comp) {
 const hay = { privacidad: { es: true }, terminos: { es: true } };
 const textos = {};
 for (const doc of Object.keys(DOCS)) for (const l of IDIOMAS.slice(1)) {
+  if (SOLO && !SOLO.includes(l)) { if (fs.existsSync(`legal/${doc}/${l}/index.html`)) hay[doc][l] = true; continue; }
   const [f, c] = DOCS[doc](l);
   const h = await render(f, c);
   if (h) { hay[doc][l] = true; textos[`${doc}/${l}`] = h; }
@@ -71,6 +74,7 @@ for (const doc of Object.keys(DOCS)) {
   fs.writeFileSync(fes, marcar(base, doc, "es"));
   for (const l of IDIOMAS.slice(1)) {
     if (!hay[doc][l]) continue;
+    if (!textos[`${doc}/${l}`]) { const f = `legal/${doc}/${l}/index.html`; fs.writeFileSync(f, marcar(fs.readFileSync(f, "utf8"), doc, l)); continue; }
     let h = textos[`${doc}/${l}`];
     const ver = h.match(/<p class="[^"]*">MOTOCLUBes (?:·|—) ([^<]+)<\/p>/);
     if (!ver) throw new Error(`sin versión: ${doc}/${l}`);
