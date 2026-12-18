@@ -1145,6 +1145,8 @@ if (!id || !/^[0-9a-f-]{36}$/i.test(id)) {
           .then(function (res) { return res.ok ? res.json() : false; })
           .then(function (v) { return v === true; })
           .catch(function () { return false; });
+      // Revisión (menor 5): si la base tarda, la página no espera más de 6 s por el pase (sin pase, como antes).
+      paseOk = Promise.race([paseOk, new Promise(function (ok) { setTimeout(function () { ok(false); }, 6000); })]);
       return Promise.all([libre, paseOk]).then(function (x) { pintar(r, !!(x[0] && x[0].ruta_libre === true), x[1]); });
     })
     .catch(function (e) {
