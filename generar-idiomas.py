@@ -802,6 +802,8 @@ def generar(destino, dic, codigo, locale):
     # IDIOMAS-PT-IT-1: el menú «Por dentro» lleva a la página en el mismo idioma (antes, a la de castellano)
     s = s.replace('<a href="/por-dentro/"', f'<a href="/{codigo}/por-dentro/"')
     s = s.replace('href="/probar/?o=web&amp;l=es"', f'href="/{codigo}/probar/?o=web"')  # PROBAR-IDIOMAS-1 (155.ª): «Pruébala ya» a la suya
+    # LEGAL-WEB-IDIOMAS-1 (18-dic): la política y los términos, en su idioma (aviso, cookies y foro solo están en castellano)
+    s = s.replace('href="/legal/privacidad/"', f'href="/legal/privacidad/{codigo}/"').replace('href="/legal/terminos/"', f'href="/legal/terminos/{codigo}/"')
     io.open(destino, 'w', encoding='utf8').write(s)
     quedan = [es for es in dic if es in s and len(es) > 25]
     print(f'{destino}: escrito ({len(s)} car). Sin traducir: {len(quedan)}')
