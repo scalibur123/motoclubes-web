@@ -3,7 +3,7 @@
   "mensaje": "",
   "version": {
     "ios": "1.26.1213",
-    "android": "1.26.12182"
+    "android": "1.26.12185"
   },
   "interruptores": {
     "medir_fondo": true,
