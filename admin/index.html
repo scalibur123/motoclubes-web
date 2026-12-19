@@ -27,6 +27,11 @@ header .u{color:#B3B3B3;font-size:13px}header button{background:rgba(255,255,255
 main{max-width:1180px;margin:0 auto;padding:28px;display:flex;flex-direction:column;gap:20px}
 h1{font-size:26px}.sub{color:var(--g);font-size:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+/* USO-PLEGAR-1 (19-dic · Mario: «todo lo que está en Uso debe poder plegarse»): plegada, solo se ve la primera fila (el título). */
+[data-pleg].plegada>:not(:first-child){display:none!important}
+.pliegue-t{cursor:pointer;user-select:none}
+.pliegue{display:inline-block;width:1.2em;color:var(--gl);transition:transform .15s}
+[data-pleg].plegada .pliegue{transform:rotate(-90deg)}
 .cifras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.cifra b{display:block;font-size:26px}.cifra span{color:var(--g);font-size:13px}
 .btn{background:var(--o);color:#fff;border:none;border-radius:50px;padding:12px 22px;font:700 14px Manrope,sans-serif;cursor:pointer}.btn:disabled{opacity:.6}
 .btn2{background:#fff;color:#6B4423;border:1.5px solid var(--line);border-radius:50px;padding:11px 20px;font:600 14px Manrope,sans-serif;cursor:pointer}
@@ -400,24 +405,24 @@ input.vacio{border-color:#FFB27A;background:#FFF8F2}
   </div>
   <!-- ADMIN-ULTIMOS-1 (151.ª, 17-nov · Mario: «arriba de todo, las 10 últimas cosas que han pasado en la app, de cualquier tipo, sin
        agrupar»). Lee mc_admin_ultimos(10) (db/admin_ultimos_2_hacer.sql). Se refresca solo cada minuto mientras miras Uso. -->
-  <div class="card" id="u-ultimos" style="padding:16px 22px"><div class="sub">Cargando lo último…</div></div>
+  <div class="card" id="u-ultimos" data-pleg="ultimos" style="padding:16px 22px"><div class="sub">Cargando lo último…</div></div>
   <div id="u-aviso"></div>
   <div class="cifras" id="u-cifras"></div>
   <!-- ADMIN-VIDEOS-1 (25-nov · Mario 17:15: «un recuento semanal… los que más han visto vídeos y los que menos, para que cuando me
        pregunten les pueda redirigir: mírate el vídeo»). Lee mc_admin_videos(p_dias) (db/admin_videos_2_hacer.sql). Lo mismo en el
        móvil: Panel de administrador → «Quién ve los vídeos» (regla 18). -->
-  <div class="card" id="u-videos" style="padding:16px 22px"></div>
+  <div class="card" id="u-videos" data-pleg="videos" style="padding:16px 22px"></div>
   <!-- BATERIA-AVISOS-1 (27-nov · Mario: «establecer algún tipo de control para saber si el rider lo ha hecho o no»). Lee
        mc_bateria_android_admin() (db/bateria_avisos_2_hacer.sql). Lo mismo en el móvil: Panel de administrador → «Batería en Android». -->
-  <div class="card" id="u-bateria" style="padding:16px 22px"></div>
+  <div class="card" id="u-bateria" data-pleg="bateria" style="padding:16px 22px"></div>
   <!-- 🆕 ENCUESTA-1 (14-dic · Mario 13-dic 20:27: «se ven en la Administración del teléfono y en la de la web… y un resumen en Uso»).
        Lee mc_encuesta_admin() y manda el aviso con mc_encuesta_avisar(p_probar) (db/encuesta_2_hacer.sql). Lo mismo en el móvil:
        Panel de administrador → «Encuesta ¿Cómo vamos?» (regla 18). Sin contar a los admin, la cuenta oficial, Prueba_Android ni robots. -->
   <!-- 🆕 RESUMEN-2026-1 (17-dic · Mario 12:22: «crear en el portal de administración lo mismo que hicimos para la encuesta… saber cuántos lo
        abren y cuántos lo ven»). Lee mc_r26_admin(); enciende el envío con mc_r26_encender() y «solo a mí» con mc_r26_a_mi() (db/resumen_2026_2_crear.sql).
        Falta la misma pantalla en el móvil (regla 18): va en la siguiente versión de la app. -->
-  <div class="card" id="u-resumen" style="padding:16px 22px"></div>
-  <div class="card" id="u-encuesta" style="padding:16px 22px"></div>
+  <div class="card" id="u-resumen" data-pleg="resumen" style="padding:16px 22px"></div>
+  <div class="card" id="u-encuesta" data-pleg="encuesta" style="padding:16px 22px"></div>
   <div id="u-bloques" style="display:flex;flex-direction:column;gap:16px"></div>
 </main>
 <!-- PANEL-HECHO-1 (30-oct, 131.ª). Mario: «echo de menos una visión general de todo lo hecho en el portal». Todo en una lista, de lo último a lo primero. -->
@@ -2760,12 +2765,46 @@ function pintarUso() {
     }).join('') || `<tr><td colspan="${conSeg ? 4 : 3}" class="sub">Nada en estos días.</td></tr>`
     const ceros = lista.filter(f => f.sinAbrir).length // USO-SIN-ABRIR-1: de un vistazo, cuánto hay y cuánto no ha tocado nadie
     const cuenta = b === 'guia_otros' ? '' : ` <span class="sub" style="font-size:14px;font-weight:400">· ${lista.length} en total${ceros ? `, ${ceros} sin tocar` : ''}</span>`
-    return `<div><h2 style="margin:0 0 4px">${titulo}${cuenta}</h2><div class="sub" style="margin-bottom:8px">${ayuda}</div>
+    return `<div data-pleg="b-${b}"><h2 style="margin:0 0 4px">${titulo}${cuenta}</h2><div class="sub" style="margin-bottom:8px">${ayuda}</div>
       <div class="card tabla"><table><thead><tr><th>Qué</th><th>Riders</th><th>Veces</th>${conSeg ? '<th>Llegan al</th>' : ''}</tr></thead><tbody>${cuerpo}</tbody></table></div></div>`
   }).join('')
 }
 $('u-bloques').onclick = (ev) => { const tr = ev.target.closest('[data-uso]'); if (!tr) return; usoAbierta = usoAbierta === tr.dataset.uso ? null : tr.dataset.uso; pintarUso() }
 $('u-dias').onchange = () => cargarUso()
+// ── USO-PLEGAR-1 (19-dic · Mario 15:56: «todo lo que está en uso debe poder plegarse»). Cada tarjeta y cada bloque de Uso se pliega
+//    tocando su título (sale una flechita). Plegado = solo la primera fila. Se recuerda en este navegador (localStorage). Las tarjetas
+//    se vuelven a pintar con innerHTML: un MutationObserver vuelve a poner la flecha y el estado cada vez. En el móvil no hay pantalla
+//    «Uso» (cada cosa es su propia pantalla del Panel de administrador), así que allí no hace falta (regla 18).
+const PLEG_CLAVE = 'mc_admin_uso_plegado'
+const plegLeer = () => { try { return new Set(JSON.parse(localStorage.getItem(PLEG_CLAVE) || '[]')) } catch { return new Set() } }
+const plegGuardar = (set) => { try { localStorage.setItem(PLEG_CLAVE, JSON.stringify([...set])) } catch {} }
+function plegTitulo(sec) { // el primer texto de la sección: se baja por los primeros hijos hasta llegar a uno que empieza con texto
+  let t = sec.firstElementChild
+  while (t) {
+    const n = [...t.childNodes].find((x) => !(x.nodeType === 3 && !x.textContent.trim()) && !(x.nodeType === 1 && x.classList.contains('pliegue')))
+    if (n && n.nodeType === 1 && !/^(BUTTON|SPAN|SELECT|INPUT|LABEL|A)$/.test(n.tagName)) t = n; else break
+  }
+  return t
+}
+function plegMarcar() {
+  const set = plegLeer()
+  document.querySelectorAll('#v-uso [data-pleg]').forEach((sec) => {
+    const t = plegTitulo(sec)
+    if (t && !t.querySelector(':scope > .pliegue')) { t.classList.add('pliegue-t'); t.setAttribute('role', 'button'); t.insertAdjacentHTML('afterbegin', '<span class="pliegue" aria-hidden="true">▾</span>') }
+    sec.classList.toggle('plegada', set.has(sec.dataset.pleg))
+  })
+}
+let plegPend = false
+new MutationObserver(() => { if (plegPend) return; plegPend = true; requestAnimationFrame(() => { plegPend = false; plegMarcar() }) })
+  .observe($('v-uso'), { childList: true, subtree: true })
+$('v-uso').addEventListener('click', (ev) => {
+  const t = ev.target.closest('.pliegue-t'); if (!t || ev.target.closest('button, a, select, input, [data-uso]')) return
+  const sec = t.closest('[data-pleg]'); if (!sec) return
+  const set = plegLeer(), k = sec.dataset.pleg
+  set.has(k) ? set.delete(k) : set.add(k); plegGuardar(set)
+  sec.classList.toggle('plegada', set.has(k))
+})
+plegMarcar()
 $('p-uso').onclick = () => { verPestana('uso'); cargarUso(); cargarUltimos(); cargarVideos(); cargarBateria(); cargarResumen(); cargarEncuesta() }
 // ── ADMIN-VIDEOS-1 (25-nov): «🎬 Quién ve los vídeos», en Uso. Esta semana o este mes; va aparte de los días de arriba. ──
 let VID = null, VID_DIAS = 7, vidPet = 0, vidTodos = false
