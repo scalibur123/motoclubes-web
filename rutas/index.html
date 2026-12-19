@@ -711,10 +711,12 @@ function construirGpx(r, pts) {
    el GPX solo se baja aquí de las rutas públicas de Mario y de la cuenta oficial (su promoción: Instagram, «Rutas en moto»).
    Lo dice la base (`mc_gpx_libre`, db/gpx_libre_paso2_crear.sql en motoclubes-v2). Las demás: «Abrir en la app», donde manda la
    regla de la app (el GPX, de lo que has navegado). Si la pregunta falla, no se ofrece el GPX. */
-/* VIDEO-PASE-HOY-1 (18-dic) quitado el 19-dic: la excepción de la ruta de José Carlos ya no hace falta, tiene la 1.26.1218 con el pase
-   de la app (VIDEO-PASE-1) y ya lo ha usado. El vídeo: el GPX libre o el pase de la app. */
+/* 🆕 VIDEO-PASE-HOY-1 (18-dic-2026, sí de Mario 10:25): hasta que salga el pase de la app (VIDEO-PASE-1, en la 1.26.12182), el vídeo
+   de estas rutas también se puede hacer aquí, porque lo pidió su dueño. Solo el vídeo: el GPX sigue como dice GPX-CERRADO-1.
+   SE QUITA al salir la versión con el pase. */
+var VIDEO_SUELTAS = ["935644a2-7f92-4e1b-8966-f706cf4a5944"]; // «Cervelló - Prades», de José Carlos (lo avisó él, 18-dic)
 function pintar(r, gpxLibre, paseVideo) {
-  var videoOk = gpxLibre || paseVideo === true; // VIDEO-PASE-1 (el pase de la app)
+  var videoOk = gpxLibre || paseVideo === true || VIDEO_SUELTAS.indexOf(String(r.id)) >= 0; // VIDEO-PASE-HOY-1 · VIDEO-PASE-1 (el pase de la app)
   var pts = puntosDe(r);
   var paradas = paradasConKm(r, pts); // WEB-RUTA-DETALLE-1
   var origen = r.municipio_inicio || r.provincia_inicio || "";
