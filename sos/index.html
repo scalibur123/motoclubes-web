@@ -56,7 +56,7 @@ a.boton.e112{background:transparent;color:#fff;border:2px solid #DC2626}
   <div class="marca"><img src="https://www.motoclubes.es/email-logo-helmet.png" alt=""><div>MOTO<span>CLUBes</span></div></div>
   <select class="idioma" id="idioma" aria-label="Idioma">
     <option value="es">Español</option><option value="ca">Català</option><option value="en">English</option>
-    <option value="fr">Français</option><option value="pt">Português</option><option value="it">Italiano</option><option value="gl">Galego</option>
+    <option value="fr">Français</option><option value="pt">Português</option><option value="it">Italiano</option><option value="gl">Galego</option><option value="de">Deutsch</option>
   </select>
 </div>
 
@@ -233,8 +233,25 @@ a.boton.e112{background:transparent;color:#fff;border:2px solid #DC2626}
       dato: "Última posición: {cuando}.", llamar: "Chamar a {rider}", abrir_maps: "Como chegar", llamar_112: "Chamar ao 112",
       sos_pie: "Tenta chamar por teléfono. Se non contesta ou cres que é grave, chama ao 112 e dilles onde está. Esta páxina actualízase soa.",
       ahora: "agora mesmo", hace_min: "hai {n} min", hace_h: "hai {n} h", a_las: "ás {h}" },
+    // IDIOMA-ALEMAN-1 (servidor, 20-dic-2026): alemán (tuteando, como los correos del SOS), para los contactos de un rider con la app en alemán.
+    de: { cargando: "Einen Moment …", malo_t: "Dieser Link gilt nicht mehr", malo_p: "Vielleicht ist er unvollständig (öffne ihn aus der E-Mail, ohne ihn zu kürzen) oder die Meldung ist älter als einen Tag.",
+      pen_t: "{rider} hat dich als Notfallkontakt angegeben", pen_p1: "{rider} nutzt MOTOCLUBes, eine App für Motorradtouren. Wenn {rider} unterwegs ohne Gruppe über die App um Hilfe bittet, bekommst du eine E-Mail mit dem Standort auf der Karte.",
+      pen_p2: "Du musst nichts installieren und kein Konto anlegen. Bis du zustimmst, bekommst du keine Benachrichtigungen.",
+      casilla: "Ich bin einverstanden, Notfallkontakt von {rider} zu sein.", tel_l: "Deine Handynummer (optional). Nur um dich zusätzlich per SMS zu benachrichtigen, sobald das verfügbar ist.",
+      aceptar: "Annehmen", no_gracias: "Nein, danke", guardar_tel: "Meine Handynummer speichern",
+      legal: "MOTOCLUBES TECH, S.L.U. speichert deinen Namen und deine E-Mail-Adresse (und deine Telefonnummer, falls du sie angibst), weil {rider} dich als Notfallkontakt angegeben hat. Wir nutzen sie nur, um dich zu benachrichtigen, wenn {rider} um Hilfe bittet. Wir schicken dir keine Werbung und geben sie an niemanden weiter. Du kannst jederzeit über den Link in jeder E-Mail aufhören, Kontakt zu sein, und deine Daten werden gelöscht. Mehr Informationen und deine Rechte: {priv} · soporte@motoclubes.es",
+      priv: "Datenschutzerklärung",
+      ace_t: "Du bist Notfallkontakt von {rider}", ace_p1: "Wenn {rider} über MOTOCLUBes um Hilfe bittet, bekommst du eine E-Mail von „MOTOCLUBes Emergencias“ mit einem Link zum Standort.",
+      ace_p2: "Damit du sie sofort siehst, speichere sos@notify.motoclubes.es in deinen Kontakten, und falls eine E-Mail von uns im Spam landet, markiere sie als „kein Spam“.",
+      dejar: "Kein Notfallkontakt von {rider} mehr sein", dejar_seguro: "Sicher? Du bekommst dann keine Hilfemeldungen mehr und wir löschen deine Daten.", guardado: "Gespeichert.",
+      rec_t: "Erledigt", rec_p: "Du bist kein Notfallkontakt und wir haben deine E-Mail-Adresse gelöscht. Wir schreiben dir deswegen nicht mehr.",
+      err_tel: "Diese Telefonnummer scheint nicht gültig zu sein. Nur Ziffern, wenn du willst mit Vorwahl (+34 …).", err: "Das hat nicht geklappt. Versuch es noch einmal.",
+      sos_t: "{rider} hat um Hilfe gebeten", sos_sub: "Über MOTOCLUBes, {cuando}.", bien_t: "{rider} geht es gut", bien_sub: "Gemeldet {cuando}. Du musst nichts tun.",
+      dato: "Letzter Standort: {cuando}.", llamar: "{rider} anrufen", abrir_maps: "Route dorthin", llamar_112: "112 anrufen",
+      sos_pie: "Versuch anzurufen. Wenn niemand rangeht oder du glaubst, dass es ernst ist, ruf die 112 an und gib den Standort durch. Diese Seite aktualisiert sich von selbst.",
+      ahora: "gerade eben", hace_min: "vor {n} Min.", hace_h: "vor {n} Std.", a_las: "um {h}" },
   };
-  var PRIV = { es: "/legal/privacidad/", ca: "/legal/privacidad/", en: "/legal/privacidad/", fr: "/legal/privacidad/", pt: "/legal/privacidad/", it: "/legal/privacidad/", gl: "/legal/privacidad/" };
+  var PRIV = { es: "/legal/privacidad/", ca: "/legal/privacidad/", en: "/legal/privacidad/", fr: "/legal/privacidad/", pt: "/legal/privacidad/", it: "/legal/privacidad/", gl: "/legal/privacidad/", de: "/legal/privacidad/" };
 
   var q = new URLSearchParams(location.search);
   var C = q.get("c"), S = q.get("s");
