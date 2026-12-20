@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>MOTOCLUBes · Cuadro</title>
+<!-- CUADRO-MARIO-1 (20-dic-2026, sí de Mario 13:25: «lo del cuadro de mando también. Yo prefiero verlo cuando lo hagas y con eso decido»).
+     Los números de MOTOCLUBes en el móvil de Mario, como AppCartera: se añade a la pantalla de inicio del iPhone y se abre como una app.
+     Entra con su usuario de administrador; los números los da la base (mc_admin_cuadro, db/cuadro_2_crear.sql, solo administradores).
+     Se actualiza al abrirla, al volver a ella y al tirar hacia abajo; nunca cada rato (la base va justa de memoria). -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cuadro">
+<meta name="theme-color" content="#0E0E0E">
+<link rel="apple-touch-icon" href="/img/helmet-256.png">
+<link rel="icon" href="/img/helmet-256.png">
+<link rel="manifest" href="/cuadro/manifest.webmanifest">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--o:#FF7A1A;--bg:#F7F5F2;--card:#fff;--line:#E7E1D9;--tx:#161412;--g:#5C5750;--gl:#8C857C;--red:#B3261E;--green:#1E7A3C}
+html,body{background:var(--bg)}
+body{font-family:'Manrope',system-ui,-apple-system,sans-serif;color:var(--tx);min-height:100vh;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:contain}
+header{background:#0E0E0E;color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 18px 12px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+header img{width:28px;height:28px;border-radius:7px}
+header .t{font-weight:800;font-size:17px;flex-grow:1}
+header button{background:rgba(255,255,255,.1);color:#fff;border:none;border-radius:50px;padding:8px 13px;font:700 13px Manrope,sans-serif}
+main{padding:14px 14px calc(env(safe-area-inset-bottom) + 28px);max-width:560px;margin:0 auto}
+.oculto{display:none!important}
+#tirar{height:0;overflow:hidden;text-align:center;color:var(--g);font-size:13px;font-weight:700;transition:height .15s}
+.cuando{color:var(--g);font-size:13px;font-weight:600;margin:2px 2px 12px;display:flex;justify-content:space-between;gap:8px}
+.rejilla{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;min-width:0}
+.c.ancha{grid-column:1/-1}
+.c .q{font-size:13px;font-weight:700;color:var(--g);line-height:1.25}
+.c .n{font-size:38px;font-weight:800;line-height:1.05;margin-top:6px;letter-spacing:-.5px}
+.c .n small{font-size:16px;font-weight:700;color:var(--g);letter-spacing:0}
+.c .a{font-size:13px;color:var(--gl);font-weight:600;margin-top:4px}
+.c .d{font-size:13px;color:var(--g);font-weight:600;margin-top:6px;line-height:1.35}
+.c.aviso{border-color:#F2C4BF;background:#FFF5F4}.c.aviso .n{color:var(--red)}
+.c.bien .n{color:var(--green)}
+.val{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px;text-align:center}
+.val b{display:block;font-size:24px;font-weight:800}.val span{font-size:12px;color:var(--g);font-weight:700}
+.val i{display:block;font-style:normal;font-size:11px;color:var(--gl);font-weight:600}
+h2{font-size:15px;font-weight:800;margin:20px 2px 8px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;font-size:14px}
+th{font-size:11px;color:var(--g);font-weight:700;text-align:right;padding:9px 6px;background:#FBF8F4}
+th:first-child,td:first-child{text-align:left;padding-left:12px}
+td{text-align:right;padding:9px 6px;border-top:1px solid #F1ECE6;font-weight:700;font-variant-numeric:tabular-nums}
+td:last-child,th:last-child{padding-right:12px}
+td:first-child{font-weight:600;color:var(--g)}
+tr.hoy td{background:#FFF7F0}tr.hoy td:first-child{color:var(--tx)}
+.nota{font-size:12px;color:var(--gl);margin:10px 2px 0;line-height:1.45}
+.login{max-width:380px;margin:40px auto 0;display:flex;flex-direction:column;gap:12px}
+.login h1{font-size:22px}
+input{border:1px solid var(--line);border-radius:12px;padding:13px 14px;font:600 16px Manrope,sans-serif;background:#fff;width:100%}
+.btn{background:var(--o);color:#fff;border:none;border-radius:50px;padding:14px;font:800 16px Manrope,sans-serif}
+.btn:disabled{opacity:.6}
+.error{background:#FFF5F4;border:1px solid #F2C4BF;color:var(--red);border-radius:12px;padding:12px 14px;font-size:14px;font-weight:600;line-height:1.4}
+.cargando{color:var(--g);font-weight:600;text-align:center;margin-top:40px}
+</style>
+</head>
+<body>
+<header><img src="/img/helmet-256.png" alt=""><div class="t">Cuadro MOTOCLUBes</div><button id="actualizar" class="oculto" aria-label="Actualizar">↻</button><button id="salir" class="oculto">Salir</button></header>
+<main>
+  <div id="tirar">↓ Suelta para actualizar</div>
+  <section id="entrar" class="login oculto">
+    <h1>Entra con tu cuenta</h1>
+    <div class="sub" style="color:var(--g);font-size:14px">La misma de la Administración.</div>
+    <input id="correo" type="email" autocomplete="username" placeholder="Correo" inputmode="email">
+    <input id="clave" type="password" autocomplete="current-password" placeholder="Contraseña">
+    <div id="l-error" class="error oculto"></div>
+    <button class="btn" id="b-entrar">Entrar</button>
+  </section>
+  <section id="cuadro" class="oculto">
+    <div class="cuando"><span id="fecha"></span><span id="hora"></span></div>
+    <div id="fallo" class="error oculto" style="margin-bottom:12px"></div>
+    <div class="rejilla" id="tarjetas"></div>
+    <h2>Últimos 7 días</h2>
+    <table><thead><tr><th>Día</th><th>Abren</th><th>Ruedan</th><th>Km</th><th>Altas</th><th>Web</th></tr></thead><tbody id="dias"></tbody></table>
+    <div class="nota">Sin contar la cuenta oficial, las cuentas de prueba ni los robots de Google Play. «Hoy» va hasta ahora; «ayer» es el día entero.
+      Tira hacia abajo para actualizar.</div>
+  </section>
+  <div id="cargando" class="cargando">Cargando…</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const sb = supabase.createClient('https://yxmirhpwmdmaxynlshdx.supabase.co', 'sb_publishable_qfrmrp5BiNcg1U0gFtA78w_oRAMGzDi')
+const $ = (id) => document.getElementById(id)
+const num = (n) => Number(n || 0).toLocaleString('es-ES')
+const diaTxt = (d, largo) => new Date(d + 'T12:00:00Z').toLocaleDateString('es-ES', largo ? { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' } : { weekday: 'short', day: 'numeric', timeZone: 'Europe/Madrid' })
+const mayus = (s) => s.charAt(0).toUpperCase() + s.slice(1)
+function ver(cual) { for (const id of ['entrar', 'cuadro', 'cargando']) $(id).classList.toggle('oculto', id !== cual)
+  $('salir').classList.toggle('oculto', cual !== 'cuadro'); $('actualizar').classList.toggle('oculto', cual !== 'cuadro') }
+
+let ultima = 0, cargandoYa = false
+async function cargar() {
+  if (cargandoYa) return
+  cargandoYa = true; $('actualizar').disabled = true
+  try {
+    const { data, error } = await sb.rpc('mc_admin_cuadro')
+    if (error) throw error
+    ultima = Date.now(); $('fallo').classList.add('oculto')
+    pintar(data)
+  } catch (e) {
+    const m = String(e && (e.message || e.code) || e)
+    $('fallo').textContent = /mc_admin_cuadro|function|PGRST202/i.test(m) && !/SOLO_ADMIN/.test(m)
+      ? 'Falta crear la función del cuadro en Supabase (db/cuadro_2_crear.sql).'
+      : /SOLO_ADMIN/.test(m) ? 'Esta cuenta no es de administrador.' : 'No se han podido traer los números. Tira hacia abajo para volver a intentarlo.'
+    $('fallo').classList.remove('oculto')
+  } finally { cargandoYa = false; $('actualizar').disabled = false }
+}
+
+function tarjeta(q, n, ayer, extra, cls) {
+  return `<div class="c ${cls || ''}"><div class="q">${q}</div><div class="n">${n}</div>${ayer != null ? `<div class="a">Ayer: ${ayer}</div>` : ''}${extra ? `<div class="d">${extra}</div>` : ''}</div>`
+}
+function pintar(j) {
+  const h = j.dias[0], a = j.dias[1] || {}
+  const semana = j.dias.reduce((s, d) => s + (d.altas || 0), 0)
+  $('fecha').textContent = mayus(diaTxt(j.hoy, true))
+  $('hora').textContent = 'A las ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' })
+  const val = (d) => (d.caritas || 0) + (d.aplausos || 0) + (d.favoritas || 0) + (d.estrellas || 0)
+  $('tarjetas').innerHTML =
+    tarjeta('Han abierto la app hoy', num(h.abren), num(a.abren), `${num(h.abren_ios)} iPhone · ${num(h.abren_android)} Android`) +
+    tarjeta('Han rodado hoy', `${num(h.ruedan)} <small>riders</small>`, `${num(a.ruedan)} · ${num(a.km)} km`, `${num(h.km)} km entre todos`) +
+    tarjeta('Riders con cuenta', num(j.riders), null, `Altas hoy: <b>${num(h.altas)}</b> · ayer: ${num(a.altas)}<br>En 7 días: ${num(semana)}`) +
+    tarjeta('«Te escuchamos» por contestar', num(j.te_escuchamos), null, j.te_escuchamos ? 'Están en la Administración.' : 'Todo contestado.', j.te_escuchamos ? 'aviso' : 'bien') +
+    `<div class="c ancha"><div class="q">Valoraciones hoy · ${num(val(h))} <span style="color:var(--gl)">(ayer ${num(val(a))})</span></div>
+      <div class="val"><div><b>${num(h.caritas)}</b><span>Caritas</span><i>ayer ${num(a.caritas)}</i></div><div><b>${num(h.aplausos)}</b><span>Aplausos</span><i>ayer ${num(a.aplausos)}</i></div>
+      <div><b>${num(h.favoritas)}</b><span>♥ Rutas</span><i>ayer ${num(a.favoritas)}</i></div><div><b>${num(h.estrellas)}</b><span>Estrellas</span><i>${h.estrellas ? 'media ' + String(h.estrellas_media).replace('.', ',') : 'ayer ' + num(a.estrellas)}</i></div></div>
+      <div class="d" style="font-size:12px;color:var(--gl)">Caritas: en noticias, vídeos y foro · Aplausos y ♥: a rutas · Estrellas: a sitios Rider Friendly</div></div>` +
+    tarjeta('Comentarios hoy', num(h.comentarios), num(a.comentarios), 'Foro, noticias, rutas y concentraciones') +
+    tarjeta('Rutas publicadas hoy', num(h.publicadas), num(a.publicadas), 'Las que los riders hacen públicas') +
+    tarjeta('En la web hoy', num(h.web), num(a.web), 'Riders en el planificador del ordenador', 'ancha')
+  $('dias').innerHTML = j.dias.map((d, i) => `<tr class="${i === 0 ? 'hoy' : ''}"><td>${i === 0 ? 'Hoy' : i === 1 ? 'Ayer' : mayus(diaTxt(d.d, false))}</td><td>${num(d.abren)}</td><td>${num(d.ruedan)}</td><td>${num(d.km)}</td><td>${num(d.altas)}</td><td>${num(d.web)}</td></tr>`).join('')
+}
+
+async function entrar() {
+  const { data: { session } } = await sb.auth.getSession()
+  if (!session) { ver('entrar'); return }
+  const { data: admin } = await sb.rpc('mc_soy_admin')
+  if (!admin) { await sb.auth.signOut({ scope: 'local' }); $('l-error').textContent = 'Esta cuenta no es de administrador.'; $('l-error').classList.remove('oculto'); ver('entrar'); return }
+  ver('cuadro'); await cargar()
+}
+$('b-entrar').onclick = async () => {
+  $('l-error').classList.add('oculto'); $('b-entrar').disabled = true
+  const { error } = await sb.auth.signInWithPassword({ email: $('correo').value.trim(), password: $('clave').value })
+  $('b-entrar').disabled = false
+  if (error) { $('l-error').textContent = 'Correo o contraseña incorrectos.'; $('l-error').classList.remove('oculto'); return }
+  $('clave').value = ''; ver('cargando'); entrar()
+}
+$('clave').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('b-entrar').click() })
+$('salir').onclick = async () => { await sb.auth.signOut({ scope: 'local' }); ver('entrar') }
+$('actualizar').onclick = () => cargar()
+// Al volver a la app (desde otra, o al desbloquear el móvil), se actualiza si hace más de un minuto
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('cuadro').classList.contains('oculto') && Date.now() - ultima > 60000) cargar() })
+// Tirar hacia abajo para actualizar (en la app de la pantalla de inicio del iPhone no hay el de Safari)
+let y0 = null, tirado = 0
+addEventListener('touchstart', (e) => { y0 = window.scrollY <= 0 && !$('cuadro').classList.contains('oculto') ? e.touches[0].clientY : null; tirado = 0 }, { passive: true })
+addEventListener('touchmove', (e) => { if (y0 == null) return; tirado = Math.max(0, e.touches[0].clientY - y0)
+  $('tirar').style.height = Math.min(tirado / 2, 40) + 'px'; $('tirar').textContent = tirado > 90 ? '↻ Suelta para actualizar' : '↓ Tira para actualizar' }, { passive: true })
+addEventListener('touchend', () => { if (y0 != null && tirado > 90) cargar(); y0 = null; tirado = 0; $('tirar').style.height = '0' })
+entrar()
+</script>
+</body>
+</html>
