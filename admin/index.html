@@ -2848,7 +2848,7 @@ function pintarRaras() {
       <div style="display:flex;gap:6px">${boton(7, 'Esta semana')}${boton(30, 'Este mes')}</div></div>
     <div style="margin:12px 0 4px"><b style="font-size:22px">${rarNum(r.carreteras)}</b> carreteras bajadas por <b>${r.riders}</b> ${r.riders === 1 ? 'rider' : 'riders'} ${RAR_DIAS === 7 ? 'esta semana' : 'este mes'}.
       Lo normal en un día: <b>${rarNum(r.mediana_dia)}</b> (la mitad baja menos); 9 de cada 10 bajan <b>${rarNum(r.p90_dia)}</b> o menos.</div>
-    <div class="sub" style="margin-bottom:10px">Cuenta cada carretera que el móvil se baja con su trazado. En naranja, quien en un día pasa de lo que bajan 9 de cada 10. Sin contarte a ti, la cuenta oficial ni las de prueba.</div>
+    <div class="sub" style="margin-bottom:10px">Cuenta cada carretera que el móvil se baja con su trazado. En naranja, quien en un día pasa de lo que bajan 9 de cada 10. Sin contar a los administradores, la cuenta oficial ni las de prueba.</div>
     <div class="tabla"><table><thead><tr><th>Rider</th><th>Carreteras</th><th>Días</th><th>Hoy</th><th>Su día con más</th><th>Por minuto (máx.)</th><th>Última</th></tr></thead><tbody>${filas}</tbody></table></div>${mas}`
 }
 $('u-raras').onclick = (ev) => {
