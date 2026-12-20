@@ -1,0 +1,6 @@
+Sign in with the email and password above (not Apple or Google). Allow location "While Using the App" and notifications.
+Navigation: Routes > open a route > Navigate (works anywhere; you can simulate the location). Background location is used only while the rider records or navigates a route.
+Group ride, live map and voice radio: Community > Groups > the test group > its ride. The microphone is used only for the group voice radio.
+SOS: hold your finger on the map for 3 seconds (only test accounts receive it).
+CarPlay: sign in on the iPhone first, then connect.
+Delete account: Profile > Delete account (15 days to undo). Please do not delete this account.
