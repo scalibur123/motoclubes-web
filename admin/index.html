@@ -2673,13 +2673,46 @@ const USO_PANTALLA = { '/app': 'Inicio', '/app/notificaciones': 'Avisos (campani
 let USO = null, usoAbierta = null, usoPet = 0, USO_FECHA = {} // USO_FECHA: hilo → cuándo se colgó (USO-ULTIMO-ARRIBA-1) // usoPet: si cambias los días rápido, solo vale la última respuesta (revisión)
 const usoAviso = (t, bien) => { $('u-aviso').innerHTML = t ? `<div class="aviso ${bien ? 'ok' : 'mal'}">${t}</div>` : '' }
 const usoSeg = (s) => s == null ? '' : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`
+// 🆕 USO-QUIEN-VALORA-1 (20-dic · Mario 10:42: «los que valoran o ponen dedos para arriba en las noticias o en los vídeos… pudiera ver
+// quiénes son… ahora veo quién lo ve, pero no quién lo ha valorado o quién lo ha comentado»; 10:51 «perfecto»). Al abrir en Uso una noticia,
+// un hilo o el vídeo de una noticia, debajo de quién lo ha visto: quién ha puesto carita (y cuál) y quién ha comentado. Es lo mismo que sale
+// al abrir la noticia en Foro (VALORAR-TODO-1, mc_admin_hilo_reacciones) y en el móvil dentro de la noticia («Ver quién»), que no tiene
+// pestaña Uso (regla 18). Los vídeos de la guía no tienen caritas ni comentarios. Se pide al abrir la fila, no para toda la lista.
+let USO_REAC = {} // hilo → 'cargando' | 'error' | { car: [...] | null, com: [...] | null }
+const usoHiloDe = (b, clave) => (b === 'noticias' || b === 'hilos') ? (clave || null) : (b === 'videos' && /^noticia:/.test(clave || '') ? clave.slice(8) : null)
+async function usoCargarReac(hilo) {
+  if (USO_REAC[hilo] && USO_REAC[hilo] !== 'error') return
+  USO_REAC[hilo] = 'cargando'
+  const [rc, rp] = await Promise.all([
+    sb.rpc('mc_admin_hilo_reacciones', { p_hilo: hilo }),
+    sb.from('posts').select('user_id, created_at').eq('thread_id', hilo).is('hidden_at', null).order('created_at', { ascending: true }),
+  ])
+  if (rc.error && rp.error) { USO_REAC[hilo] = 'error'; pintarUso(); return }
+  const com = rp.error ? null : (rp.data || [])
+  if (com) await foNombresDe(com.map(p => p.user_id))
+  USO_REAC[hilo] = { car: rc.error ? null : (Array.isArray(rc.data) ? rc.data : []), com }
+  pintarUso()
+}
+function usoReacTxt(hilo) {
+  const r = USO_REAC[hilo], linea = (t, x) => `<div class="partir" style="font-size:13px;margin-top:4px"><b>${t}</b> ${x}</div>`
+  if (!r || r === 'cargando') return linea('Caritas y comentarios:', '<span class="sub">cargando…</span>')
+  if (r === 'error') return linea('Caritas y comentarios:', '<span class="sub">no se han podido ver.</span>')
+  const car = r.car == null ? '<span class="sub">no se han podido ver.</span>'
+    : CARITAS.map(e => { const l = r.car.filter(x => x.emoji === e); return l.length ? `${e} <b>${l.length}</b> · ${esc(l.map(x => x.nickname || 'Rider').join(', '))}` : '' }).filter(Boolean).join(' &nbsp;·&nbsp; ') || '<span class="sub">nadie todavía.</span>'
+  let com = '<span class="sub">no se han podido ver.</span>'
+  if (r.com) {
+    const veces = new Map(); for (const p of r.com) veces.set(p.user_id, (veces.get(p.user_id) || 0) + 1)
+    com = r.com.length ? `<b>${veces.size}</b> ${veces.size === 1 ? 'rider' : 'riders'} (${r.com.length} ${r.com.length === 1 ? 'comentario' : 'comentarios'}) · ${esc([...veces].map(([id, n]) => (foNombres[id] || 'Rider') + (n > 1 ? ` ×${n}` : '')).join(', '))}` : '<span class="sub">nadie todavía.</span>'
+  }
+  return linea('Caritas:', car) + linea('Han comentado:', com)
+}
 async function cargarUso() {
   const n = ++usoPet
   usoAviso(''); $('u-bloques').innerHTML = '<div class="sub">Cargando…</div>'
   const { data, error } = await sb.rpc('mc_admin_uso', { p_dias: Number($('u-dias').value) || 30 })
   if (n !== usoPet) return
   if (error) { $('u-bloques').innerHTML = ''; return usoAviso(/mc_admin_uso|PGRST202|schema cache/i.test(error.message + ' ' + (error.code || '')) ? 'Aún no está creada la función en la base: falta ejecutar <b>db/uso_app_2_crear.sql</b> en Supabase.' : 'No se ha podido cargar el uso: ' + esc(error.message)) }
-  USO = data || { activos: 0, filas: [] }; usoAbierta = null
+  USO = data || { activos: 0, filas: [] }; usoAbierta = null; USO_REAC = {} // USO-QUIEN-VALORA-1: al recargar, se vuelven a pedir
   // 🆕 USO-ULTIMO-ARRIBA-1 (138.ª, Mario: «la primera noticia tiene que ser la última que cuelgas, no las más leídas… y en hilos lo
   // mismo… lo último hecho aparece al principio»). Noticias e hilos, por la fecha en que se colgaron: la más nueva arriba.
   const ids = [...new Set((USO.filas || []).filter(f => f.bloque === 'noticias' || f.bloque === 'hilos').map(f => f.clave).filter(Boolean))]
@@ -2760,7 +2793,9 @@ function pintarUso() {
       // USO-SIN-ABRIR-1: lo que nadie ha abierto aún, y lo que espera respuesta (lo sabe el apartado Foro, si ya ha cargado)
       const pendiente = porFecha && typeof FO !== 'undefined' && Array.isArray(FO) && FO.some(h => h.id === f.clave && h.pend)
       const chips = (f.sinAbrir ? ` <span class="chip gris">${b === 'videos' ? 'Nadie lo ha visto' : b === 'pantallas' ? 'Nadie ha entrado' : 'Nadie lo ha abierto'}</span>` : '') + (pendiente ? ' <span class="chip amar">Por contestar</span>' : '')
-      return `<tr class="org-fila" data-uso="${k}"><td class="partir"><button class="nombre-c">${nombre}</button>${chips}${abierta ? `<div class="sub partir" style="font-size:13px;margin-top:6px">${esc((f.quienes || []).join(', ')) || 'Nadie todavía.'}</div>` : ''}</td>
+      const hilo = usoHiloDe(b, f.clave) // USO-QUIEN-VALORA-1: con hilo, debajo de quién lo ha visto, caritas y comentarios
+      const vistos = `<div class="sub partir" style="font-size:13px;margin-top:6px">${hilo ? '<b>Lo han visto:</b> ' : ''}${esc((f.quienes || []).join(', ')) || 'Nadie todavía.'}</div>`
+      return `<tr class="org-fila" data-uso="${k}"${hilo ? ` data-hilo="${esc(hilo)}"` : ''}><td class="partir"><button class="nombre-c">${nombre}</button>${chips}${abierta ? vistos + (hilo ? usoReacTxt(hilo) : '') : ''}</td>
         <td><b>${f.riders}</b></td><td>${f.veces}</td>${conSeg ? `<td>${f.seg != null ? usoSeg(f.seg) + (f.dura ? ` de ${usoSeg(f.dura)}` : '') : '—'}</td>` : ''}</tr>`
     }).join('') || `<tr><td colspan="${conSeg ? 4 : 3}" class="sub">Nada en estos días.</td></tr>`
     const ceros = lista.filter(f => f.sinAbrir).length // USO-SIN-ABRIR-1: de un vistazo, cuánto hay y cuánto no ha tocado nadie
@@ -2769,7 +2804,8 @@ function pintarUso() {
       <div class="card tabla"><table><thead><tr><th>Qué</th><th>Riders</th><th>Veces</th>${conSeg ? '<th>Llegan al</th>' : ''}</tr></thead><tbody>${cuerpo}</tbody></table></div></div>`
   }).join('')
 }
-$('u-bloques').onclick = (ev) => { const tr = ev.target.closest('[data-uso]'); if (!tr) return; usoAbierta = usoAbierta === tr.dataset.uso ? null : tr.dataset.uso; pintarUso() }
+$('u-bloques').onclick = (ev) => { const tr = ev.target.closest('[data-uso]'); if (!tr) return; usoAbierta = usoAbierta === tr.dataset.uso ? null : tr.dataset.uso; pintarUso()
+  if (usoAbierta && tr.dataset.hilo) usoCargarReac(tr.dataset.hilo) } // USO-QUIEN-VALORA-1
 $('u-dias').onchange = () => cargarUso()
 // ── USO-PLEGAR-1 (19-dic · Mario 15:56: «todo lo que está en uso debe poder plegarse»). Cada tarjeta y cada bloque de Uso se pliega
 //    tocando su título (sale una flechita). Plegado = solo la primera fila. Se recuerda en este navegador (localStorage). Las tarjetas
