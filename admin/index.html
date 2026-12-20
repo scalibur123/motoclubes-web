@@ -497,7 +497,7 @@ input.vacio{border-color:#FFB27A;background:#FFF8F2}
   </div>
 </div>
 <div id="push-capa" class="oculto" style="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px">
-  <div class="card" style="max-width:460px;width:100%;display:flex;flex-direction:column;gap:12px">
+  <div class="card" style="max-width:460px;width:100%;display:flex;flex-direction:column;gap:12px;max-height:92vh;overflow:auto">
     <div style="font-weight:800;font-size:18px">Mandar un aviso a <span id="push-quien"></span></div>
     <div class="sub">Le llega como notificación al móvil, como los avisos de la app. Si no tiene la app o las notificaciones, le llega por correo.</div>
     <label>TÍTULO<input type="text" id="push-titulo" maxlength="80" placeholder="Hasta 80 letras"></label>
@@ -532,7 +532,7 @@ input.vacio{border-color:#FFB27A;background:#FFF8F2}
 <!-- INCIDENCIA-CONTESTAR-1 (17-oct, 113.ª · Mario: «desde aquí no le puedo contestar, ¿no?»): lo que escribes le llega tal cual,
      al móvil, a la campanita y por correo (RESPUESTA-CON-PUSH-1, 15-dic), y queda en «Lo que le contestaste» y en su ficha. -->
 <div id="res-capa" class="oculto" style="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px">
-  <div class="card" style="max-width:560px;width:100%;display:flex;flex-direction:column;gap:12px">
+  <div class="card" style="max-width:560px;width:100%;display:flex;flex-direction:column;gap:12px;max-height:92vh;overflow:auto">
     <div style="font-weight:800;font-size:18px">Contestar a <span id="res-quien"></span> · <span id="res-ref"></span></div>
     <div class="sub" style="white-space:pre-wrap;max-height:120px;overflow:auto;border-left:3px solid #EBE0D2;padding-left:10px" id="res-msg"></div>
     <label>TU RESPUESTA<textarea id="res-texto" rows="8" maxlength="3000"></textarea></label>
@@ -3948,6 +3948,7 @@ const huella = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) {
 // Revisión (113.ª): solo el código PRINCIPAL del panel (el <script> que lleva mirarVersionPanel), no todo lo que haya en la página:
 // una extensión del navegador (Dark Reader, Grammarly…) mete sus <style> y la huella no cuadraba nunca → recargas sin fin.
 const codigoDe = (doc) => ([...doc.querySelectorAll('script:not([src])')].find(e => e.textContent.includes('function mirarVersionPanel')) || {}).textContent || ''
+// TEXTOS-ENTEROS-1 va en su propio <script> al final; esta línea cambia la huella para que los paneles abiertos se recarguen.
 const firmaPanel = huella(codigoDe(document))
 let recienRecargado = false // si acabamos de recargar por una versión nueva y aún no cuadra, no se vuelve a recargar sola
 async function firmaDelPanel() {
@@ -4069,14 +4070,17 @@ entrar()
 // crecen solos hasta enseñar el texto entero: al escribir, al pegar, al abrir una ficha que ya trae texto y al hacerse visibles.
 // Nunca quedan más bajos que sus «rows». Va aparte del código principal del panel (no cambia mirarVersionPanel).
 (function(){
-  function crecer(t){
+  function crecer(t,quieto){
     if(!t||t.tagName!=='TEXTAREA'||!t.offsetParent) return;
+    var g=[];if(quieto)for(var n=t.parentNode;n&&n.nodeType===1;n=n.parentNode){if(n.scrollTop)g.push([n,n.scrollTop])}
     t.style.overflowY='hidden';
     t.style.height='auto';
     t.style.height=(t.scrollHeight+3)+'px';
+    if(t.scrollHeight>t.clientHeight) t.style.height=(t.scrollHeight+3)+'px';
+    g.forEach(function(x){if(x[0].scrollTop!==x[1])x[0].scrollTop=x[1]});
   }
-  document.addEventListener('input',function(e){crecer(e.target)},true);
-  document.addEventListener('focusin',function(e){crecer(e.target)},true);
+  document.addEventListener('input',function(e){crecer(e.target,1)},true);
+  document.addEventListener('focusin',function(e){crecer(e.target,1)},true);
   var d=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value');
   if(d&&d.set&&d.get){
     Object.defineProperty(HTMLTextAreaElement.prototype,'value',{configurable:true,enumerable:d.enumerable,
@@ -4087,9 +4091,9 @@ entrar()
     var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)crecer(e.target)})});
     var vigilar=function(){document.querySelectorAll('textarea').forEach(function(t){if(!t.__crece){t.__crece=1;io.observe(t)}})};
     vigilar();
-    new MutationObserver(vigilar).observe(document.body,{childList:true,subtree:true});
+    var pend=0; new MutationObserver(function(){if(pend)return;pend=1;requestAnimationFrame(function(){pend=0;vigilar()})}).observe(document.body,{childList:true,subtree:true});
   }
-  window.addEventListener('resize',function(){document.querySelectorAll('textarea').forEach(crecer)});
+  window.addEventListener('resize',function(){document.querySelectorAll('textarea').forEach(function(t){crecer(t)})});
 })();
 </script>
 </body>
