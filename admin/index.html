@@ -4063,5 +4063,34 @@ entrar()
   pronto();
 })();
 </script>
+<script>
+// TEXTOS-ENTEROS-1 (20-dic-2026, Mario: «siempre se pudiera ver en el texto todo el texto… el campo sea amplio, largo,
+// para que se pueda leer todo desde ahí. No tener que ir haciendo scroll»): todos los cuadros de texto de la Administración
+// crecen solos hasta enseñar el texto entero: al escribir, al pegar, al abrir una ficha que ya trae texto y al hacerse visibles.
+// Nunca quedan más bajos que sus «rows». Va aparte del código principal del panel (no cambia mirarVersionPanel).
+(function(){
+  function crecer(t){
+    if(!t||t.tagName!=='TEXTAREA'||!t.offsetParent) return;
+    t.style.overflowY='hidden';
+    t.style.height='auto';
+    t.style.height=(t.scrollHeight+3)+'px';
+  }
+  document.addEventListener('input',function(e){crecer(e.target)},true);
+  document.addEventListener('focusin',function(e){crecer(e.target)},true);
+  var d=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value');
+  if(d&&d.set&&d.get){
+    Object.defineProperty(HTMLTextAreaElement.prototype,'value',{configurable:true,enumerable:d.enumerable,
+      get:function(){return d.get.call(this)},
+      set:function(v){d.set.call(this,v);var t=this;requestAnimationFrame(function(){crecer(t)})}});
+  }
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)crecer(e.target)})});
+    var vigilar=function(){document.querySelectorAll('textarea').forEach(function(t){if(!t.__crece){t.__crece=1;io.observe(t)}})};
+    vigilar();
+    new MutationObserver(vigilar).observe(document.body,{childList:true,subtree:true});
+  }
+  window.addEventListener('resize',function(){document.querySelectorAll('textarea').forEach(crecer)});
+})();
+</script>
 </body>
 </html>
