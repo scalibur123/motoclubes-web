@@ -423,6 +423,11 @@ input.vacio{border-color:#FFB27A;background:#FFF8F2}
        Falta la misma pantalla en el móvil (regla 18): va en la siguiente versión de la app. -->
   <div class="card" id="u-resumen" data-pleg="resumen" style="padding:16px 22px"></div>
   <div class="card" id="u-encuesta" data-pleg="encuesta" style="padding:16px 22px"></div>
+  <!-- 🆕 CARRETERAS-ESPECIALES-1 · fase 1 (20-dic · diseño, punto 2b; Mario 08:03: «1 por minuto… a lo mejor 1 por cada 4… iremos viendo»).
+       El vigilante: quién se baja muchas carreteras especiales en poco tiempo. No bloquea nada; el umbral no está fijado: enseña lo normal
+       (mediana y 9 de cada 10) y marca a quien pasa de eso. Lee mc_admin_carreteras_raras(p_dias) (db/carreteras_especiales_2_hacer.sql).
+       Lo mismo en el móvil: Panel de administrador → «Comportamientos raros» (regla 18). Sin admin, la cuenta oficial ni robots. -->
+  <div class="card" id="u-raras" data-pleg="raras" style="padding:16px 22px"></div>
   <div id="u-bloques" style="display:flex;flex-direction:column;gap:16px"></div>
 </main>
 <!-- PANEL-HECHO-1 (30-oct, 131.ª). Mario: «echo de menos una visión general de todo lo hecho en el portal». Todo en una lista, de lo último a lo primero. -->
@@ -2805,7 +2810,52 @@ $('v-uso').addEventListener('click', (ev) => {
   sec.classList.toggle('plegada', set.has(k))
 })
 plegMarcar()
-$('p-uso').onclick = () => { verPestana('uso'); cargarUso(); cargarUltimos(); cargarVideos(); cargarBateria(); cargarResumen(); cargarEncuesta() }
+$('p-uso').onclick = () => { verPestana('uso'); cargarUso(); cargarUltimos(); cargarVideos(); cargarBateria(); cargarResumen(); cargarEncuesta(); cargarRaras() }
+// ── 🆕 CARRETERAS-ESPECIALES-1 (20-dic): «🚩 Comportamientos raros», en Uso. Quién se baja muchas carreteras especiales (cada una que el móvil
+// se baja con su trazado: al mirar un país de cerca o su ruta). No se bloquea a nadie solo. En naranja, quien en un día pasa de lo que bajan
+// 9 de cada 10 riders (con al menos 2 riders medidos). «Que nunca han pagado»: el cobro aún no está en la base; hoy salen todos. ──
+let RAR = null, RAR_DIAS = 7, rarPet = 0, rarTodos = false
+async function cargarRaras() {
+  const n = ++rarPet
+  $('u-raras').innerHTML = '<div class="sub">Cargando comportamientos raros…</div>'
+  const { data, error } = await sb.rpc('mc_admin_carreteras_raras', { p_dias: RAR_DIAS })
+  if (n !== rarPet) return
+  if (error) {
+    $('u-raras').innerHTML = /mc_admin_carreteras_raras|PGRST202|schema cache/i.test(error.message + ' ' + (error.code || ''))
+      ? '<div class="aviso mal">«Comportamientos raros»: aún no está creada la función en la base. Falta ejecutar <b>db/carreteras_especiales_2_hacer.sql</b> en Supabase.</div>'
+      : `<div class="aviso mal">No se han podido cargar los comportamientos raros: ${esc(error.message)}</div>`
+    return
+  }
+  RAR = data || null; rarTodos = false
+  pintarRaras()
+}
+const rarNum = (x) => x == null ? '—' : Number(x).toLocaleString('es-ES', { maximumFractionDigits: 1 })
+const rarSeSale = (f, r) => r.riders >= 2 && r.p90_dia != null && Number(f.max_dia) > Number(r.p90_dia)
+function pintarRaras() {
+  const r = RAR || { dias: RAR_DIAS, riders: 0, carreteras: 0, mediana_dia: null, p90_dia: null, lista: [] }
+  const lista = Array.isArray(r.lista) ? r.lista : []
+  const ver = rarTodos ? lista : lista.slice(0, 25)
+  const boton = (d, t) => `<button type="button" class="${RAR_DIAS === d ? 'btn' : 'btn3'}" data-rdias="${d}" style="padding:6px 14px">${t}</button>`
+  const cuando = (iso) => iso ? new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'
+  const filas = ver.map(f => { const raro = rarSeSale(f, r)
+      return `<tr${raro ? ' style="background:#FFF7ED"' : ''}><td class="partir"><b>${raro ? '🚩 ' : ''}${esc(f.nick || 'Sin nick')}</b></td><td><b>${rarNum(f.carreteras)}</b></td><td>${f.dias}</td><td>${rarNum(f.hoy)}</td>
+        <td${raro ? ' style="color:#C2410C;font-weight:800"' : ''}>${rarNum(f.max_dia)}</td><td>${Number(f.por_minuto) >= 1 ? rarNum(f.por_minuto) : '—'}</td><td class="sub">${cuando(f.ultimo)}</td></tr>` }).join('')
+    || '<tr><td colspan="7" class="sub">Nadie todavía.</td></tr>'
+  const mas = !rarTodos && lista.length > 25 ? `<div style="margin-top:6px"><button type="button" class="btn3" id="u-raras-todos" style="padding:4px 12px">Ver los ${lista.length}</button></div>` : ''
+  $('u-raras').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+      <div class="partir" style="flex:1 1 300px"><div style="font-weight:800;font-size:18px">🚩 Comportamientos raros · ★ Carreteras especiales</div>
+        <div class="sub">Quién se baja muchas carreteras especiales en poco tiempo. No se bloquea a nadie solo: lo miras tú y decides.</div></div>
+      <div style="display:flex;gap:6px">${boton(7, 'Esta semana')}${boton(30, 'Este mes')}</div></div>
+    <div style="margin:12px 0 4px"><b style="font-size:22px">${rarNum(r.carreteras)}</b> carreteras bajadas por <b>${r.riders}</b> ${r.riders === 1 ? 'rider' : 'riders'} ${RAR_DIAS === 7 ? 'esta semana' : 'este mes'}.
+      Lo normal en un día: <b>${rarNum(r.mediana_dia)}</b> (la mitad baja menos); 9 de cada 10 bajan <b>${rarNum(r.p90_dia)}</b> o menos.</div>
+    <div class="sub" style="margin-bottom:10px">Cuenta cada carretera que el móvil se baja con su trazado. En naranja, quien en un día pasa de lo que bajan 9 de cada 10. Sin contarte a ti, la cuenta oficial ni las de prueba.</div>
+    <div class="tabla"><table><thead><tr><th>Rider</th><th>Carreteras</th><th>Días</th><th>Hoy</th><th>Su día con más</th><th>Por minuto (máx.)</th><th>Última</th></tr></thead><tbody>${filas}</tbody></table></div>${mas}`
+}
+$('u-raras').onclick = (ev) => {
+  const b = ev.target.closest('[data-rdias]')
+  if (b) { const d = Number(b.dataset.rdias); if (d !== RAR_DIAS) { RAR_DIAS = d; cargarRaras() } return }
+  if (ev.target.closest('#u-raras-todos')) { rarTodos = true; pintarRaras() }
+}
 // ── ADMIN-VIDEOS-1 (25-nov): «🎬 Quién ve los vídeos», en Uso. Esta semana o este mes; va aparte de los días de arriba. ──
 let VID = null, VID_DIAS = 7, vidPet = 0, vidTodos = false
 async function cargarVideos() {
