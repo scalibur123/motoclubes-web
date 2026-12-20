@@ -483,6 +483,12 @@ input.vacio{border-color:#FFB27A;background:#FFF8F2}
   <div id="fo-hilo" class="oculto" style="display:flex;flex-direction:column;gap:12px"></div>
 </main>
 <!-- TESTERS-SEGUIMIENTO-1: el aviso (push) a un rider -->
+<!-- FOTO-RIDER-GRANDE-1 (20-dic-2026, Mario: «ampliar la foto de los riders para verles bien la cara»): su foto en grande -->
+<div id="foto-capa" class="oculto" style="position:fixed;inset:0;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:60;padding:16px;cursor:zoom-out">
+  <img id="foto-grande" alt="" style="max-width:100%;max-height:82vh;object-fit:contain;border-radius:10px">
+  <div id="foto-pie" style="color:#fff;font-weight:800;margin-top:12px;font-size:16px"></div>
+  <button class="btn3" id="foto-cerrar" style="margin-top:14px">Cerrar</button>
+</div>
 <!-- ENVIOS-FICHA-1: lo que le llegó, tal cual (notificación y correo) -->
 <div id="ver-capa" class="oculto" style="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:55;padding:16px">
   <div class="card" style="max-width:620px;width:100%;max-height:88vh;overflow:auto;display:flex;flex-direction:column;gap:14px">
@@ -2104,7 +2110,7 @@ async function verFicha(email, vuelve) {
         !av.moviles?.length ? porCorreo
           : `${av.seguro ? '' : 'Abre la app y su móvil ya no nos da su dirección de avisos. '}Un aviso no le llega al móvil: márcale «Mandarlo también por correo».`)
     : etiq('rojo', '🔕 Sin notificaciones activadas', 'No tenemos la dirección de avisos de su móvil: no dio permiso, cerró sesión o borró la app. ' + porCorreo)
-  $('f-cuerpo').innerHTML = `<div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap"><div style="flex-grow:1"><h1>${esc(p?.nickname || f.email)}</h1><div class="sub">${esc(f.email)}</div>${avisosTxt}</div>
+  $('f-cuerpo').innerHTML = `<div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap"><div style="flex-grow:1"><div style="display:flex;gap:14px;align-items:center"><button id="f-foto" class="oculto" title="Ver la foto en grande" style="padding:0;border:0;background:none;cursor:zoom-in;flex-shrink:0"><img alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover;display:block;border:2px solid #EFEAE3"></button><h1>${esc(p?.nickname || f.email)}</h1></div><div class="sub">${esc(f.email)}</div>${avisosTxt}</div>
     ${c ? '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn2" id="f-avisar">Mandarle un aviso</button><button class="btn2" id="f-correo-rider">✉️ Mandarle un correo</button></div>'
       // CORREO-TESTER-SIN-CUENTA-1 (138.ª, Mario: «si no estoy utilizando mi cuenta»): también a quien aún no tiene cuenta, de Soporte;
       // y a un Android con un correo que no es de Gmail, el correo para pedirle su cuenta de Google, ya escrito.
@@ -2116,6 +2122,14 @@ async function verFicha(email, vuelve) {
       <div class="card tabla"><div style="font-weight:800;padding:18px 22px 6px">Ha invitado a · desde sus grupos</div>${c ? invG : '<div class="sub" style="padding:16px">—</div>'}</div></div>
     <div class="col"><div class="card"><div style="font-weight:800;margin-bottom:6px">En la web</div>${web}</div>
       <div class="card"><div style="font-weight:800;margin-bottom:6px">En la app</div>${app}</div></div></div>`
+  // FOTO-RIDER-GRANDE-1 (20-dic-2026): su foto al lado del nombre (la del perfil, entera en «avatars»); tocarla la abre en grande.
+  // Sin foto, no sale nada. Si tarda y ya miras otra ficha, no pinta.
+  if (p?.id) sb.from('profiles').select('avatar_url').eq('id', p.id).maybeSingle().then(({ data }) => {
+    const b = $('f-foto'), url = data?.avatar_url
+    if (!b || FICHA !== f || !url) return
+    b.querySelector('img').src = url; b.dataset.url = url; b.dataset.pie = p.nickname || ''
+    b.classList.remove('oculto')
+  })
   // ADMIN-VIDEOS-1 (25-nov): qué vídeos ha visto este rider en 30 días (mc_admin_videos con su id). Si tarda y ya miras otra ficha, no pinta.
   if (p?.id) sb.rpc('mc_admin_videos', { p_dias: 30, p_user: p.id }).then(({ data, error }) => {
     const el = $('f-videos'); if (!el || FICHA !== f) return
@@ -2127,7 +2141,14 @@ async function verFicha(email, vuelve) {
   })
 }
 let FICHA = null
+// FOTO-RIDER-GRANDE-1: abrir y cerrar la foto en grande (tocando en cualquier sitio, «Cerrar» o Escape)
+function fotoGrande(url, pie) { $('foto-grande').src = url; $('foto-pie').textContent = pie || ''; $('foto-capa').classList.remove('oculto') }
+function cerrarFoto() { $('foto-capa').classList.add('oculto'); $('foto-grande').removeAttribute('src') }
+$('foto-capa').onclick = cerrarFoto
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('foto-capa').classList.contains('oculto')) cerrarFoto() })
 $('f-cuerpo').onclick = (ev) => {
+  const fb = ev.target.closest('#f-foto')
+  if (fb && fb.dataset.url) { fotoGrande(fb.dataset.url, fb.dataset.pie); return }
   if (ev.target.closest('#f-gmail-guardar') && FICHA) { // MISMA-PERSONA-3: guardar (o borrar, si lo dejas vacío) su Gmail de Play
     const g = ($('f-gmail')?.value || '').trim().toLowerCase(), b = ev.target
     if (g && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(g)) { $('f-aviso').innerHTML = '<div class="aviso mal">Ese Gmail no está bien escrito.</div>'; return }
