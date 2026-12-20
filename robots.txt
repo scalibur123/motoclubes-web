@@ -4,6 +4,7 @@
 User-agent: *
 Allow: /
 Disallow: /admin/
+Disallow: /cuadro/
 Disallow: /planificar/
 Disallow: /reset-password/
 Disallow: /baja/

@@ -1,0 +1,14 @@
+{
+  "name": "Cuadro MOTOCLUBes",
+  "short_name": "Cuadro",
+  "start_url": "/cuadro/",
+  "scope": "/cuadro/",
+  "display": "standalone",
+  "background_color": "#F7F5F2",
+  "theme_color": "#0E0E0E",
+  "lang": "es",
+  "icons": [
+    { "src": "/img/helmet-256.png", "sizes": "256x256", "type": "image/png" },
+    { "src": "/img/helmet-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
