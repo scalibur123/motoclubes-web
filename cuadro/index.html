@@ -41,6 +41,7 @@ main{padding:14px 14px calc(env(safe-area-inset-bottom) + 28px);max-width:560px;
 .c .d{font-size:13px;color:var(--g);font-weight:600;margin-top:6px;line-height:1.35}
 .c.aviso{border-color:#F2C4BF;background:#FFF5F4}.c.aviso .n{color:var(--red)}
 .c.bien .n{color:var(--green)}
+.c.nueva{background:#DDF5E5;border-color:#5FBE82}.nuevo{display:inline-block;background:#1E7A3C;color:#fff;border-radius:50px;padding:3px 9px;font-size:12px;font-weight:800;margin-top:7px}
 .val{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px;text-align:center}
 .val b{display:block;font-size:24px;font-weight:800}.val span{font-size:12px;color:var(--g);font-weight:700}
 .val i{display:block;font-style:normal;font-size:11px;color:var(--gl);font-weight:600}
@@ -116,7 +117,7 @@ input{border:1px solid var(--line);border-radius:12px;padding:13px 14px;font:600
     <h2>Últimos 7 días</h2>
     <table><thead><tr><th>Día</th><th>Abren</th><th>Ruedan</th><th>Km</th><th>Altas</th><th>Web</th></tr></thead><tbody id="dias"></tbody></table>
     <div class="nota">Sin contar la cuenta oficial, las cuentas de prueba ni los robots de Google Play. «Hoy» va hasta ahora; «ayer» es el día entero.
-      Se actualiza solo cada minuto; el móvil de cada rider manda sus km cada 5. Toca un número naranja para ver quién.</div>
+      Se actualiza solo cada minuto; el móvil de cada rider manda sus km cada 5. Toca una tarjeta o un número naranja para ver quién.<br><b>En verde</b>, lo que tiene algo nuevo desde la última vez que lo miraste en este aparato. Al abrirlo, se quita. No cuentan los km ni las visitas sin cuenta a la web.</div>
   </section>
   <div id="av" class="oculto" role="dialog" aria-modal="true"><div class="cab"><span>Avisar a un rider</span><button id="av-cerrar">Cerrar</button></div><div class="p" id="av-p"></div></div>
   <div id="hoja" class="oculto" role="dialog" aria-modal="true"><div class="p"><div class="cab"><h3 id="h-tit"></h3><button id="h-cerrar" class="btn" style="width:auto;margin:0;padding:8px 16px">Cerrar</button></div><button id="h-atras" class="btn-b oculto" style="width:100%;padding:10px;margin:2px 0 6px">‹ Todos los del día</button><div id="h-pest" role="tablist"><button data-pest="ruedan">Han rodado</button><button data-pest="abren">Han abierto</button><button data-pest="altas">Altas</button><button data-pest="web">Web</button></div><div id="h-lista"></div></div></div>
@@ -155,10 +156,42 @@ async function cargarAhora() {
   }
   const l = data || [], n = l.filter(vivo).length
   AHORA = new Map(l.map((x) => [x.salida, x]))
-  $('ahora').innerHTML = `<div class="c" style="margin-bottom:12px"><div class="q">Navegando ahora${n ? ` · ${n}` : ''}</div>` +
+  if (visto) { visto.ahora = visto.ahora.filter((s) => AHORA.has(s)); guardaVisto() }
+  const nuevas = visto ? l.filter((x) => !visto.ahora.includes(x.salida)).length : 0
+  $('ahora').innerHTML = `<div class="c ${nuevas ? 'nueva' : ''}" style="margin-bottom:12px"><div class="q">Navegando ahora${n ? ` · ${n}` : ''}</div>${nuevas ? `<span class="nuevo">+${nuevas}</span>` : ''}` +
     (l.length ? l.map((x) => `<div class="r toca" data-rider="${esc(x.id)}"><div class="i"><b><i class="punto ${vivo(x) ? '' : 'no'}"></i>${esc(x.nick)}</b><span>${queHace(x)}</span><span>${desdeTxt(x)}</span></div><div class="k">${kmAhora(x)} ›</div></div>`).join('')
       : '<div class="d">Nadie en este momento.</div>') + '</div>'
 }
+// CUADRO-VERDE-1 (22-dic-2026, sí de Mario 10:55): en verde lo que tiene algo nuevo desde la última vez que lo miró; al abrirlo, se quita. Se recuerda
+// en este aparato (localStorage): cuánto había de cada cosa cuando la miró, hoy y ayer. Los km no cuentan (cambian cada 5 min).
+const VISTO = 'mc_cuadro_visto', valoran = (d) => (d.caritas || 0) + (d.aplausos || 0) + (d.favoritas || 0) + (d.estrellas || 0)
+const CUANTO = { abren: (d) => d.abren, ruedan: (d) => d.ruedan, altas: (d) => d.altas, web: (d) => d.web, coment: (d) => d.comentarios, publi: (d) => d.publicadas, valora: valoran }
+let visto = null, ULT = null
+try { visto = JSON.parse(localStorage.getItem(VISTO)) } catch { /* sin memoria: solo dura mientras está abierta */ }
+if (!visto || typeof visto !== 'object' || !visto.dias) visto = null
+const guardaVisto = () => { try { localStorage.setItem(VISTO, JSON.stringify(visto)) } catch { /* igual */ } }
+let marcado = 0
+function ponerVisto(j, pedidoA) { // `marcado`: si abrió una lista mientras esto venía, el número es de antes y no baja lo visto.
+  // La primera vez, lo de hoy es nuevo y lo de antes no. Si algo baja (se borra), baja también lo visto.
+  const antes = visto; visto = { dias: {}, escucha: antes && typeof antes.escucha === 'string' ? antes.escucha : '', ahora: antes && Array.isArray(antes.ahora) ? antes.ahora : [] }
+  j.dias.slice(0, 2).forEach((d, i) => { const v = antes ? antes.dias[d.d] || {} : null, o = visto.dias[d.d] = {}
+    for (const k in CUANTO) { const n = Number(CUANTO[k](d)) || 0; o[k] = v ? (marcado > pedidoA ? Number(v[k]) || 0 : Math.min(Number(v[k]) || 0, n)) : i ? n : 0 } })
+  guardaVisto()
+}
+function nuevoDe(k) { // cuántos nuevos hoy y ayer; se abre el día que tiene la novedad (hoy primero)
+  const [h, a] = ULT.dias, n = (d) => d && visto.dias[d.d] ? (Number(CUANTO[k](d)) || 0) - visto.dias[d.d][k] : 0
+  const hoy = n(h), ayer = n(a); return { hoy, ayer, dia: hoy <= 0 && ayer > 0 ? a.d : h.d }
+}
+function yaVisto(k, dia, n) {
+  if (!visto) return
+  marcado = Date.now()
+  if (k === 'escucha') visto.escucha = n; else if (CUANTO[k] && visto.dias[dia]) visto.dias[dia][k] = n; else return
+  guardaVisto(); if (ULT) pintar(ULT)
+}
+const chapa = (x) => x.hoy > 0 || x.ayer > 0 ? `<span class="nuevo">${[x.hoy > 0 ? `+${num(x.hoy)}` : '', x.ayer > 0 ? `+${num(x.ayer)} ayer` : ''].filter(Boolean).join(' · ')}</span>` : ''
+// Lo que se ve en la lista abierta, contado en la propia lista: eso es lo que ya ha visto.
+const enLista = { ruedan: (x) => new Set(x.map((y) => y.id)).size, abren: (x) => x.abren.filter((y) => !y.solo_web).length, altas: (x) => x.altas.length, web: (x) => x.riders.length,
+  coment: (x) => x.comentarios.length, publi: (x) => x.publicadas.length, valora: (x) => x.valoraciones.length, escucha: (x) => x.te_escuchamos.map((y) => y.hora).reduce((m, y) => !m || new Date(y) > new Date(m) ? y : m, visto ? visto.escucha : '') } // de «Te escuchamos», la hora del último que ha visto
 let pedido = 0, hojaDia = '', guardado = {}
 const falta = (e, f) => /PGRST202|Could not find/i.test(String(e.code) + e.message) ? `Falta crear la función en Supabase (${f}).` : 'No se ha podido traer. Cierra y vuelve a tocar el día.'
 const linea = (nick, l1, l2, der, cls) => `<div class="r ${cls || ''}"><div class="i"><b>${esc(nick)}</b>${l1 ? `<span>${l1}</span>` : ''}${l2 ? `<span>${l2}</span>` : ''}</div>${der ? `<div class="k">${der}</div>` : ''}</div>`
@@ -216,6 +249,16 @@ const webOri = (v) => v.origen === 'interna' ? 'desde otra página nuestra' : v.
 const webPais = (c) => { try { return new Intl.DisplayNames(['es'], { type: 'region' }).of(c) } catch { return c } }
 const webSitio = (v) => [v.ciudad, v.pais && (v.pais !== 'ES' || !v.ciudad) ? webPais(v.pais) : ''].filter(Boolean).join(', ') || 'Sitio desconocido'
 const webSeg = (s) => s == null ? '' : s < 60 ? `${s} s` : `${Math.round(s / 60)} min`
+const cita = (t) => t ? `<span style="white-space:pre-wrap;color:var(--tx)">${esc(t)}</span>` : ''
+const DONDE = { foro: 'En el foro', noticia: 'En la noticia', ruta: 'En la ruta', concentracion: 'En la concentración' }
+const deQue = (q) => q ? ` «${esc(q)}»` : ''
+const listaComent = (l) => `<div class="sep">Comentarios · ${num(l.length)}</div>` + (l.length ? l.map((y) => linea(y.nick, (DONDE[y.donde] || '') + deQue(y.que), '', horaTxt(y.hora)).replace(/<\/div><div class="k"/, () => cita(y.texto) + '</div><div class="k"')).join('') : vacio('Ninguno.'))
+const listaPubli = (l) => `<div class="sep">Rutas publicadas · ${num(l.length)}</div>` + (l.length ? l.map((y) => linea(y.nick, esc(y.que || 'Sin nombre'), y.km ? `${num(y.km)} km` : '', horaTxt(y.hora))).join('') : vacio('Ninguna.'))
+const listaValora = (l) => `<div class="sep">Valoraciones · ${num(l.length)}</div>` + (l.length ? l.map((y) => { const n = Math.max(0, Math.min(5, Number(y.valor) || 0))
+  const q = y.tipo === 'carita' ? `${esc(y.valor)} a${deQue(y.que) || ' un hilo'}` : y.tipo === 'aplauso' ? `👏 a la ruta${deQue(y.que)}` : y.tipo === 'favorita' ? `♥ a la ruta${deQue(y.que)}` : `${n ? '★'.repeat(n) + '☆'.repeat(5 - n) : 'Opinión sin estrellas'} a${deQue(y.que) || ' un sitio'}`
+  return `<div class="r"><div class="i"><b>${esc(y.nick || 'Sin firmar')}</b><span>${q}</span>${cita(y.texto)}</div><div class="k">${horaTxt(y.hora)}</div></div>` }).join('') : vacio('Ninguna.'))
+const listaEscucha = (l) => l.length ? vacio('Se contestan en la Administración.') + l.map((y) => `<div class="r"><div class="i"><b>${esc(y.nick)}</b><span>${{ incidencia: 'Incidencia', mejora: 'Mejora' }[y.tipo] || 'Mensaje'}${y.contestado ? ' · contestada, falta avisar de que está arreglada' : ''}</span>${cita(y.texto)}</div><div class="k" style="font-size:14px">${diaDe(y.hora) === diaDe(Date.now()) ? '' : mayus(diaTxt(diaDe(y.hora), false)) + '<br>'}${horaTxt(y.hora)}</div></div>`).join('') : vacio('Todo contestado.')
+const DE_LISTA = { coment: (x) => listaComent(x.comentarios || []), publi: (x) => listaPubli(x.publicadas || []), valora: (x) => listaValora(x.valoraciones || []), escucha: (x) => listaEscucha(x.te_escuchamos || []) }
 function listaWeb(x) {
   const hoy = hojaDia === diaDe(Date.now()), l = x.riders || [], v = x.visitas || []
   const rider = (y) => { const a = horaTxt(y.primera), b = horaTxt(y.ultima), ya = hoy && y.hace_min < 5
@@ -226,7 +269,7 @@ function listaWeb(x) {
 }
 // Al tocar un día (o una tarjeta) se piden sus listas una vez; cambiar de pestaña no vuelve a pedir lo que ya está.
 let hojaQue = '', hojaRider = ''
-const FUNCION = { ruedan: 'mc_admin_rodaron', web: 'mc_admin_web' }
+const FUNCION = { ruedan: 'mc_admin_rodaron', web: 'mc_admin_web', coment: 'mc_admin_lista', publi: 'mc_admin_lista', valora: 'mc_admin_lista', escucha: 'mc_admin_lista' }
 async function verDia(d, que, rider) {
   const yo = ++pedido, abierta = !$('hoja').classList.contains('oculto')
   if (hojaDia !== d || !abierta) guardado = {}
@@ -237,21 +280,22 @@ async function verDia(d, que, rider) {
     cabecera(); $('h-lista').innerHTML = vacio('Cargando…')
     const { data, error } = await sb.rpc(cual, { p_dia: d })
     if (yo !== pedido) return
-    if (error) { $('h-lista').innerHTML = vacio(falta(error, que === 'ruedan' ? 'db/cuadro_persona_2_crear.sql' : que === 'web' ? 'db/cuadro_web_2_crear.sql' : 'db/cuadro_dia_2_crear.sql')); return }
+    if (error) { $('h-lista').innerHTML = vacio(falta(error, que === 'ruedan' ? 'db/cuadro_persona_2_crear.sql' : que === 'web' ? 'db/cuadro_web_2_crear.sql' : DE_LISTA[que] ? 'db/cuadro_verde_2_crear.sql' : 'db/cuadro_dia_2_crear.sql')); return }
     guardado[cual] = data
   }
   pintarHoja(); $('h-lista').parentElement.scrollTop = 0
 }
 function cabecera() {
-  $('h-tit').textContent = mayus(diaTxt(hojaDia, true)); $('h-pest').classList.toggle('oculto', !!hojaRider); $('h-atras').classList.toggle('oculto', !hojaRider)
+  $('h-tit').textContent = hojaQue === 'escucha' ? '«Te escuchamos» por contestar' : mayus(diaTxt(hojaDia, true)); $('h-pest').classList.toggle('oculto', !!hojaRider || !!DE_LISTA[hojaQue]); $('h-atras').classList.toggle('oculto', !hojaRider)
   document.querySelectorAll('#h-pest button').forEach((b) => b.setAttribute('aria-selected', b.dataset.pest === hojaQue))
 }
 let pintadaHoy = false
 function pintarHoja() {
   cabecera(); pintadaHoy = hojaDia === diaDe(Date.now())
   const x = guardado[FUNCION[hojaQue] || 'mc_admin_dia']
-  $('h-lista').innerHTML = hojaRider ? unRider(x || [], hojaRider) : hojaQue === 'ruedan' ? listaRodaron(x || []) : hojaQue === 'web' ? listaWeb(x || {}) : hojaQue === 'abren' ? listaAbren(x.abren || [])
+  $('h-lista').innerHTML = DE_LISTA[hojaQue] ? DE_LISTA[hojaQue](x || {}) : hojaRider ? unRider(x || [], hojaRider) : hojaQue === 'ruedan' ? listaRodaron(x || []) : hojaQue === 'web' ? listaWeb(x || {}) : hojaQue === 'abren' ? listaAbren(x.abren || [])
     : (x.altas || []).length ? x.altas.map((a) => linea(a.nick, '', '', horaTxt(a.hora))).join('') : vacio('Ninguna alta.')
+  if (!hojaRider && x) try { yaVisto(hojaQue, hojaDia, enLista[hojaQue](x)) } catch { /* una lista rara no rompe la hoja */ }
 }
 // Con el cuadro a la vista: cada minuto, solo «Navegando ahora» (lo que menos pesa: BASE-MEMORIA-1); los números y la lista de hoy, cada 5 min
 // (es cuando los móviles mandan sus km) o en cuanto alguien empieza o termina. De una en una: si la base no contesta, no se amontonan.
@@ -277,6 +321,7 @@ async function cadaMinuto() {
 }
 setInterval(cadaMinuto, 60000)
 const cerrarHoja = () => { pedido++; $('hoja').classList.add('oculto') }
+$('ahora').addEventListener('click', () => { if (!visto) return; visto.ahora = [...AHORA.keys()]; guardaVisto(); const c = $('ahora').firstElementChild; if (c) { c.classList.remove('nueva'); const z = c.querySelector('.nuevo'); if (z) z.remove() } })
 $('h-cerrar').onclick = cerrarHoja
 $('h-atras').onclick = () => verDia(hojaDia, 'ruedan')
 $('hoja').onclick = (e) => { if (e.target === $('hoja')) cerrarHoja() }
@@ -404,11 +449,13 @@ $('av-cerrar').onclick = cerrarAviso
 let ultima = 0, cargandoYa = false
 async function cargar(callado) {
   if (cargandoYa) return
-  cargandoYa = true; $('actualizar').disabled = true
+  cargandoYa = true; $('actualizar').disabled = true; const t0 = Date.now()
   try {
     const { data, error } = await sb.rpc('mc_admin_cuadro')
     if (error) throw error
     ultima = Date.now(); $('fallo').classList.add('oculto')
+    ULT = data; ponerVisto(data, t0)
+    $('hora').textContent = 'A las ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' })
     pintar(data)
     await cargarAhora().catch(() => {})
   } catch (e) {
@@ -421,27 +468,26 @@ async function cargar(callado) {
   } finally { cargandoYa = false; $('actualizar').disabled = false }
 }
 
-function tarjeta(q, n, ayer, extra, cls) {
-  return `<div class="c ${cls || ''}"><div class="q">${q}</div><div class="n">${n}</div>${ayer != null ? `<div class="a">Ayer: ${ayer}</div>` : ''}${extra ? `<div class="d">${extra}</div>` : ''}</div>`
-}
 function pintar(j) {
   const h = j.dias[0], a = j.dias[1] || {}
   const semana = j.dias.reduce((s, d) => s + (d.altas || 0), 0)
   $('fecha').textContent = mayus(diaTxt(j.hoy, true))
-  $('hora').textContent = 'A las ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' })
-  const val = (d) => (d.caritas || 0) + (d.aplausos || 0) + (d.favoritas || 0) + (d.estrellas || 0)
+  // Todas se tocan: abren su lista y, si estaban en verde, se quita.
+  const t = (k, q, n, ayer, extra, cls, ver) => { const x = k === 'escucha' ? { hoy: (j.te_escuchamos_horas || []).filter((y) => !visto.escucha || new Date(y) > new Date(visto.escucha)).length, ayer: 0, dia: h.d } : nuevoDe(k)
+    return `<div data-dia="${esc(x.dia)}" data-que="${k}" class="c toca ${cls || ''} ${chapa(x) ? 'nueva' : ''}"><div class="q">${q}</div><div class="n">${n}</div>${ayer != null ? `<div class="a">Ayer: ${ayer}</div>` : ''}${chapa(x)}${extra ? `<div class="d">${extra}</div>` : ''}<div class="ver">${ver || 'Ver'} ›</div></div>` }
+  const v = nuevoDe('valora')
   $('tarjetas').innerHTML =
-    tarjeta('Han abierto la app hoy', num(h.abren), num(a.abren), `${num(h.abren_ios)} iPhone · ${num(h.abren_android)} Android<div class="ver">Ver quién ›</div>`, 'toca').replace('<div class="c', `<div data-dia="${esc(h.d)}" data-que="abren" class="c`) +
-    tarjeta('Han rodado hoy', `${num(h.ruedan)} <small>riders</small>`, `${num(a.ruedan)} · ${num(a.km)} km`, `${num(h.km)} km entre todos<div class="ver">Ver quién ›</div>`, 'toca').replace('<div class="c', `<div data-dia="${esc(h.d)}" class="c`) +
-    tarjeta('Riders con cuenta', num(j.riders), null, `Altas hoy: <b>${num(h.altas)}</b> · ayer: ${num(a.altas)}<br>En 7 días: ${num(semana)}`) +
-    tarjeta('«Te escuchamos» por contestar', num(j.te_escuchamos), null, j.te_escuchamos ? 'Están en la Administración.' : 'Todo contestado.', j.te_escuchamos ? 'aviso' : 'bien') +
-    `<div class="c ancha"><div class="q">Valoraciones hoy · ${num(val(h))} <span style="color:var(--gl)">(ayer ${num(val(a))})</span></div>
+    t('abren', 'Han abierto la app hoy', num(h.abren), num(a.abren), `${num(h.abren_ios)} iPhone · ${num(h.abren_android)} Android`, '', 'Ver quién') +
+    t('ruedan', 'Han rodado hoy', `${num(h.ruedan)} <small>riders</small>`, `${num(a.ruedan)} · ${num(a.km)} km`, `${num(h.km)} km entre todos`, '', 'Ver quién') +
+    t('altas', 'Riders con cuenta', num(j.riders), null, `Altas hoy: <b>${num(h.altas)}</b> · ayer: ${num(a.altas)}<br>En 7 días: ${num(semana)}`, '', 'Ver las altas') +
+    t('escucha', '«Te escuchamos» por contestar', num(j.te_escuchamos), null, j.te_escuchamos ? 'Se contestan en la Administración.' : 'Todo contestado.', j.te_escuchamos ? 'aviso' : 'bien') +
+    `<div data-dia="${esc(v.dia)}" data-que="valora" class="c ancha toca ${chapa(v) ? 'nueva' : ''}"><div class="q">Valoraciones hoy · ${num(valoran(h))} <span style="color:var(--gl)">(ayer ${num(valoran(a))})</span></div>${chapa(v)}
       <div class="val"><div><b>${num(h.caritas)}</b><span>Caritas</span><i>ayer ${num(a.caritas)}</i></div><div><b>${num(h.aplausos)}</b><span>Aplausos</span><i>ayer ${num(a.aplausos)}</i></div>
       <div><b>${num(h.favoritas)}</b><span>♥ Rutas</span><i>ayer ${num(a.favoritas)}</i></div><div><b>${num(h.estrellas)}</b><span>Estrellas</span><i>${h.estrellas ? 'media ' + String(h.estrellas_media).replace('.', ',') : 'ayer ' + num(a.estrellas)}</i></div></div>
-      <div class="d" style="font-size:12px;color:var(--gl)">Caritas: en noticias, vídeos y foro · Aplausos y ♥: a rutas · Estrellas: a sitios Rider Friendly</div></div>` +
-    tarjeta('Comentarios hoy', num(h.comentarios), num(a.comentarios), 'Foro, noticias, rutas y concentraciones') +
-    tarjeta('Rutas publicadas hoy', num(h.publicadas), num(a.publicadas), 'Las que los riders hacen públicas') +
-    tarjeta('En la web hoy', num(h.web), num(a.web), 'Riders en el planificador del ordenador<div class="ver">Ver quién, y las visitas a motoclubes.es ›</div>', 'ancha toca').replace('<div class="c', `<div data-dia="${esc(h.d)}" data-que="web" class="c`)
+      <div class="d" style="font-size:12px;color:var(--gl)">Caritas: en noticias, vídeos y foro · Aplausos y ♥: a rutas · Estrellas: a sitios Rider Friendly</div><div class="ver">Ver quién ›</div></div>` +
+    t('coment', 'Comentarios hoy', num(h.comentarios), num(a.comentarios), 'Foro, noticias, rutas y concentraciones') +
+    t('publi', 'Rutas publicadas hoy', num(h.publicadas), num(a.publicadas), 'Las que los riders hacen públicas') +
+    t('web', 'En la web hoy', num(h.web), num(a.web), 'Riders en el planificador del ordenador', 'ancha', 'Ver quién, y las visitas a motoclubes.es')
   $('dias').innerHTML = j.dias.map((d, i) => `<tr data-dia="${esc(d.d)}" class="toca ${i === 0 ? 'hoy' : ''}"><td>${i === 0 ? 'Hoy' : i === 1 ? 'Ayer' : mayus(diaTxt(d.d, false))}</td><td data-que="abren">${num(d.abren)}</td><td data-que="ruedan">${num(d.ruedan)}</td><td>${num(d.km)}</td><td data-que="altas">${num(d.altas)}</td><td data-que="web">${num(d.web)}</td></tr>`).join('')
 }
 
