@@ -116,10 +116,10 @@ input{border:1px solid var(--line);border-radius:12px;padding:13px 14px;font:600
     <h2>Últimos 7 días</h2>
     <table><thead><tr><th>Día</th><th>Abren</th><th>Ruedan</th><th>Km</th><th>Altas</th><th>Web</th></tr></thead><tbody id="dias"></tbody></table>
     <div class="nota">Sin contar la cuenta oficial, las cuentas de prueba ni los robots de Google Play. «Hoy» va hasta ahora; «ayer» es el día entero.
-      Tira hacia abajo para actualizar. Toca un número naranja para ver quién.</div>
+      Se actualiza solo cada minuto; el móvil de cada rider manda sus km cada 5. Toca un número naranja para ver quién.</div>
   </section>
   <div id="av" class="oculto" role="dialog" aria-modal="true"><div class="cab"><span>Avisar a un rider</span><button id="av-cerrar">Cerrar</button></div><div class="p" id="av-p"></div></div>
-  <div id="hoja" class="oculto" role="dialog" aria-modal="true"><div class="p"><div class="cab"><h3 id="h-tit"></h3><button id="h-cerrar" class="btn" style="width:auto;margin:0;padding:8px 16px">Cerrar</button></div><div id="h-pest" role="tablist"><button data-pest="ruedan">Han rodado</button><button data-pest="abren">Han abierto</button><button data-pest="altas">Altas</button></div><div id="h-lista"></div></div></div>
+  <div id="hoja" class="oculto" role="dialog" aria-modal="true"><div class="p"><div class="cab"><h3 id="h-tit"></h3><button id="h-cerrar" class="btn" style="width:auto;margin:0;padding:8px 16px">Cerrar</button></div><button id="h-atras" class="btn-b oculto" style="width:100%;padding:10px;margin:2px 0 6px">‹ Todos los del día</button><div id="h-pest" role="tablist"><button data-pest="ruedan">Han rodado</button><button data-pest="abren">Han abierto</button><button data-pest="altas">Altas</button></div><div id="h-lista"></div></div></div>
   <div id="cargando" class="cargando">Cargando…</div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -138,35 +138,61 @@ const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&':
 const horaTxt = (t) => new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' })
 const diaDe = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' })
 const rato = (m) => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`
+// CUADRO-PERSONA-1 (22-dic-2026, sí de Mario 10:00): por PERSONA. Qué hace ahora (punto verde) y qué ha terminado. Tocar a alguien, arriba o en la
+// lista, abre lo suyo. AHORA = lo último que dijo mc_admin_rodando, por salida.
+let AHORA = new Map()
+const vivo = (x) => x.hace_min < 12
+const kmAhora = (x) => x.km > 0 ? `${num(x.km)} km` : '<span style="font-weight:600;font-size:13px;color:var(--g)">Acaba de empezar</span>'
+const queHace = (x) => x.graba ? 'Grabando una ruta' : !x.ruta ? 'Navegando' : (x.suelto ? 'Va a ' : '') + esc(x.ruta)
+const desdeTxt = (x) => { const d = diaDe(x.desde); return `Desde las ${horaTxt(x.desde)}${d === diaDe(Date.now()) ? '' : ' del ' + diaTxt(d, false)}${vivo(x) ? '' : ` · última señal hace ${rato(x.hace_min)}`}` }
 async function cargarAhora() {
   const { data, error } = await sb.rpc('mc_admin_rodando')
   if (error) {
-    const falta = /PGRST202|Could not find/i.test(String(error.code) + error.message)
-    $('ahora').innerHTML = falta ? '' : '<div class="c" style="margin-bottom:12px"><div class="q">Navegando ahora</div><div class="d">No se ha podido mirar. Tira hacia abajo.</div></div>'
+    AHORA = new Map() // sin dato, nadie sale como «AHORA»
+    const sinFuncion = /PGRST202|Could not find/i.test(String(error.code) + error.message)
+    $('ahora').innerHTML = sinFuncion ? '' : '<div class="c" style="margin-bottom:12px"><div class="q">Navegando ahora</div><div class="d">No se ha podido mirar. Tira hacia abajo.</div></div>'
     return
   }
-  const l = data || [], vivos = l.filter((x) => x.hace_min <= 12), hoy = diaDe(Date.now())
-  ahoraVivos = new Set(vivos.map((x) => x.nick))
-  $('ahora').innerHTML = `<div class="c" style="margin-bottom:12px"><div class="q">Navegando ahora${vivos.length ? ` · ${vivos.length}` : ''}</div>` +
-    (l.length ? l.map((x) => { const v = x.hace_min <= 12, d = diaDe(x.desde)
-      return `<div class="r"><div class="i"><b><i class="punto ${v ? '' : 'no'}"></i>${esc(x.nick)}</b><span>${esc(x.ruta || 'Sin nombre')}${x.graba ? ' · grabando' : ''}</span><span>Desde las ${horaTxt(x.desde)}${d === hoy ? '' : ' del ' + diaTxt(d, false)}${v ? '' : ` · última señal hace ${rato(x.hace_min)}`}</span></div><div class="k">${num(x.km)} km</div></div>` }).join('')
+  const l = data || [], n = l.filter(vivo).length
+  AHORA = new Map(l.map((x) => [x.salida, x]))
+  $('ahora').innerHTML = `<div class="c" style="margin-bottom:12px"><div class="q">Navegando ahora${n ? ` · ${n}` : ''}</div>` +
+    (l.length ? l.map((x) => `<div class="r toca" data-rider="${esc(x.id)}"><div class="i"><b><i class="punto ${vivo(x) ? '' : 'no'}"></i>${esc(x.nick)}</b><span>${queHace(x)}</span><span>${desdeTxt(x)}</span></div><div class="k">${kmAhora(x)} ›</div></div>`).join('')
       : '<div class="d">Nadie en este momento.</div>') + '</div>'
 }
 let pedido = 0, hojaDia = '', guardado = {}
 const falta = (e, f) => /PGRST202|Could not find/i.test(String(e.code) + e.message) ? `Falta crear la función en Supabase (${f}).` : 'No se ha podido traer. Cierra y vuelve a tocar el día.'
 const linea = (nick, l1, l2, der, cls) => `<div class="r ${cls || ''}"><div class="i"><b>${esc(nick)}</b>${l1 ? `<span>${l1}</span>` : ''}${l2 ? `<span>${l2}</span>` : ''}</div>${der ? `<div class="k">${der}</div>` : ''}</div>`
 const vacio = (t) => `<div class="d">${t}</div>`
-// CUADRO-POR-RIDER-1 (22-dic-2026, Mario: «un poco raro verlo así»): una línea por rider con todos sus km del día, y sus salidas debajo.
-let ahoraVivos = new Set()
+// Las salidas de un día, por rider. Hoy se le añade lo de ahora si empezó antes de medianoche o acaba de empezar.
+function porRider(l) {
+  const r = new Map(), hoy = hojaDia === diaDe(Date.now()), t = (x) => new Date(x.desde).getTime()
+  const mete = (id, nick, x) => { if (!r.has(id)) r.set(id, { id, nick, km: 0, ahora: null, hechas: [] }); const y = r.get(id), a = hoy && AHORA.get(x.salida)
+    if (a && !y.ahora) { y.ahora = a; y.km += Math.max(a.km, x.km) } else { y.km += x.km; y.hechas.push(x) } }
+  for (const x of l) mete(x.id, x.nick, x)
+  if (hoy) for (const a of AHORA.values()) if (![...r.values()].some((y) => y.ahora && y.ahora.salida === a.salida)) mete(a.id, a.nick, a)
+  const todos = [...r.values()], ult = (y) => y.ahora ? 1e15 + t(y.ahora) : Math.max(...y.hechas.map(t))
+  for (const y of todos) y.hechas.sort((a, b) => t(b) - t(a))
+  return todos.sort((a, b) => ult(b) - ult(a))
+}
+const ahoraCaja = (a) => `<div class="s"><i class="punto ${vivo(a) ? '' : 'no'}" style="margin-top:6px"></i><span class="t"><b>${vivo(a) ? 'AHORA' : 'SIN SEÑAL'}</b> · ${queHace(a)}<br>${desdeTxt(a)}</span><span class="m">${kmAhora(a)}</span></div>`
+const kmDia = (y) => y.km > 0 ? num(y.km) + ' km' : ''
+const cuantas = (n) => `${n} ${n === 1 ? 'trayecto terminado' : 'trayectos terminados'}`
+const suma = (l) => l.reduce((k, x) => k + x.km, 0)
 function listaRodaron(l) {
-  const r = new Map(), hoy = hojaDia === diaDe(Date.now())
-  for (const x of l) { if (!r.has(x.id)) r.set(x.id, { nick: x.nick, km: 0, s: [] }); const y = r.get(x.id); y.km += x.km; y.s.push(x) }
-  const t = (x) => new Date(x.desde).getTime(), todos = [...r.values()]
-  for (const y of todos) { y.s.sort((a, b) => t(b) - t(a)); y.vivo = hoy && ahoraVivos.has(y.nick) }
-  todos.sort((a, b) => b.vivo - a.vivo || t(b.s[0]) - t(a.s[0]))
+  const todos = porRider(l)
   if (!todos.length) return vacio('Ninguna salida.')
-  return todos.map((y) => `<div class="rd"><div class="r"><div class="i"><b>${esc(y.nick)} <span class="avisa" style="display:inline;font-size:13px" data-avisar="${esc(y.nick)}">Avisar</span></b>${y.vivo ? '<span><i class="punto"></i>Navegando ahora</span>' : ''}</div><div class="k">${num(y.km)} km</div></div>` +
-    y.s.map((x) => `<div class="s"><span class="h">${horaTxt(x.desde)}</span><span class="t">${x.borrada ? 'Ruta borrada' : esc(x.ruta || 'Sin nombre')}${x.min ? ` · ${rato(x.min)}` : ''}</span><span class="m">${num(x.km)} km</span></div>`).join('') + '</div>').join('')
+  return todos.map((y) => `<div class="rd toca" data-rider="${esc(y.id)}"><div class="r"><div class="i"><b>${esc(y.nick)}</b></div><div class="k">${kmDia(y)} ›</div></div>` +
+    (y.ahora ? ahoraCaja(y.ahora) : '') +
+    (y.hechas.length ? `<div class="s"><span class="t">✓ ${y.hechas.length === 1 ? esc(y.hechas[0].borrada ? 'Ruta borrada' : y.hechas[0].ruta || 'Sin nombre') : cuantas(y.hechas.length)}</span>${y.ahora ? `<span class="m">${num(suma(y.hechas))} km</span>` : ''}</div>` : '') + '</div>').join('')
+}
+function unRider(l, id) {
+  const y = porRider(l).find((z) => z.id === id)
+  if (!y) return vacio('Este día no ha rodado.')
+  const fila = (x) => { const fin = new Date(new Date(x.desde).getTime() + (x.min || 0) * 60000)
+    return `<div class="s"><span class="h">${horaTxt(x.desde)}${x.min && !x.graba ? ' – ' + horaTxt(fin) : ''}</span><span class="t">${x.borrada ? 'Ruta borrada' : esc(x.ruta || 'Sin nombre')}${x.sin_cerrar ? ' <i>(sin cerrar)</i>' : ''}<br><small>${x.min ? rato(x.min) : ''}</small></span><span class="m">${num(x.km)} km</span></div>` }
+  return `<div class="rd" style="border:0"><div class="r"><div class="i"><b style="font-size:20px">${esc(y.nick)}</b></div><div class="k" style="font-size:18px">${kmDia(y)}</div></div></div>` +
+    (y.ahora ? ahoraCaja(y.ahora) : '') + (y.hechas.length ? `<div class="sep">✓ YA TERMINADOS${y.hechas.length > 1 ? ` · ${num(suma(y.hechas))} km` : ''}</div>${y.hechas.map(fila).join('')}` : '') +
+    `<button class="btn" style="width:100%;margin-top:18px" data-avisar="${esc(y.nick)}">📣 Avisar a ${esc(y.nick)}</button>`
 }
 const MOVIL = { ios: 'iPhone', android: 'Android', web: 'ordenador (web)', otro: 'otro' }
 function listaAbren(l) {
@@ -175,29 +201,59 @@ function listaAbren(l) {
   return (si.length ? si.map(fila).join('') : vacio('Nadie.')) + (no.length ? `<div class="sep">Solo en el ordenador (web): no cuentan en el número</div><div class="gris">${no.map(fila).join('')}</div>` : '')
 }
 // Al tocar un día (o una tarjeta) se piden sus listas una vez; cambiar de pestaña no vuelve a pedir lo que ya está.
-async function verDia(d, que) {
-  const yo = ++pedido
-  if (hojaDia !== d || $('hoja').classList.contains('oculto')) guardado = {}
-  hojaDia = d
-  $('h-tit').textContent = mayus(diaTxt(d, true)); $('hoja').classList.remove('oculto')
-  document.querySelectorAll('#h-pest button').forEach((b) => b.setAttribute('aria-selected', b.dataset.pest === que))
+let hojaQue = '', hojaRider = ''
+async function verDia(d, que, rider) {
+  const yo = ++pedido, abierta = !$('hoja').classList.contains('oculto')
+  if (hojaDia !== d || !abierta) guardado = {}
+  hojaDia = d; hojaQue = que; hojaRider = rider || ''
+  $('hoja').classList.remove('oculto')
   const cual = que === 'ruedan' ? 'mc_admin_rodaron' : 'mc_admin_dia'
   if (!guardado[cual]) {
-    $('h-lista').innerHTML = vacio('Cargando…')
+    cabecera(); $('h-lista').innerHTML = vacio('Cargando…')
     const { data, error } = await sb.rpc(cual, { p_dia: d })
     if (yo !== pedido) return
-    if (error) { $('h-lista').innerHTML = vacio(falta(error, que === 'ruedan' ? 'db/cuadro_quien_2_crear.sql' : 'db/cuadro_dia_2_crear.sql')); return }
+    if (error) { $('h-lista').innerHTML = vacio(falta(error, que === 'ruedan' ? 'db/cuadro_persona_2_crear.sql' : 'db/cuadro_dia_2_crear.sql')); return }
     guardado[cual] = data
   }
-  const x = guardado[cual]
-  $('h-lista').innerHTML = que === 'ruedan' ? listaRodaron(x || []) : que === 'abren' ? listaAbren(x.abren || [])
-    : (x.altas || []).length ? x.altas.map((a) => linea(a.nick, '', '', horaTxt(a.hora))).join('') : vacio('Ninguna alta.')
-  $('h-lista').parentElement.scrollTop = 0
+  pintarHoja(); $('h-lista').parentElement.scrollTop = 0
 }
+function cabecera() {
+  $('h-tit').textContent = mayus(diaTxt(hojaDia, true)); $('h-pest').classList.toggle('oculto', !!hojaRider); $('h-atras').classList.toggle('oculto', !hojaRider)
+  document.querySelectorAll('#h-pest button').forEach((b) => b.setAttribute('aria-selected', b.dataset.pest === hojaQue))
+}
+function pintarHoja() {
+  cabecera()
+  const x = guardado[hojaQue === 'ruedan' ? 'mc_admin_rodaron' : 'mc_admin_dia']
+  $('h-lista').innerHTML = hojaRider ? unRider(x || [], hojaRider) : hojaQue === 'ruedan' ? listaRodaron(x || []) : hojaQue === 'abren' ? listaAbren(x.abren || [])
+    : (x.altas || []).length ? x.altas.map((a) => linea(a.nick, '', '', horaTxt(a.hora))).join('') : vacio('Ninguna alta.')
+}
+// Con el cuadro a la vista: cada minuto, solo «Navegando ahora» (lo que menos pesa: BASE-MEMORIA-1); los números y la lista de hoy, cada 5 min
+// (es cuando los móviles mandan sus km) o en cuanto alguien empieza o termina. De una en una: si la base no contesta, no se amontonan.
+let enMinuto = false
+async function cadaMinuto() {
+  if (enMinuto || cargandoYa || document.visibilityState !== 'visible' || $('cuadro').classList.contains('oculto') || !$('av').classList.contains('oculto')) return
+  enMinuto = true
+  try {
+    const quienes = () => [...AHORA.keys()].sort().join(), antes = quienes()
+    let todo = Date.now() - ultima > 290000
+    if (!todo) { await cargarAhora(); todo = quienes() !== antes }
+    if (todo) { const u = ultima; await cargar(true); if (ultima === u) return }
+    if ($('hoja').classList.contains('oculto') || hojaQue !== 'ruedan' || hojaDia !== diaDe(Date.now()) || !guardado.mc_admin_rodaron) return
+    if (todo) {
+      const yo = pedido, { data, error } = await sb.rpc('mc_admin_rodaron', { p_dia: hojaDia })
+      if (error || yo !== pedido || $('hoja').classList.contains('oculto')) return
+      guardado.mc_admin_rodaron = data
+    }
+    const p = $('h-lista').parentElement, y = p.scrollTop; pintarHoja(); p.scrollTop = y
+  } catch { /* sin red: al minuto siguiente */ } finally { enMinuto = false }
+}
+setInterval(cadaMinuto, 60000)
 const cerrarHoja = () => { pedido++; $('hoja').classList.add('oculto') }
 $('h-cerrar').onclick = cerrarHoja
+$('h-atras').onclick = () => verDia(hojaDia, 'ruedan')
 $('hoja').onclick = (e) => { if (e.target === $('hoja')) cerrarHoja() }
 document.addEventListener('click', (e) => { const v = e.target.closest('[data-avisar]'); if (v) { cerrarHoja(); return abrirAviso(v.dataset.avisar) }
+  const q = e.target.closest('[data-rider]'); if (q) return verDia($('hoja').contains(q) ? hojaDia : diaDe(Date.now()), 'ruedan', q.dataset.rider)
   const p = e.target.closest('[data-pest]'); if (p) return verDia(hojaDia, p.dataset.pest)
   const b = e.target.closest('[data-dia]'); if (b) verDia(b.dataset.dia, (e.target.closest('[data-que]') || b).dataset.que || 'ruedan') })
 
@@ -318,7 +374,7 @@ $('b-avisar').onclick = () => abrirAviso()
 $('av-cerrar').onclick = cerrarAviso
 
 let ultima = 0, cargandoYa = false
-async function cargar() {
+async function cargar(callado) {
   if (cargandoYa) return
   cargandoYa = true; $('actualizar').disabled = true
   try {
@@ -328,6 +384,7 @@ async function cargar() {
     pintar(data)
     await cargarAhora().catch(() => {})
   } catch (e) {
+    if (callado) return // el de cada minuto: si falla, se queda lo de antes con su hora; a la próxima
     const m = String(e && (e.message || e.code) || e)
     $('fallo').textContent = /mc_admin_cuadro|function|PGRST202/i.test(m) && !/SOLO_ADMIN/.test(m)
       ? 'Falta crear la función del cuadro en Supabase (db/cuadro_2_crear.sql).'
