@@ -73,6 +73,10 @@ input{border:1px solid var(--line);border-radius:12px;padding:13px 14px;font:600
   #hoja.oculto { display: none }
   #hoja .p { background: var(--card); color: var(--tx); width: 100%; max-height: 85vh; overflow-y: auto; border-radius: 18px 18px 0 0; padding: 18px 18px calc(24px + env(safe-area-inset-bottom)); box-sizing: border-box }
   #hoja h3 { margin: 0; font-size: 18px } #hoja .cab { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px }
+  #h-pest { display: flex; gap: 8px; margin: 4px 0 6px } #h-pest button { flex: 1; border: 1px solid var(--line); background: #fff; color: var(--g); border-radius: 50px; padding: 10px 4px; font: 700 13px Manrope, sans-serif } #h-pest button[aria-selected=true] { background: #0E0E0E; color: #fff; border-color: #0E0E0E }
+  td[data-que] { color: #C2540A }
+  .rd { border-top: 1px solid rgba(128,128,128,.25); padding: 4px 0 12px } .rd:first-child { border-top: 0 } .rd .r { padding: 8px 0 6px; font-size: 16px }
+  .s { display: flex; gap: 10px; font-size: 14px; line-height: 1.35; padding: 4px 0; color: var(--g) } .s .h { font-variant-numeric: tabular-nums; font-weight: 700 } .s .t { flex: 1; min-width: 0; overflow-wrap: anywhere } .s .m { white-space: nowrap; font-weight: 600 }
   #hoja .gris { opacity: .65 } #hoja .sep { font-size: 13px; color: var(--g); margin: 14px 0 0; font-weight: 600 }
 </style>
 </head>
@@ -97,9 +101,9 @@ input{border:1px solid var(--line);border-radius:12px;padding:13px 14px;font:600
     <h2>Últimos 7 días</h2>
     <table><thead><tr><th>Día</th><th>Abren</th><th>Ruedan</th><th>Km</th><th>Altas</th><th>Web</th></tr></thead><tbody id="dias"></tbody></table>
     <div class="nota">Sin contar la cuenta oficial, las cuentas de prueba ni los robots de Google Play. «Hoy» va hasta ahora; «ayer» es el día entero.
-      Tira hacia abajo para actualizar. Toca un día para ver quién rodó.</div>
+      Tira hacia abajo para actualizar. Toca un número naranja para ver quién.</div>
   </section>
-  <div id="hoja" class="oculto" role="dialog" aria-modal="true"><div class="p"><div class="cab"><h3 id="h-tit"></h3><button id="h-cerrar" class="btn" style="width:auto;margin:0;padding:8px 16px">Cerrar</button></div><div id="h-lista"></div></div></div>
+  <div id="hoja" class="oculto" role="dialog" aria-modal="true"><div class="p"><div class="cab"><h3 id="h-tit"></h3><button id="h-cerrar" class="btn" style="width:auto;margin:0;padding:8px 16px">Cerrar</button></div><div id="h-pest" role="tablist"><button data-pest="ruedan">Han rodado</button><button data-pest="abren">Han abierto</button><button data-pest="altas">Altas</button></div><div id="h-lista"></div></div></div>
   <div id="cargando" class="cargando">Cargando…</div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -126,27 +130,59 @@ async function cargarAhora() {
     return
   }
   const l = data || [], vivos = l.filter((x) => x.hace_min <= 12), hoy = diaDe(Date.now())
+  ahoraVivos = new Set(vivos.map((x) => x.nick))
   $('ahora').innerHTML = `<div class="c" style="margin-bottom:12px"><div class="q">Navegando ahora${vivos.length ? ` · ${vivos.length}` : ''}</div>` +
     (l.length ? l.map((x) => { const v = x.hace_min <= 12, d = diaDe(x.desde)
       return `<div class="r"><div class="i"><b><i class="punto ${v ? '' : 'no'}"></i>${esc(x.nick)}</b><span>${esc(x.ruta || 'Sin nombre')}${x.graba ? ' · grabando' : ''}</span><span>Desde las ${horaTxt(x.desde)}${d === hoy ? '' : ' del ' + diaTxt(d, false)}${v ? '' : ` · última señal hace ${rato(x.hace_min)}`}</span></div><div class="k">${num(x.km)} km</div></div>` }).join('')
       : '<div class="d">Nadie en este momento.</div>') + '</div>'
 }
-let pedido = 0
-async function verDia(d) {
+let pedido = 0, hojaDia = '', guardado = {}
+const falta = (e, f) => /PGRST202|Could not find/i.test(String(e.code) + e.message) ? `Falta crear la función en Supabase (${f}).` : 'No se ha podido traer. Cierra y vuelve a tocar el día.'
+const linea = (nick, l1, l2, der, cls) => `<div class="r ${cls || ''}"><div class="i"><b>${esc(nick)}</b>${l1 ? `<span>${l1}</span>` : ''}${l2 ? `<span>${l2}</span>` : ''}</div>${der ? `<div class="k">${der}</div>` : ''}</div>`
+const vacio = (t) => `<div class="d">${t}</div>`
+// CUADRO-POR-RIDER-1 (22-dic-2026, Mario: «un poco raro verlo así»): una línea por rider con todos sus km del día, y sus salidas debajo.
+let ahoraVivos = new Set()
+function listaRodaron(l) {
+  const r = new Map(), hoy = hojaDia === diaDe(Date.now())
+  for (const x of l) { if (!r.has(x.id)) r.set(x.id, { nick: x.nick, km: 0, s: [] }); const y = r.get(x.id); y.km += x.km; y.s.push(x) }
+  const t = (x) => new Date(x.desde).getTime(), todos = [...r.values()]
+  for (const y of todos) { y.s.sort((a, b) => t(b) - t(a)); y.vivo = hoy && ahoraVivos.has(y.nick) }
+  todos.sort((a, b) => b.vivo - a.vivo || t(b.s[0]) - t(a.s[0]))
+  if (!todos.length) return vacio('Ninguna salida.')
+  return todos.map((y) => `<div class="rd"><div class="r"><div class="i"><b>${esc(y.nick)}</b>${y.vivo ? '<span><i class="punto"></i>Navegando ahora</span>' : ''}</div><div class="k">${num(y.km)} km</div></div>` +
+    y.s.map((x) => `<div class="s"><span class="h">${horaTxt(x.desde)}</span><span class="t">${x.borrada ? 'Ruta borrada' : esc(x.ruta || 'Sin nombre')}${x.min ? ` · ${rato(x.min)}` : ''}</span><span class="m">${num(x.km)} km</span></div>`).join('') + '</div>').join('')
+}
+const MOVIL = { ios: 'iPhone', android: 'Android', web: 'ordenador (web)', otro: 'otro' }
+function listaAbren(l) {
+  const fila = (x) => { const a = horaTxt(x.primera), b = horaTxt(x.ultima); return linea(x.nick, x.donde.map((d) => MOVIL[d] || esc(d)).join(' y '), '', a === b ? a : `${a} – ${b}`) }
+  const si = l.filter((x) => !x.solo_web), no = l.filter((x) => x.solo_web)
+  return (si.length ? si.map(fila).join('') : vacio('Nadie.')) + (no.length ? `<div class="sep">Solo en el ordenador (web): no cuentan en el número</div><div class="gris">${no.map(fila).join('')}</div>` : '')
+}
+// Al tocar un día (o una tarjeta) se piden sus listas una vez; cambiar de pestaña no vuelve a pedir lo que ya está.
+async function verDia(d, que) {
   const yo = ++pedido
-  $('h-tit').textContent = 'Han rodado · ' + diaTxt(d, true); $('h-lista').innerHTML = '<div class="d">Cargando…</div>'; $('hoja').classList.remove('oculto')
-  const { data, error } = await sb.rpc('mc_admin_rodaron', { p_dia: d })
-  if (yo !== pedido) return
-  if (error) { $('h-lista').innerHTML = `<div class="d">${/PGRST202|Could not find/i.test(String(error.code) + error.message) ? 'Falta crear la función en Supabase (db/cuadro_quien_2_crear.sql).' : 'No se ha podido traer. Cierra y vuelve a tocar el día.'}</div>`; return }
-  const fila = (x) => `<div class="r"><div class="i"><b>${esc(x.nick)}</b><span>${x.borrada ? 'Ruta borrada' : esc(x.ruta || 'Sin nombre')}</span><span>A las ${horaTxt(x.desde)}${x.min ? ' · ' + rato(x.min) : ''}</span></div><div class="k">${num(x.km)} km</div></div>`
-  const l = data || [], si = l.filter((x) => !x.recado), no = l.filter((x) => x.recado)
-  $('h-lista').innerHTML = (si.length ? si.map(fila).join('') : '<div class="d">Ninguna salida.</div>') +
-    (no.length ? `<div class="sep">Trayectos de Recientes (Casa, Trabajo…): no cuentan en el número</div><div class="gris">${no.map(fila).join('')}</div>` : '')
+  if (hojaDia !== d || $('hoja').classList.contains('oculto')) guardado = {}
+  hojaDia = d
+  $('h-tit').textContent = mayus(diaTxt(d, true)); $('hoja').classList.remove('oculto')
+  document.querySelectorAll('#h-pest button').forEach((b) => b.setAttribute('aria-selected', b.dataset.pest === que))
+  const cual = que === 'ruedan' ? 'mc_admin_rodaron' : 'mc_admin_dia'
+  if (!guardado[cual]) {
+    $('h-lista').innerHTML = vacio('Cargando…')
+    const { data, error } = await sb.rpc(cual, { p_dia: d })
+    if (yo !== pedido) return
+    if (error) { $('h-lista').innerHTML = vacio(falta(error, que === 'ruedan' ? 'db/cuadro_quien_2_crear.sql' : 'db/cuadro_dia_2_crear.sql')); return }
+    guardado[cual] = data
+  }
+  const x = guardado[cual]
+  $('h-lista').innerHTML = que === 'ruedan' ? listaRodaron(x || []) : que === 'abren' ? listaAbren(x.abren || [])
+    : (x.altas || []).length ? x.altas.map((a) => linea(a.nick, '', '', horaTxt(a.hora))).join('') : vacio('Ninguna alta.')
+  $('h-lista').parentElement.scrollTop = 0
 }
 const cerrarHoja = () => { pedido++; $('hoja').classList.add('oculto') }
 $('h-cerrar').onclick = cerrarHoja
 $('hoja').onclick = (e) => { if (e.target === $('hoja')) cerrarHoja() }
-document.addEventListener('click', (e) => { const b = e.target.closest('[data-dia]'); if (b) verDia(b.dataset.dia) })
+document.addEventListener('click', (e) => { const p = e.target.closest('[data-pest]'); if (p) return verDia(hojaDia, p.dataset.pest)
+  const b = e.target.closest('[data-dia]'); if (b) verDia(b.dataset.dia, (e.target.closest('[data-que]') || b).dataset.que || 'ruedan') })
 
 let ultima = 0, cargandoYa = false
 async function cargar() {
@@ -177,7 +213,7 @@ function pintar(j) {
   $('hora').textContent = 'A las ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' })
   const val = (d) => (d.caritas || 0) + (d.aplausos || 0) + (d.favoritas || 0) + (d.estrellas || 0)
   $('tarjetas').innerHTML =
-    tarjeta('Han abierto la app hoy', num(h.abren), num(a.abren), `${num(h.abren_ios)} iPhone · ${num(h.abren_android)} Android`) +
+    tarjeta('Han abierto la app hoy', num(h.abren), num(a.abren), `${num(h.abren_ios)} iPhone · ${num(h.abren_android)} Android<div class="ver">Ver quién ›</div>`, 'toca').replace('<div class="c', `<div data-dia="${esc(h.d)}" data-que="abren" class="c`) +
     tarjeta('Han rodado hoy', `${num(h.ruedan)} <small>riders</small>`, `${num(a.ruedan)} · ${num(a.km)} km`, `${num(h.km)} km entre todos<div class="ver">Ver quién ›</div>`, 'toca').replace('<div class="c', `<div data-dia="${esc(h.d)}" class="c`) +
     tarjeta('Riders con cuenta', num(j.riders), null, `Altas hoy: <b>${num(h.altas)}</b> · ayer: ${num(a.altas)}<br>En 7 días: ${num(semana)}`) +
     tarjeta('«Te escuchamos» por contestar', num(j.te_escuchamos), null, j.te_escuchamos ? 'Están en la Administración.' : 'Todo contestado.', j.te_escuchamos ? 'aviso' : 'bien') +
@@ -188,15 +224,17 @@ function pintar(j) {
     tarjeta('Comentarios hoy', num(h.comentarios), num(a.comentarios), 'Foro, noticias, rutas y concentraciones') +
     tarjeta('Rutas publicadas hoy', num(h.publicadas), num(a.publicadas), 'Las que los riders hacen públicas') +
     tarjeta('En la web hoy', num(h.web), num(a.web), 'Riders en el planificador del ordenador', 'ancha')
-  $('dias').innerHTML = j.dias.map((d, i) => `<tr data-dia="${esc(d.d)}" class="toca ${i === 0 ? 'hoy' : ''}"><td>${i === 0 ? 'Hoy' : i === 1 ? 'Ayer' : mayus(diaTxt(d.d, false))}</td><td>${num(d.abren)}</td><td>${num(d.ruedan)}</td><td>${num(d.km)}</td><td>${num(d.altas)}</td><td>${num(d.web)}</td></tr>`).join('')
+  $('dias').innerHTML = j.dias.map((d, i) => `<tr data-dia="${esc(d.d)}" class="toca ${i === 0 ? 'hoy' : ''}"><td>${i === 0 ? 'Hoy' : i === 1 ? 'Ayer' : mayus(diaTxt(d.d, false))}</td><td data-que="abren">${num(d.abren)}</td><td data-que="ruedan">${num(d.ruedan)}</td><td>${num(d.km)}</td><td data-que="altas">${num(d.altas)}</td><td>${num(d.web)}</td></tr>`).join('')
 }
 
 async function entrar() {
   const { data: { session } } = await sb.auth.getSession()
   if (!session) { ver('entrar'); return }
-  const { data: admin } = await sb.rpc('mc_soy_admin')
+  const { data: admin, error: sinRed } = await sb.rpc('mc_soy_admin')
+  // Si no contesta (sin red o la base caída), no se cierra la sesión: se enseña el cuadro con su aviso y se reintenta al tirar.
+  if (sinRed) { ver('cuadro'); $('fallo').textContent = 'No se han podido traer los números. Tira hacia abajo para volver a intentarlo.'; $('fallo').classList.remove('oculto'); return }
   if (!admin) { await sb.auth.signOut({ scope: 'local' }); $('l-error').textContent = 'Esta cuenta no es de administrador.'; $('l-error').classList.remove('oculto'); ver('entrar'); return }
-  ver('cuadro'); await cargar()
+  ver('cuadro'); await cargar(); mirarNueva()
 }
 $('b-entrar').onclick = async () => {
   $('l-error').classList.add('oculto'); $('b-entrar').disabled = true
@@ -208,6 +246,30 @@ $('b-entrar').onclick = async () => {
 $('clave').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('b-entrar').click() })
 $('salir').onclick = async () => { await sb.auth.signOut({ scope: 'local' }); ver('entrar') }
 $('actualizar').onclick = () => refrescar()
+// CUADRO-NUEVO-SOLO-1 (22-dic-2026, Mario: «cuando hay una página nueva, que la recargue sola»): la app de la pantalla de inicio se queda con la
+// página de antes en memoria. Al abrir, al volver y al refrescar se mira si la publicada es otra (se compara el propio código, sin números de
+// versión que olvidar) y, si lo es, se carga. Nunca con una lista abierta ni escribiendo la contraseña; si tras cargar sigue saliendo otra, no insiste en 10 min.
+let mirando = false
+async function mirarNueva() {
+  if (mirando) return
+  mirando = true
+  try {
+    const r = await fetch('/cuadro/?v=' + Date.now(), { cache: 'no-store' })
+    if (!r.ok) return
+    const t = (await r.text()).replace(/\r\n/g, '\n'), mio = [...document.querySelectorAll('style, script:not([src])')].map((x) => x.textContent)
+    if (!t.includes('mc_admin_cuadro') || mio.every((x) => t.includes(x))) return
+    const ocupado = () => !$('hoja').classList.contains('oculto') || !$('entrar').classList.contains('oculto')
+    if (ocupado()) return
+    try { const antes = Number(sessionStorage.getItem('cuadro_recargado') || 0); if (Date.now() - antes < 600000) return } catch { return }
+    estado('↻ Hay una página nueva, la cargo…')
+    setTimeout(() => {
+      if (ocupado()) return $('estado').classList.add('oculto') // ha abierto una lista mientras: a la próxima
+      try { sessionStorage.setItem('cuadro_recargado', Date.now()) } catch { return }
+      location.replace('/cuadro/?v=' + Date.now())
+    }, 900)
+  } catch { /* sin red: otra vez será */ } finally { mirando = false }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') mirarNueva() })
 // Al volver a la app (desde otra, o al desbloquear el móvil), se actualiza si hace más de un minuto
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('cuadro').classList.contains('oculto') && Date.now() - ultima > 60000) cargar() })
 // CUADRO-REFRESCAR-1 · tirar o ↻: «Actualizando…» y al acabar «Actualizado a las 08:52» (o que no se ha podido).
@@ -221,6 +283,7 @@ async function refrescar() {
   await new Promise((r) => setTimeout(r, Math.max(0, 500 - (Date.now() - t0)))) // que dé tiempo a verlo
   if (ultima !== antes) estado('✓ Actualizado a las ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/Madrid' }), 2500)
   else estado('No se ha podido actualizar', 3500)
+  mirarNueva()
 }
 // Tirar hacia abajo para actualizar (en la app de la pantalla de inicio del iPhone no hay el de Safari). Vale también si se llega arriba del
 // todo sin levantar el dedo, y si el iPhone corta el gesto (touchcancel).
