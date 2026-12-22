@@ -61,6 +61,8 @@ input{border:1px solid var(--line);border-radius:12px;padding:13px 14px;font:600
 .error{background:#FFF5F4;border:1px solid #F2C4BF;color:var(--red);border-radius:12px;padding:12px 14px;font-size:14px;font-weight:600;line-height:1.4}
 .cargando{color:var(--g);font-weight:600;text-align:center;margin-top:40px}
   /* CUADRO-QUIEN-1 (22-dic-2026): quién navega ahora y quién ha rodado */
+  /* CUADRO-REFRESCAR-1 (22-dic-2026, Mario: «cuando tiro para abajo no refresca»): que se vea que actualiza */
+  #estado { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 66px); z-index: 10; background: #0E0E0E; color: #fff; border-radius: 50px; padding: 10px 18px; font-size: 14px; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.25) }
   .r { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid rgba(128,128,128,.25); text-align: left; font-size: 15px; line-height: 1.35 }
   .r:first-child { border-top: 0 }
   .r .i { min-width: 0; overflow-wrap: anywhere } .r .i b { display: block; font-weight: 700 } .r .i span { display: block; font-size: 13px; color: var(--g) }
@@ -78,6 +80,7 @@ input{border:1px solid var(--line);border-radius:12px;padding:13px 14px;font:600
 <header><img src="/img/helmet-256.png" alt=""><div class="t">Cuadro MOTOCLUBes</div><button id="actualizar" class="oculto" aria-label="Actualizar">↻</button><button id="salir" class="oculto">Salir</button></header>
 <main>
   <div id="tirar">↓ Suelta para actualizar</div>
+  <div id="estado" role="status" class="oculto"></div>
   <section id="entrar" class="login oculto">
     <h1>Entra con tu cuenta</h1>
     <div class="sub" style="color:var(--g);font-size:14px">La misma de la Administración.</div>
@@ -204,15 +207,35 @@ $('b-entrar').onclick = async () => {
 }
 $('clave').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('b-entrar').click() })
 $('salir').onclick = async () => { await sb.auth.signOut({ scope: 'local' }); ver('entrar') }
-$('actualizar').onclick = () => cargar()
+$('actualizar').onclick = () => refrescar()
 // Al volver a la app (desde otra, o al desbloquear el móvil), se actualiza si hace más de un minuto
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('cuadro').classList.contains('oculto') && Date.now() - ultima > 60000) cargar() })
-// Tirar hacia abajo para actualizar (en la app de la pantalla de inicio del iPhone no hay el de Safari)
+// CUADRO-REFRESCAR-1 · tirar o ↻: «Actualizando…» y al acabar «Actualizado a las 08:52» (o que no se ha podido).
+let quitaEstado = 0
+function estado(t, ms) { clearTimeout(quitaEstado); $('estado').textContent = t; $('estado').classList.remove('oculto'); if (ms) quitaEstado = setTimeout(() => $('estado').classList.add('oculto'), ms) }
+async function refrescar() {
+  if (cargandoYa) return
+  estado('↻ Actualizando…')
+  const t0 = Date.now(), antes = ultima
+  await cargar()
+  await new Promise((r) => setTimeout(r, Math.max(0, 500 - (Date.now() - t0)))) // que dé tiempo a verlo
+  if (ultima !== antes) estado('✓ Actualizado a las ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/Madrid' }), 2500)
+  else estado('No se ha podido actualizar', 3500)
+}
+// Tirar hacia abajo para actualizar (en la app de la pantalla de inicio del iPhone no hay el de Safari). Vale también si se llega arriba del
+// todo sin levantar el dedo, y si el iPhone corta el gesto (touchcancel).
+const TIRON = 60
 let y0 = null, tirado = 0
-addEventListener('touchstart', (e) => { y0 = window.scrollY <= 0 && !$('cuadro').classList.contains('oculto') && $('hoja').classList.contains('oculto') ? e.touches[0].clientY : null; tirado = 0 }, { passive: true })
-addEventListener('touchmove', (e) => { if (y0 == null) return; tirado = Math.max(0, e.touches[0].clientY - y0)
-  $('tirar').style.height = Math.min(tirado / 2, 40) + 'px'; $('tirar').textContent = tirado > 90 ? '↻ Suelta para actualizar' : '↓ Tira para actualizar' }, { passive: true })
-addEventListener('touchend', () => { if (y0 != null && tirado > 90) cargar(); y0 = null; tirado = 0; $('tirar').style.height = '0' })
+const arriba = () => window.scrollY <= 0 && !$('cuadro').classList.contains('oculto') && $('hoja').classList.contains('oculto')
+addEventListener('touchstart', (e) => { y0 = e.touches.length === 1 && arriba() ? e.touches[0].clientY : null; tirado = 0 }, { passive: true })
+addEventListener('touchmove', (e) => {
+  if (e.touches.length !== 1) { y0 = null; tirado = 0; $('tirar').style.height = '0'; return }
+  if (!arriba()) return
+  if (y0 == null) { y0 = e.touches[0].clientY; return }
+  tirado = Math.max(0, e.touches[0].clientY - y0)
+  $('tirar').style.height = Math.min(tirado / 2, 40) + 'px'; $('tirar').textContent = tirado > TIRON ? '↻ Suelta para actualizar' : '↓ Tira para actualizar' }, { passive: true })
+const soltar = () => { const si = y0 != null && tirado > TIRON; y0 = null; tirado = 0; $('tirar').style.height = '0'; if (si) refrescar() }
+addEventListener('touchend', soltar); addEventListener('touchcancel', soltar)
 entrar()
 </script>
 </body>
