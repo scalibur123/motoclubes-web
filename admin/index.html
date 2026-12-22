@@ -411,6 +411,7 @@ input.vacio{border-color:#FFB27A;background:#FFF8F2}
   <!-- ADMIN-VIDEOS-1 (25-nov · Mario 17:15: «un recuento semanal… los que más han visto vídeos y los que menos, para que cuando me
        pregunten les pueda redirigir: mírate el vídeo»). Lee mc_admin_videos(p_dias) (db/admin_videos_2_hacer.sql). Lo mismo en el
        móvil: Panel de administrador → «Quién ve los vídeos» (regla 18). -->
+  <div class="card" id="u-web" data-pleg="web" style="padding:16px 22px"></div>
   <div class="card" id="u-videos" data-pleg="videos" style="padding:16px 22px"></div>
   <!-- BATERIA-AVISOS-1 (27-nov · Mario: «establecer algún tipo de control para saber si el rider lo ha hecho o no»). Lee
        mc_bateria_android_admin() (db/bateria_avisos_2_hacer.sql). Lo mismo en el móvil: Panel de administrador → «Batería en Android». -->
@@ -2862,7 +2863,47 @@ $('v-uso').addEventListener('click', (ev) => {
   sec.classList.toggle('plegada', set.has(k))
 })
 plegMarcar()
-$('p-uso').onclick = () => { verPestana('uso'); cargarUso(); cargarUltimos(); cargarVideos(); cargarBateria(); cargarResumen(); cargarEncuesta() }
+$('p-uso').onclick = () => { verPestana('uso'); cargarUso(); cargarWeb(); cargarUltimos(); cargarVideos(); cargarBateria(); cargarResumen(); cargarEncuesta() }
+// CUADRO-WEB-1 (22-dic-2026, sí de Mario 10:44): quién entra en la web. Riders en el planificador (con su nombre) y visitas a motoclubes.es, que son
+// anónimas: sin nombre. IGUAL en cuadro/index.html y en admin/index.html (Uso): lo que se cambie en uno, en el otro (regla 18).
+const WEB_PAG = { '/': 'Portada', '/rutas/': 'Una ruta compartida', '/probar/': 'Probar la app', '/aviso/': 'Lista de aviso', '/invitacion/': 'Invitación', '/confirm/': 'Confirmar el correo', '/baja/': 'Darse de baja', '/reset-password/': 'Cambiar la contraseña',
+  '/por-dentro/': 'La app por dentro', '/planificador-rutas-moto/': 'Planificador (presentación)', '/navegador-gps-moto/': 'Navegador GPS', '/salir-en-grupo-en-moto/': 'Salir en grupo', '/rider-friendly/': 'Rider Friendly', '/motoclubs/': 'Motoclubs', '/rutas-en-moto/': 'Rutas en moto', '/negocio/login.html': 'Portal de negocios' }
+const WEB_IDI = { en: 'inglés', ca: 'catalán', fr: 'francés', pt: 'portugués', it: 'italiano', de: 'alemán', gl: 'gallego', eu: 'euskera' }
+const WEB_ORI = { instagram: 'Instagram', whatsapp: 'WhatsApp', google: 'Google', facebook: 'Facebook' }
+function webPag(v) {
+  if (v.ruta) return 'Ruta «' + v.ruta + '»'
+  const m = /^\/(en|ca|fr|pt|it|de|gl|eu)(\/.*)$/.exec(v.pagina), p = m ? m[2] : v.pagina, sub = /^\/rutas-en-moto\/(.+?)\/?$/.exec(p)
+  const t = Object.prototype.hasOwnProperty.call(WEB_PAG, p) ? WEB_PAG[p] : sub ? 'Ruta ' + sub[1].replace(/-/g, ' ') : /^\/legal\//.test(p) ? 'Textos legales' : p
+  return t + (m ? ` (${WEB_IDI[m[1]]})` : '')
+}
+const webOri = (v) => v.origen === 'interna' ? 'desde otra página nuestra' : v.origen === 'directo' ? 'entró directo' : 'desde ' + (WEB_ORI[v.origen] || (/^\?o=/.test(v.detalle || '') ? 'un enlace nuestro' : /linkedin/.test(v.detalle || '') ? 'LinkedIn' : v.detalle || 'otro sitio'))
+const webPais = (c) => { try { return new Intl.DisplayNames(['es'], { type: 'region' }).of(c) } catch { return c } }
+const webSitio = (v) => [v.ciudad, v.pais && (v.pais !== 'ES' || !v.ciudad) ? webPais(v.pais) : ''].filter(Boolean).join(', ') || 'Sitio desconocido'
+const webSeg = (s) => s == null ? '' : s < 60 ? `${s} s` : `${Math.round(s / 60)} min`
+let webDia = '', webPet = 0
+const webHoy = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' })
+async function cargarWeb() {
+  const n = ++webPet, hoyD = webHoy(), dia = webDia || hoyD // webDia vacío = hoy, también pasada la medianoche
+  const hoy = dia === hoyD, hora = (t) => new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' })
+  // La cabecera se pinta una vez: rehacer la casilla de la fecha a media escritura la estropeaba
+  if (!$('u-web-dia')) $('u-web').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div class="partir" style="flex:1 1 300px"><div style="font-weight:800;font-size:18px">🌐 Quién entra en la web</div>
+    <div class="sub">Lo mismo que «En la web hoy» del Cuadro del móvil.</div></div><div style="display:flex;gap:6px;align-items:center"><input type="date" id="u-web-dia" aria-label="Día" style="width:auto"><button type="button" class="btn3" id="u-web-otra" style="padding:6px 14px">Actualizar</button></div></div><div id="u-web-c"><div class="sub" style="margin-top:10px">Cargando…</div></div>`
+  if ($('u-web-dia').max !== hoyD) $('u-web-dia').max = hoyD
+  if (!webDia && $('u-web-dia').value !== hoyD) $('u-web-dia').value = hoyD
+  const { data: x, error } = await sb.rpc('mc_admin_web', { p_dia: dia })
+  if (n !== webPet) return
+  if (error) { $('u-web-c').innerHTML = `<div class="aviso mal" style="margin-top:10px">${/mc_admin_web|PGRST202|schema cache/i.test(error.message + ' ' + (error.code || '')) ? 'Falta ejecutar <b>db/cuadro_web_2_crear.sql</b> en Supabase.' : 'No se ha podido cargar: ' + esc(error.message)}</div>`; return }
+  const l = x.riders || [], v = x.visitas || []
+  const rider = (y) => { const a = hora(y.primera), b = hora(y.ultima), ya = hoy && y.hace_min < 5
+    return `<tr><td class="partir"><b>${esc(y.nick)}</b>${ya ? ' <span class="chip verde">Ahora</span>' : ''}</td><td>${a}</td><td>${b}</td></tr>` }
+  const visita = (y) => `<tr><td>${hoy && y.hace_min < 30 ? `hace ${y.hace_min} min` : hora(y.hora)}</td><td class="partir"><b>${esc(webPag(y))}</b></td><td class="partir">${esc(webSitio(y))}</td><td class="partir">${esc(webOri(y))}</td><td>${{ movil: 'Móvil', tablet: 'Tableta', ordenador: 'Ordenador' }[y.movil] || ''}</td><td>${webSeg(y.seg) || '—'}</td></tr>`
+  $('u-web-c').innerHTML = `<div style="font-weight:800;margin:14px 0 6px">Riders en el planificador · ${l.length}</div>` +
+    (l.length ? `<div class="tabla"><table><thead><tr><th>Rider</th><th>Entró</th><th>Última señal</th></tr></thead><tbody>${l.map(rider).join('')}</tbody></table></div>` : '<div class="sub">Nadie.</div>') +
+    `<div style="font-weight:800;margin:18px 0 2px">Visitas a motoclubes.es · ${x.entradas}</div><div class="sub" style="margin-bottom:6px">Entran sin cuenta: no se sabe quién es. ${x.paginas > x.entradas ? `Han visto ${x.paginas} páginas.` : ''}${x.paginas > v.length ? ` Salen las ${v.length} últimas.` : ''}</div>` +
+    (v.length ? `<div class="tabla" style="max-height:460px;overflow:auto"><table><thead><tr><th>Hora</th><th>Página</th><th>Dónde</th><th>Cómo llegó</th><th>Con qué</th><th>Tiempo</th></tr></thead><tbody>${v.map(visita).join('')}</tbody></table></div>` : '<div class="sub">Ninguna.</div>')
+}
+$('u-web').addEventListener('change', (e) => { const f = e.target.value; if (e.target.id === 'u-web-dia' && f >= '2026-09-01' && f <= webHoy()) { webDia = f === webHoy() ? '' : f; cargarWeb() } })
+$('u-web').addEventListener('click', (e) => { if (e.target.closest('#u-web-otra')) cargarWeb() })
 // ── ADMIN-VIDEOS-1 (25-nov): «🎬 Quién ve los vídeos», en Uso. Esta semana o este mes; va aparte de los días de arriba. ──
 let VID = null, VID_DIAS = 7, vidPet = 0, vidTodos = false
 async function cargarVideos() {

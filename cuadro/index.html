@@ -119,7 +119,7 @@ input{border:1px solid var(--line);border-radius:12px;padding:13px 14px;font:600
       Se actualiza solo cada minuto; el móvil de cada rider manda sus km cada 5. Toca un número naranja para ver quién.</div>
   </section>
   <div id="av" class="oculto" role="dialog" aria-modal="true"><div class="cab"><span>Avisar a un rider</span><button id="av-cerrar">Cerrar</button></div><div class="p" id="av-p"></div></div>
-  <div id="hoja" class="oculto" role="dialog" aria-modal="true"><div class="p"><div class="cab"><h3 id="h-tit"></h3><button id="h-cerrar" class="btn" style="width:auto;margin:0;padding:8px 16px">Cerrar</button></div><button id="h-atras" class="btn-b oculto" style="width:100%;padding:10px;margin:2px 0 6px">‹ Todos los del día</button><div id="h-pest" role="tablist"><button data-pest="ruedan">Han rodado</button><button data-pest="abren">Han abierto</button><button data-pest="altas">Altas</button></div><div id="h-lista"></div></div></div>
+  <div id="hoja" class="oculto" role="dialog" aria-modal="true"><div class="p"><div class="cab"><h3 id="h-tit"></h3><button id="h-cerrar" class="btn" style="width:auto;margin:0;padding:8px 16px">Cerrar</button></div><button id="h-atras" class="btn-b oculto" style="width:100%;padding:10px;margin:2px 0 6px">‹ Todos los del día</button><div id="h-pest" role="tablist"><button data-pest="ruedan">Han rodado</button><button data-pest="abren">Han abierto</button><button data-pest="altas">Altas</button><button data-pest="web">Web</button></div><div id="h-lista"></div></div></div>
   <div id="cargando" class="cargando">Cargando…</div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -200,19 +200,44 @@ function listaAbren(l) {
   const si = l.filter((x) => !x.solo_web), no = l.filter((x) => x.solo_web)
   return (si.length ? si.map(fila).join('') : vacio('Nadie.')) + (no.length ? `<div class="sep">Solo en el ordenador (web): no cuentan en el número</div><div class="gris">${no.map(fila).join('')}</div>` : '')
 }
+// CUADRO-WEB-1 (22-dic-2026, sí de Mario 10:44): quién entra en la web. Riders en el planificador (con su nombre) y visitas a motoclubes.es, que son
+// anónimas: sin nombre. IGUAL en cuadro/index.html y en admin/index.html (Uso): lo que se cambie en uno, en el otro (regla 18).
+const WEB_PAG = { '/': 'Portada', '/rutas/': 'Una ruta compartida', '/probar/': 'Probar la app', '/aviso/': 'Lista de aviso', '/invitacion/': 'Invitación', '/confirm/': 'Confirmar el correo', '/baja/': 'Darse de baja', '/reset-password/': 'Cambiar la contraseña',
+  '/por-dentro/': 'La app por dentro', '/planificador-rutas-moto/': 'Planificador (presentación)', '/navegador-gps-moto/': 'Navegador GPS', '/salir-en-grupo-en-moto/': 'Salir en grupo', '/rider-friendly/': 'Rider Friendly', '/motoclubs/': 'Motoclubs', '/rutas-en-moto/': 'Rutas en moto', '/negocio/login.html': 'Portal de negocios' }
+const WEB_IDI = { en: 'inglés', ca: 'catalán', fr: 'francés', pt: 'portugués', it: 'italiano', de: 'alemán', gl: 'gallego', eu: 'euskera' }
+const WEB_ORI = { instagram: 'Instagram', whatsapp: 'WhatsApp', google: 'Google', facebook: 'Facebook' }
+function webPag(v) {
+  if (v.ruta) return 'Ruta «' + v.ruta + '»'
+  const m = /^\/(en|ca|fr|pt|it|de|gl|eu)(\/.*)$/.exec(v.pagina), p = m ? m[2] : v.pagina, sub = /^\/rutas-en-moto\/(.+?)\/?$/.exec(p)
+  const t = Object.prototype.hasOwnProperty.call(WEB_PAG, p) ? WEB_PAG[p] : sub ? 'Ruta ' + sub[1].replace(/-/g, ' ') : /^\/legal\//.test(p) ? 'Textos legales' : p
+  return t + (m ? ` (${WEB_IDI[m[1]]})` : '')
+}
+const webOri = (v) => v.origen === 'interna' ? 'desde otra página nuestra' : v.origen === 'directo' ? 'entró directo' : 'desde ' + (WEB_ORI[v.origen] || (/^\?o=/.test(v.detalle || '') ? 'un enlace nuestro' : /linkedin/.test(v.detalle || '') ? 'LinkedIn' : v.detalle || 'otro sitio'))
+const webPais = (c) => { try { return new Intl.DisplayNames(['es'], { type: 'region' }).of(c) } catch { return c } }
+const webSitio = (v) => [v.ciudad, v.pais && (v.pais !== 'ES' || !v.ciudad) ? webPais(v.pais) : ''].filter(Boolean).join(', ') || 'Sitio desconocido'
+const webSeg = (s) => s == null ? '' : s < 60 ? `${s} s` : `${Math.round(s / 60)} min`
+function listaWeb(x) {
+  const hoy = hojaDia === diaDe(Date.now()), l = x.riders || [], v = x.visitas || []
+  const rider = (y) => { const a = horaTxt(y.primera), b = horaTxt(y.ultima), ya = hoy && y.hace_min < 5
+    return `<div class="r"><div class="i"><b>${ya ? '<i class="punto"></i>' : ''}${esc(y.nick)}</b><span>${ya ? '<b style="display:inline;font-size:13px;color:#1E7A3C">Ahora</b> · desde las ' + a : a === b ? 'A las ' + a : `De ${a} a ${b}`}</span></div></div>` }
+  const visita = (y) => `<div class="r"><div class="i"><b>${esc(webPag(y))}</b><span>${esc(webSitio(y))} · ${esc(webOri(y))}</span><span>${{ movil: 'Móvil', tablet: 'Tableta', ordenador: 'Ordenador' }[y.movil] || ''}${y.seg != null ? ' · ' + webSeg(y.seg) : ''}</span></div><div class="k" style="font-size:14px">${hoy && y.hace_min < 30 ? `hace ${y.hace_min} min` : horaTxt(y.hora)}</div></div>`
+  return `<div class="sep">Riders en el planificador · ${num(l.length)}</div>${l.length ? l.map(rider).join('') : vacio('Nadie.')}` +
+    `<div class="sep" style="margin-top:20px">Visitas a motoclubes.es · ${num(x.entradas)}</div><div class="d" style="margin:2px 0 4px">Entran sin cuenta: no se sabe quién es.${x.paginas > x.entradas ? ` Han visto ${num(x.paginas)} páginas.` : ''}${x.paginas > v.length ? ` Salen las ${v.length} últimas.` : ''}</div>${v.length ? v.map(visita).join('') : vacio('Ninguna.')}`
+}
 // Al tocar un día (o una tarjeta) se piden sus listas una vez; cambiar de pestaña no vuelve a pedir lo que ya está.
 let hojaQue = '', hojaRider = ''
+const FUNCION = { ruedan: 'mc_admin_rodaron', web: 'mc_admin_web' }
 async function verDia(d, que, rider) {
   const yo = ++pedido, abierta = !$('hoja').classList.contains('oculto')
   if (hojaDia !== d || !abierta) guardado = {}
   hojaDia = d; hojaQue = que; hojaRider = rider || ''
   $('hoja').classList.remove('oculto')
-  const cual = que === 'ruedan' ? 'mc_admin_rodaron' : 'mc_admin_dia'
+  const cual = FUNCION[que] || 'mc_admin_dia'
   if (!guardado[cual]) {
     cabecera(); $('h-lista').innerHTML = vacio('Cargando…')
     const { data, error } = await sb.rpc(cual, { p_dia: d })
     if (yo !== pedido) return
-    if (error) { $('h-lista').innerHTML = vacio(falta(error, que === 'ruedan' ? 'db/cuadro_persona_2_crear.sql' : 'db/cuadro_dia_2_crear.sql')); return }
+    if (error) { $('h-lista').innerHTML = vacio(falta(error, que === 'ruedan' ? 'db/cuadro_persona_2_crear.sql' : que === 'web' ? 'db/cuadro_web_2_crear.sql' : 'db/cuadro_dia_2_crear.sql')); return }
     guardado[cual] = data
   }
   pintarHoja(); $('h-lista').parentElement.scrollTop = 0
@@ -221,10 +246,11 @@ function cabecera() {
   $('h-tit').textContent = mayus(diaTxt(hojaDia, true)); $('h-pest').classList.toggle('oculto', !!hojaRider); $('h-atras').classList.toggle('oculto', !hojaRider)
   document.querySelectorAll('#h-pest button').forEach((b) => b.setAttribute('aria-selected', b.dataset.pest === hojaQue))
 }
+let pintadaHoy = false
 function pintarHoja() {
-  cabecera()
-  const x = guardado[hojaQue === 'ruedan' ? 'mc_admin_rodaron' : 'mc_admin_dia']
-  $('h-lista').innerHTML = hojaRider ? unRider(x || [], hojaRider) : hojaQue === 'ruedan' ? listaRodaron(x || []) : hojaQue === 'abren' ? listaAbren(x.abren || [])
+  cabecera(); pintadaHoy = hojaDia === diaDe(Date.now())
+  const x = guardado[FUNCION[hojaQue] || 'mc_admin_dia']
+  $('h-lista').innerHTML = hojaRider ? unRider(x || [], hojaRider) : hojaQue === 'ruedan' ? listaRodaron(x || []) : hojaQue === 'web' ? listaWeb(x || {}) : hojaQue === 'abren' ? listaAbren(x.abren || [])
     : (x.altas || []).length ? x.altas.map((a) => linea(a.nick, '', '', horaTxt(a.hora))).join('') : vacio('Ninguna alta.')
 }
 // Con el cuadro a la vista: cada minuto, solo «Navegando ahora» (lo que menos pesa: BASE-MEMORIA-1); los números y la lista de hoy, cada 5 min
@@ -238,11 +264,13 @@ async function cadaMinuto() {
     let todo = Date.now() - ultima > 290000
     if (!todo) { await cargarAhora(); todo = quienes() !== antes }
     if (todo) { const u = ultima; await cargar(true); if (ultima === u) return }
-    if ($('hoja').classList.contains('oculto') || hojaQue !== 'ruedan' || hojaDia !== diaDe(Date.now()) || !guardado.mc_admin_rodaron) return
-    if (todo) {
-      const yo = pedido, { data, error } = await sb.rpc('mc_admin_rodaron', { p_dia: hojaDia })
+    const f = FUNCION[hojaQue]
+    if (!$('hoja').classList.contains('oculto') && pintadaHoy && hojaDia !== diaDe(Date.now())) pintarHoja() // pasó la medianoche: ese día ya no es hoy, nadie «Ahora»
+    if ($('hoja').classList.contains('oculto') || !f || hojaDia !== diaDe(Date.now()) || !guardado[f]) return
+    if (todo || f === 'mc_admin_web') { // la de la web, abierta, cada minuto: es la que dice quién está «Ahora»
+      const yo = pedido, { data, error } = await sb.rpc(f, { p_dia: hojaDia })
       if (error || yo !== pedido || $('hoja').classList.contains('oculto')) return
-      guardado.mc_admin_rodaron = data
+      guardado[f] = data
     }
     const p = $('h-lista').parentElement, y = p.scrollTop; pintarHoja(); p.scrollTop = y
   } catch { /* sin red: al minuto siguiente */ } finally { enMinuto = false }
@@ -413,8 +441,8 @@ function pintar(j) {
       <div class="d" style="font-size:12px;color:var(--gl)">Caritas: en noticias, vídeos y foro · Aplausos y ♥: a rutas · Estrellas: a sitios Rider Friendly</div></div>` +
     tarjeta('Comentarios hoy', num(h.comentarios), num(a.comentarios), 'Foro, noticias, rutas y concentraciones') +
     tarjeta('Rutas publicadas hoy', num(h.publicadas), num(a.publicadas), 'Las que los riders hacen públicas') +
-    tarjeta('En la web hoy', num(h.web), num(a.web), 'Riders en el planificador del ordenador', 'ancha')
-  $('dias').innerHTML = j.dias.map((d, i) => `<tr data-dia="${esc(d.d)}" class="toca ${i === 0 ? 'hoy' : ''}"><td>${i === 0 ? 'Hoy' : i === 1 ? 'Ayer' : mayus(diaTxt(d.d, false))}</td><td data-que="abren">${num(d.abren)}</td><td data-que="ruedan">${num(d.ruedan)}</td><td>${num(d.km)}</td><td data-que="altas">${num(d.altas)}</td><td>${num(d.web)}</td></tr>`).join('')
+    tarjeta('En la web hoy', num(h.web), num(a.web), 'Riders en el planificador del ordenador<div class="ver">Ver quién, y las visitas a motoclubes.es ›</div>', 'ancha toca').replace('<div class="c', `<div data-dia="${esc(h.d)}" data-que="web" class="c`)
+  $('dias').innerHTML = j.dias.map((d, i) => `<tr data-dia="${esc(d.d)}" class="toca ${i === 0 ? 'hoy' : ''}"><td>${i === 0 ? 'Hoy' : i === 1 ? 'Ayer' : mayus(diaTxt(d.d, false))}</td><td data-que="abren">${num(d.abren)}</td><td data-que="ruedan">${num(d.ruedan)}</td><td>${num(d.km)}</td><td data-que="altas">${num(d.altas)}</td><td data-que="web">${num(d.web)}</td></tr>`).join('')
 }
 
 async function entrar() {
