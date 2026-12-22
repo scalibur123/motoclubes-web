@@ -613,7 +613,7 @@ function hbars(id, filas){
 // (Mapbox «outdoors»: relieve, carreteras y pueblos) con la clave pública que ya usa la web, y cada ruta por la carretera de verdad
 // entre sus puntos de sello (Mapbox Directions, una vez por ruta y guardada en este navegador). Si Mapbox no contesta: el mapa de
 // OpenStreetMap y la línea recta de antes, con su leyenda de «orientativo».
-const MAPBOX = "pk.eyJ1IjoibW90b2NsdWJlcyIsImEiOiJjbXA2cmJxaTUwM3djMnJzZXlvMzBycGg0In0.dw_0jtLStDE_MyCAm6zOig";
+const MAPBOX = "pk.eyJ1IjoibW90b2NsdWJlcyIsImEiOiJjbXh5ZHA3bGMwNmVzMnlzOG9tZXF2ejZzIn0.T2lDNJ5AowWvdZJCpmstRg";
 const TRAZAS = {}; // clave de la ruta -> [[lat,lng],...] | "pidiendo" | "no"
 let repintar = 0;
 function claveTraza(rt){ return rt.puntos.map(p=>p[1].toFixed(4)+","+p[2].toFixed(4)).join(";"); }
