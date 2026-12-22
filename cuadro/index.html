@@ -60,6 +60,18 @@ input{border:1px solid var(--line);border-radius:12px;padding:13px 14px;font:600
 .btn:disabled{opacity:.6}
 .error{background:#FFF5F4;border:1px solid #F2C4BF;color:var(--red);border-radius:12px;padding:12px 14px;font-size:14px;font-weight:600;line-height:1.4}
 .cargando{color:var(--g);font-weight:600;text-align:center;margin-top:40px}
+  /* CUADRO-QUIEN-1 (22-dic-2026): quién navega ahora y quién ha rodado */
+  .r { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid rgba(128,128,128,.25); text-align: left; font-size: 15px; line-height: 1.35 }
+  .r:first-child { border-top: 0 }
+  .r .i { min-width: 0; overflow-wrap: anywhere } .r .i b { display: block; font-weight: 700 } .r .i span { display: block; font-size: 13px; color: var(--g) }
+  .r .k { white-space: nowrap; font-weight: 700 }
+  .punto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #22a35a; margin-right: 7px } .punto.no { background: #9a9a9a }
+  .toca { cursor: pointer } .ver { color: #C2540A; font-weight: 700; font-size: 13px; margin-top: 6px }
+  #hoja { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.5); display: flex; align-items: flex-end }
+  #hoja.oculto { display: none }
+  #hoja .p { background: var(--card); color: var(--tx); width: 100%; max-height: 85vh; overflow-y: auto; border-radius: 18px 18px 0 0; padding: 18px 18px calc(24px + env(safe-area-inset-bottom)); box-sizing: border-box }
+  #hoja h3 { margin: 0; font-size: 18px } #hoja .cab { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px }
+  #hoja .gris { opacity: .65 } #hoja .sep { font-size: 13px; color: var(--g); margin: 14px 0 0; font-weight: 600 }
 </style>
 </head>
 <body>
@@ -77,12 +89,14 @@ input{border:1px solid var(--line);border-radius:12px;padding:13px 14px;font:600
   <section id="cuadro" class="oculto">
     <div class="cuando"><span id="fecha"></span><span id="hora"></span></div>
     <div id="fallo" class="error oculto" style="margin-bottom:12px"></div>
+    <div id="ahora"></div>
     <div class="rejilla" id="tarjetas"></div>
     <h2>Últimos 7 días</h2>
     <table><thead><tr><th>Día</th><th>Abren</th><th>Ruedan</th><th>Km</th><th>Altas</th><th>Web</th></tr></thead><tbody id="dias"></tbody></table>
     <div class="nota">Sin contar la cuenta oficial, las cuentas de prueba ni los robots de Google Play. «Hoy» va hasta ahora; «ayer» es el día entero.
-      Tira hacia abajo para actualizar.</div>
+      Tira hacia abajo para actualizar. Toca un día para ver quién rodó.</div>
   </section>
+  <div id="hoja" class="oculto" role="dialog" aria-modal="true"><div class="p"><div class="cab"><h3 id="h-tit"></h3><button id="h-cerrar" class="btn" style="width:auto;margin:0;padding:8px 16px">Cerrar</button></div><div id="h-lista"></div></div></div>
   <div id="cargando" class="cargando">Cargando…</div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -95,6 +109,42 @@ const mayus = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 function ver(cual) { for (const id of ['entrar', 'cuadro', 'cargando']) $(id).classList.toggle('oculto', id !== cual)
   $('salir').classList.toggle('oculto', cual !== 'cuadro'); $('actualizar').classList.toggle('oculto', cual !== 'cuadro') }
 
+// CUADRO-QUIEN-1 (22-dic-2026, Mario: «saber siempre quién está navegando… saber quién ha navegado»). Los nombres y los títulos los escriben
+// los riders: siempre por esc(). Se pide al abrir, al volver, al tirar y al tocar un día; nunca cada rato.
+const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+const horaTxt = (t) => new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' })
+const diaDe = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' })
+const rato = (m) => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`
+async function cargarAhora() {
+  const { data, error } = await sb.rpc('mc_admin_rodando')
+  if (error) {
+    const falta = /PGRST202|Could not find/i.test(String(error.code) + error.message)
+    $('ahora').innerHTML = falta ? '' : '<div class="c" style="margin-bottom:12px"><div class="q">Navegando ahora</div><div class="d">No se ha podido mirar. Tira hacia abajo.</div></div>'
+    return
+  }
+  const l = data || [], vivos = l.filter((x) => x.hace_min <= 12), hoy = diaDe(Date.now())
+  $('ahora').innerHTML = `<div class="c" style="margin-bottom:12px"><div class="q">Navegando ahora${vivos.length ? ` · ${vivos.length}` : ''}</div>` +
+    (l.length ? l.map((x) => { const v = x.hace_min <= 12, d = diaDe(x.desde)
+      return `<div class="r"><div class="i"><b><i class="punto ${v ? '' : 'no'}"></i>${esc(x.nick)}</b><span>${esc(x.ruta || 'Sin nombre')}${x.graba ? ' · grabando' : ''}</span><span>Desde las ${horaTxt(x.desde)}${d === hoy ? '' : ' del ' + diaTxt(d, false)}${v ? '' : ` · última señal hace ${rato(x.hace_min)}`}</span></div><div class="k">${num(x.km)} km</div></div>` }).join('')
+      : '<div class="d">Nadie en este momento.</div>') + '</div>'
+}
+let pedido = 0
+async function verDia(d) {
+  const yo = ++pedido
+  $('h-tit').textContent = 'Han rodado · ' + diaTxt(d, true); $('h-lista').innerHTML = '<div class="d">Cargando…</div>'; $('hoja').classList.remove('oculto')
+  const { data, error } = await sb.rpc('mc_admin_rodaron', { p_dia: d })
+  if (yo !== pedido) return
+  if (error) { $('h-lista').innerHTML = `<div class="d">${/PGRST202|Could not find/i.test(String(error.code) + error.message) ? 'Falta crear la función en Supabase (db/cuadro_quien_2_crear.sql).' : 'No se ha podido traer. Cierra y vuelve a tocar el día.'}</div>`; return }
+  const fila = (x) => `<div class="r"><div class="i"><b>${esc(x.nick)}</b><span>${x.borrada ? 'Ruta borrada' : esc(x.ruta || 'Sin nombre')}</span><span>A las ${horaTxt(x.desde)}${x.min ? ' · ' + rato(x.min) : ''}</span></div><div class="k">${num(x.km)} km</div></div>`
+  const l = data || [], si = l.filter((x) => !x.recado), no = l.filter((x) => x.recado)
+  $('h-lista').innerHTML = (si.length ? si.map(fila).join('') : '<div class="d">Ninguna salida.</div>') +
+    (no.length ? `<div class="sep">Trayectos de Recientes (Casa, Trabajo…): no cuentan en el número</div><div class="gris">${no.map(fila).join('')}</div>` : '')
+}
+const cerrarHoja = () => { pedido++; $('hoja').classList.add('oculto') }
+$('h-cerrar').onclick = cerrarHoja
+$('hoja').onclick = (e) => { if (e.target === $('hoja')) cerrarHoja() }
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-dia]'); if (b) verDia(b.dataset.dia) })
+
 let ultima = 0, cargandoYa = false
 async function cargar() {
   if (cargandoYa) return
@@ -104,12 +154,13 @@ async function cargar() {
     if (error) throw error
     ultima = Date.now(); $('fallo').classList.add('oculto')
     pintar(data)
+    await cargarAhora().catch(() => {})
   } catch (e) {
     const m = String(e && (e.message || e.code) || e)
     $('fallo').textContent = /mc_admin_cuadro|function|PGRST202/i.test(m) && !/SOLO_ADMIN/.test(m)
       ? 'Falta crear la función del cuadro en Supabase (db/cuadro_2_crear.sql).'
       : /SOLO_ADMIN/.test(m) ? 'Esta cuenta no es de administrador.' : 'No se han podido traer los números. Tira hacia abajo para volver a intentarlo.'
-    $('fallo').classList.remove('oculto')
+    $('fallo').classList.remove('oculto'); $('ahora').innerHTML = '' // que no se quede una lista vieja como si fuera de ahora
   } finally { cargandoYa = false; $('actualizar').disabled = false }
 }
 
@@ -124,7 +175,7 @@ function pintar(j) {
   const val = (d) => (d.caritas || 0) + (d.aplausos || 0) + (d.favoritas || 0) + (d.estrellas || 0)
   $('tarjetas').innerHTML =
     tarjeta('Han abierto la app hoy', num(h.abren), num(a.abren), `${num(h.abren_ios)} iPhone · ${num(h.abren_android)} Android`) +
-    tarjeta('Han rodado hoy', `${num(h.ruedan)} <small>riders</small>`, `${num(a.ruedan)} · ${num(a.km)} km`, `${num(h.km)} km entre todos`) +
+    tarjeta('Han rodado hoy', `${num(h.ruedan)} <small>riders</small>`, `${num(a.ruedan)} · ${num(a.km)} km`, `${num(h.km)} km entre todos<div class="ver">Ver quién ›</div>`, 'toca').replace('<div class="c', `<div data-dia="${esc(h.d)}" class="c`) +
     tarjeta('Riders con cuenta', num(j.riders), null, `Altas hoy: <b>${num(h.altas)}</b> · ayer: ${num(a.altas)}<br>En 7 días: ${num(semana)}`) +
     tarjeta('«Te escuchamos» por contestar', num(j.te_escuchamos), null, j.te_escuchamos ? 'Están en la Administración.' : 'Todo contestado.', j.te_escuchamos ? 'aviso' : 'bien') +
     `<div class="c ancha"><div class="q">Valoraciones hoy · ${num(val(h))} <span style="color:var(--gl)">(ayer ${num(val(a))})</span></div>
@@ -134,7 +185,7 @@ function pintar(j) {
     tarjeta('Comentarios hoy', num(h.comentarios), num(a.comentarios), 'Foro, noticias, rutas y concentraciones') +
     tarjeta('Rutas publicadas hoy', num(h.publicadas), num(a.publicadas), 'Las que los riders hacen públicas') +
     tarjeta('En la web hoy', num(h.web), num(a.web), 'Riders en el planificador del ordenador', 'ancha')
-  $('dias').innerHTML = j.dias.map((d, i) => `<tr class="${i === 0 ? 'hoy' : ''}"><td>${i === 0 ? 'Hoy' : i === 1 ? 'Ayer' : mayus(diaTxt(d.d, false))}</td><td>${num(d.abren)}</td><td>${num(d.ruedan)}</td><td>${num(d.km)}</td><td>${num(d.altas)}</td><td>${num(d.web)}</td></tr>`).join('')
+  $('dias').innerHTML = j.dias.map((d, i) => `<tr data-dia="${esc(d.d)}" class="toca ${i === 0 ? 'hoy' : ''}"><td>${i === 0 ? 'Hoy' : i === 1 ? 'Ayer' : mayus(diaTxt(d.d, false))}</td><td>${num(d.abren)}</td><td>${num(d.ruedan)}</td><td>${num(d.km)}</td><td>${num(d.altas)}</td><td>${num(d.web)}</td></tr>`).join('')
 }
 
 async function entrar() {
@@ -158,7 +209,7 @@ $('actualizar').onclick = () => cargar()
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('cuadro').classList.contains('oculto') && Date.now() - ultima > 60000) cargar() })
 // Tirar hacia abajo para actualizar (en la app de la pantalla de inicio del iPhone no hay el de Safari)
 let y0 = null, tirado = 0
-addEventListener('touchstart', (e) => { y0 = window.scrollY <= 0 && !$('cuadro').classList.contains('oculto') ? e.touches[0].clientY : null; tirado = 0 }, { passive: true })
+addEventListener('touchstart', (e) => { y0 = window.scrollY <= 0 && !$('cuadro').classList.contains('oculto') && $('hoja').classList.contains('oculto') ? e.touches[0].clientY : null; tirado = 0 }, { passive: true })
 addEventListener('touchmove', (e) => { if (y0 == null) return; tirado = Math.max(0, e.touches[0].clientY - y0)
   $('tirar').style.height = Math.min(tirado / 2, 40) + 'px'; $('tirar').textContent = tirado > 90 ? '↻ Suelta para actualizar' : '↓ Tira para actualizar' }, { passive: true })
 addEventListener('touchend', () => { if (y0 != null && tirado > 90) cargar(); y0 = null; tirado = 0; $('tirar').style.height = '0' })
