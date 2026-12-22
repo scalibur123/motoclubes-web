@@ -142,7 +142,7 @@ const rato = (m) => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` $
 // lista, abre lo suyo. AHORA = lo último que dijo mc_admin_rodando, por salida.
 let AHORA = new Map()
 const vivo = (x) => x.hace_min < 12
-const kmAhora = (x) => x.km > 0 ? `${num(x.km)} km` : '<span style="font-weight:600;font-size:13px;color:var(--g)">Acaba de empezar</span>'
+const kmAhora = (x) => x.km > 0 ? `${num(x.km)} km` : `<span style="font-weight:600;font-size:13px;color:var(--g)">${Date.now() - new Date(x.desde).getTime() < 600000 ? 'Acaba de empezar' : 'Sin moverse aún'}</span>`
 const queHace = (x) => x.graba ? 'Grabando una ruta' : !x.ruta ? 'Navegando' : (x.suelto ? 'Va a ' : '') + esc(x.ruta)
 const desdeTxt = (x) => { const d = diaDe(x.desde); return `Desde las ${horaTxt(x.desde)}${d === diaDe(Date.now()) ? '' : ' del ' + diaTxt(d, false)}${vivo(x) ? '' : ` · última señal hace ${rato(x.hace_min)}`}` }
 async function cargarAhora() {
