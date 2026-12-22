@@ -77,6 +77,20 @@ input{border:1px solid var(--line);border-radius:12px;padding:13px 14px;font:600
   td[data-que] { color: #C2540A }
   .rd { border-top: 1px solid rgba(128,128,128,.25); padding: 4px 0 12px } .rd:first-child { border-top: 0 } .rd .r { padding: 8px 0 6px; font-size: 16px }
   .s { display: flex; gap: 10px; font-size: 14px; line-height: 1.35; padding: 4px 0; color: var(--g) } .s .h { font-variant-numeric: tabular-nums; font-weight: 700 } .s .t { flex: 1; min-width: 0; overflow-wrap: anywhere } .s .m { white-space: nowrap; font-weight: 600 }
+  /* CUADRO-AVISAR-1 (22-dic-2026): avisar a un rider desde el móvil */
+  #b-avisar { display: block; width: 100%; margin: 0 0 12px }
+  #av { position: fixed; inset: 0; z-index: 25; background: var(--bg); overflow-y: auto; overscroll-behavior: contain }
+  #av .cab { position: sticky; top: 0; z-index: 1; background: #0E0E0E; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(env(safe-area-inset-top) + 12px) 18px 12px; font-weight: 800; font-size: 17px }
+  #av .cab button { background: rgba(255,255,255,.14); color: #fff; border: 0; border-radius: 50px; padding: 9px 15px; font: 700 14px Manrope, sans-serif }
+  #av .p { max-width: 560px; margin: 0 auto; padding: 16px 16px calc(env(safe-area-inset-bottom) + 40px); display: flex; flex-direction: column; gap: 14px }
+  #av label { font-size: 13px; font-weight: 700; color: var(--g); display: flex; flex-direction: column; gap: 6px }
+  #av textarea, #av select { border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px; font: 600 16px/1.45 Manrope, sans-serif; background: #fff; color: var(--tx); width: 100%; resize: none; overflow: hidden }
+  #av .fila { display: flex; gap: 10px } #av .fila > * { flex: 1 }
+  .btn-b { background: #fff; color: var(--tx); border: 1px solid var(--line); border-radius: 50px; padding: 14px 8px; font: 700 15px Manrope, sans-serif }
+  #av .casilla { flex-direction: row; align-items: center; gap: 10px; font-size: 14px; color: var(--tx) } #av .casilla input { width: 22px; height: 22px; flex: none; accent-color: var(--o) }
+  #av-lista { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 2px 14px } #av-lista .r { cursor: pointer }
+  .noti { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 14px; box-shadow: 0 3px 12px rgba(0,0,0,.08); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.45 } .noti b { display: block; margin-bottom: 4px }
+  .avisa { color: #C2540A; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer }
   #hoja .gris { opacity: .65 } #hoja .sep { font-size: 13px; color: var(--g); margin: 14px 0 0; font-weight: 600 }
 </style>
 </head>
@@ -96,6 +110,7 @@ input{border:1px solid var(--line);border-radius:12px;padding:13px 14px;font:600
   <section id="cuadro" class="oculto">
     <div class="cuando"><span id="fecha"></span><span id="hora"></span></div>
     <div id="fallo" class="error oculto" style="margin-bottom:12px"></div>
+    <button class="btn" id="b-avisar">📣 Avisar a un rider</button>
     <div id="ahora"></div>
     <div class="rejilla" id="tarjetas"></div>
     <h2>Últimos 7 días</h2>
@@ -103,6 +118,7 @@ input{border:1px solid var(--line);border-radius:12px;padding:13px 14px;font:600
     <div class="nota">Sin contar la cuenta oficial, las cuentas de prueba ni los robots de Google Play. «Hoy» va hasta ahora; «ayer» es el día entero.
       Tira hacia abajo para actualizar. Toca un número naranja para ver quién.</div>
   </section>
+  <div id="av" class="oculto" role="dialog" aria-modal="true"><div class="cab"><span>Avisar a un rider</span><button id="av-cerrar">Cerrar</button></div><div class="p" id="av-p"></div></div>
   <div id="hoja" class="oculto" role="dialog" aria-modal="true"><div class="p"><div class="cab"><h3 id="h-tit"></h3><button id="h-cerrar" class="btn" style="width:auto;margin:0;padding:8px 16px">Cerrar</button></div><div id="h-pest" role="tablist"><button data-pest="ruedan">Han rodado</button><button data-pest="abren">Han abierto</button><button data-pest="altas">Altas</button></div><div id="h-lista"></div></div></div>
   <div id="cargando" class="cargando">Cargando…</div>
 </main>
@@ -149,7 +165,7 @@ function listaRodaron(l) {
   for (const y of todos) { y.s.sort((a, b) => t(b) - t(a)); y.vivo = hoy && ahoraVivos.has(y.nick) }
   todos.sort((a, b) => b.vivo - a.vivo || t(b.s[0]) - t(a.s[0]))
   if (!todos.length) return vacio('Ninguna salida.')
-  return todos.map((y) => `<div class="rd"><div class="r"><div class="i"><b>${esc(y.nick)}</b>${y.vivo ? '<span><i class="punto"></i>Navegando ahora</span>' : ''}</div><div class="k">${num(y.km)} km</div></div>` +
+  return todos.map((y) => `<div class="rd"><div class="r"><div class="i"><b>${esc(y.nick)} <span class="avisa" style="display:inline;font-size:13px" data-avisar="${esc(y.nick)}">Avisar</span></b>${y.vivo ? '<span><i class="punto"></i>Navegando ahora</span>' : ''}</div><div class="k">${num(y.km)} km</div></div>` +
     y.s.map((x) => `<div class="s"><span class="h">${horaTxt(x.desde)}</span><span class="t">${x.borrada ? 'Ruta borrada' : esc(x.ruta || 'Sin nombre')}${x.min ? ` · ${rato(x.min)}` : ''}</span><span class="m">${num(x.km)} km</span></div>`).join('') + '</div>').join('')
 }
 const MOVIL = { ios: 'iPhone', android: 'Android', web: 'ordenador (web)', otro: 'otro' }
@@ -181,8 +197,125 @@ async function verDia(d, que) {
 const cerrarHoja = () => { pedido++; $('hoja').classList.add('oculto') }
 $('h-cerrar').onclick = cerrarHoja
 $('hoja').onclick = (e) => { if (e.target === $('hoja')) cerrarHoja() }
-document.addEventListener('click', (e) => { const p = e.target.closest('[data-pest]'); if (p) return verDia(hojaDia, p.dataset.pest)
+document.addEventListener('click', (e) => { const v = e.target.closest('[data-avisar]'); if (v) { cerrarHoja(); return abrirAviso(v.dataset.avisar) }
+  const p = e.target.closest('[data-pest]'); if (p) return verDia(hojaDia, p.dataset.pest)
   const b = e.target.closest('[data-dia]'); if (b) verDia(b.dataset.dia, (e.target.closest('[data-que]') || b).dataset.que || 'ruedan') })
+
+// ── CUADRO-AVISAR-1 (22-dic-2026, sí de Mario 09:53) · avisar a un rider desde el móvil. Lo manda la MISMA función que la Administración
+// (web-invitar-testers, modos `riders` y `avisar`): notificación + campanita, por correo solo si se marca, y queda en «Hecho» y en su ficha.
+// Siempre: escribir → ver cómo queda → «Enviar». El permiso se pide para la FOTO; una ruta pública no lo necesita (regla de Mario, 17-dic).
+let RIDERS = null, ridersA = 0, AV = null
+const FIRMA = '\n\nUn saludo,\nEl equipo de MOTOCLUBes'
+const COMO = 'Contéstanos desde la app, en «Te escuchamos».'
+const textoFoto = (nick, ruta) => `¡Hola, ${nick}!\n\nNos encanta la foto de tu ruta «${ruta || '[nombre de la ruta]'}». Queremos sacarla en las noticias y en las redes de MOTOCLUBes para que la vean otros moteros.\n\n¿Nos das permiso? ${COMO} Con un «sí» nos vale.${FIRMA}`
+async function servidor(cuerpo) {
+  // 30 s sin contestar = no se sabe si ha salido. Un error 5xx puede llegar DESPUÉS de haberlo dejado en su campanita: tampoco se sabe.
+  const { data, error } = await Promise.race([sb.functions.invoke('web-invitar-testers', { body: cuerpo }), new Promise((r) => setTimeout(() => r({ error: { message: 'tarda' } }), 30000))])
+  if (error) { let m = '', sinRespuesta = !error.context || typeof error.context.json !== 'function'; if (!sinRespuesta) { sinRespuesta = error.context.status >= 500; try { m = (await error.context.json()).error || '' } catch { /* sin texto */ } } const e = new Error(m || error.message); e.sinRespuesta = sinRespuesta; throw e }
+  return data
+}
+const alto = (t) => { const y = $('av').scrollTop; t.style.height = 'auto'; t.style.height = t.scrollHeight + 4 + 'px'; $('av').scrollTop = y } // el texto entero a la vista, sin scroll dentro
+const aviso = (t, bien) => `<div class="error" ${bien ? 'style="background:#F1FAF4;border-color:#BFE3CB;color:#1E7A3C"' : ''}>${t}</div>`
+async function abrirAviso(nick) {
+  AV = { nick: '', email: '', titulo: '', texto: '', correo: false }
+  $('av').classList.remove('oculto'); $('av').scrollTop = 0
+  const yo = AV
+  if (!RIDERS || Date.now() - ridersA > 300000) { // la app puede quedarse días abierta: pasados 5 min, la lista se pide otra vez
+    $('av-p').innerHTML = vacio('Cargando riders…')
+    try { RIDERS = ((await servidor({ modo: 'riders' })).filas || []).filter((r) => r.rider && r.email).sort((a, b) => String(b.abrio || '').localeCompare(String(a.abrio || ''))); ridersA = Date.now() }
+    catch { if (AV === yo) $('av-p').innerHTML = aviso('No se han podido traer los riders. Cierra y vuelve a intentarlo.'); return }
+    if (AV !== yo) return
+  }
+  const r = nick && RIDERS.find((x) => x.rider === nick)
+  if (r) return escribir(r)
+  elegir(nick || '')
+}
+function elegir(q) {
+  $('av-p').innerHTML = `<label>¿A quién?<input id="av-q" type="search" placeholder="Busca su nombre" autocomplete="off" autocapitalize="none"></label><div id="av-lista"></div>`
+  const pinta = () => { const t = $('av-q').value.trim().toLowerCase(), l = RIDERS.filter((r) => !t || r.rider.toLowerCase().includes(t))
+    $('av-lista').innerHTML = l.slice(0, 40).map((r) => `<div class="r" data-email="${esc(r.email)}"><div class="i"><b>${esc(r.rider)}</b><span>${r.movil === 'ios' ? 'iPhone' : r.movil === 'android' ? 'Android' : 'Sin móvil todavía'}${r.avisos === false ? ' · 🔕 sin notificaciones' : ''}</span></div><div class="k">›</div></div>`).join('') + (l.length > 40 ? vacio('Escribe su nombre para ver más.') : '') || vacio('Nadie con ese nombre.') }
+  $('av-q').value = q; $('av-q').oninput = pinta; pinta()
+  $('av-lista').onclick = (e) => { const x = e.target.closest('[data-email]'); if (x) escribir(RIDERS.find((r) => r.email === x.dataset.email)) }
+}
+function escribir(r) {
+  let nota = ''
+  if (AV.email !== r.email) {
+    // Al cambiar de rider, el mensaje que era para el otro (la plantilla o con su nombre) no se queda.
+    if (AV.email && (AV.plantilla || (AV.titulo + AV.texto).toLowerCase().includes(AV.nick.toLowerCase()))) { nota = `He borrado el mensaje: era para ${esc(AV.nick)}.`; Object.assign(AV, { titulo: '', texto: '' }) }
+    Object.assign(AV, { nick: r.rider, email: r.email, sin: r.avisos === false, plantilla: '', rutas: null, ruta: '' })
+  }
+  $('av-p').innerHTML = `<div class="r"><div class="i"><b>Para ${esc(r.rider)}</b>${AV.sin ? '<span>🔕 Notificaciones apagadas: lo verá en su campanita al abrir la app. Si corre prisa, márcale el correo.</span>' : ''}</div><div class="k"><span class="avisa" id="av-otro">Cambiar</span></div></div>
+    <div class="fila"><button class="btn-b" id="av-foto">📷 Pedir permiso para su foto</button></div><div id="av-rutas"></div>
+    <label>Título<input id="av-t" type="text" maxlength="80" placeholder="Hasta 80 letras"></label>
+    <label>Mensaje<textarea id="av-x" rows="6" maxlength="1300" placeholder="No puede contestar al aviso: dile que escriba desde «Te escuchamos»."></textarea></label>
+    <label class="casilla"><input type="checkbox" id="av-c">Mandarlo también por correo</label>
+    <div id="av-err">${nota ? aviso(nota) : ''}</div><button class="btn" id="av-ver">Ver cómo queda</button>`
+  const caja = $('av-rutas'), t = $('av-t'), x = $('av-x'), guarda = () => { AV.titulo = t.value; AV.texto = x.value; AV.correo = $('av-c').checked; alto(x) }
+  t.value = AV.titulo; x.value = AV.texto; $('av-c').checked = AV.correo; alto(x); $('av').scrollTop = 0
+  t.oninput = x.oninput = $('av-c').onchange = guarda
+  $('av-otro').onclick = () => elegir('')
+  const retocado = () => x.value.trim() && x.value !== AV.plantilla
+  const pon = (ruta) => { if (retocado() && !confirm('¿Cambio lo que has escrito por el mensaje de la foto?')) return false
+    AV.ruta = ruta; t.value = '¿Nos dejas publicar tu foto?'; x.value = AV.plantilla = textoFoto(AV.nick, ruta); guarda(); return true }
+  const pintaRutas = () => { if (!(AV.rutas || []).length) return
+    $('av-rutas').innerHTML = `<label>¿De qué ruta?<select id="av-r"><option value="">Elige una de sus rutas públicas</option>${AV.rutas.map((z) => `<option ${z === AV.ruta ? 'selected' : ''}>${esc(z)}</option>`).join('')}</select></label>`
+    $('av-r').onchange = () => { if (!pon($('av-r').value)) $('av-r').value = AV.ruta } }
+  if (AV.plantilla) pintaRutas()
+  $('av-foto').onclick = async () => {
+    if (!pon('')) return
+    const yo = AV, mail = AV.email
+    // sus rutas públicas, para no escribir el nombre a mano (solo los títulos)
+    try {
+      const { data: p } = await sb.from('profiles').select('id').eq('nickname', AV.nick).maybeSingle()
+      const { data: l } = p ? await sb.from('routes').select('title').eq('user_id', p.id).eq('is_public', true).is('parent_route_id', null).order('published_at', { ascending: false, nullsFirst: false }).limit(15) : {}
+      if (AV !== yo || AV.email !== mail) return
+      AV.rutas = (l || []).map((z) => String(z.title || '').trim()).filter(Boolean)
+      if ($('av-rutas') === caja) pintaRutas()
+    } catch { /* sin lista: la escribe él */ }
+  }
+  $('av-ver').onclick = () => {
+    guarda(); const mal = (m) => { $('av-err').innerHTML = aviso(m) }
+    if (!AV.titulo.trim()) return mal('Falta el título.')
+    if (!AV.texto.trim()) return mal('Falta el mensaje.')
+    if (/\[nombre de la ruta\]/.test(AV.texto)) return mal('Falta el nombre de la ruta: elígela arriba o escríbelo donde pone «[nombre de la ruta]».')
+    verAviso(r)
+  }
+}
+function verAviso(r) {
+  $('av-p').innerHTML = `<div class="q" style="font-weight:700;color:var(--g)">Así le llega a ${esc(AV.nick)} <span style="font-weight:600;color:var(--gl);overflow-wrap:anywhere">(${esc(AV.email)})</span></div><div class="noti"><b>${esc(AV.titulo.trim())}</b>${esc(AV.texto.trim())}</div>
+    <div class="nota">En la notificación se ve el principio; entero, en su campanita.${AV.correo ? ' También le llega por correo.' : ' Si no tiene ningún móvil apuntado, le llega por correo.'}</div><div id="av-err"></div>
+    <div class="fila"><button class="btn-b" id="av-volver">Corregir</button><button class="btn" id="av-enviar">Enviar</button></div>`
+  $('av').scrollTop = 0
+  // un doble toque en «Ver cómo queda» no puede caer en «Enviar»
+  $('av-enviar').disabled = true; { const b = $('av-enviar'); setTimeout(() => { b.disabled = false }, 900) }
+  $('av-volver').onclick = () => escribir(r)
+  $('av-enviar').onclick = async () => {
+    if (AV.enviando) return
+    AV.enviando = true; const yo = AV
+    $('av-enviar').disabled = $('av-volver').disabled = true; $('av-enviar').textContent = 'Enviando…'
+    try {
+      const z = await servidor({ modo: 'avisar', email: AV.email, titulo: AV.titulo.trim(), texto: AV.texto.trim(), correo: AV.correo })
+      if (AV !== yo) return
+      const partes = [z.enviados ? (AV.sin ? '✅ Está en su campanita (tiene las notificaciones apagadas: lo verá al abrir la app)' : '✅ Enviado a su móvil') : '❌ No ha salido a ningún móvil: no tiene ninguno apuntado',
+        z.dudoso ? '⚠️ El correo puede que haya salido: Google no lo ha confirmado' : z.correo === 'enviado' ? '✅ Correo enviado' : z.correo === 'baja' ? '❌ Sin correo: se dio de baja' : z.correo === 'fallo' ? '❌ El correo no ha salido' : ''].filter(Boolean)
+      const llego = !!(z.enviados || z.correo === 'enviado')
+      if (llego) { AV.hecho = true; $('av-p').innerHTML = aviso(partes.join('<br>'), true) + `<div class="noti"><b>${esc(AV.titulo.trim())}</b>${esc(AV.texto.trim())}</div><button class="btn" id="av-fin">Listo</button>`; $('av-fin').onclick = () => cerrarAviso(); $('av').scrollTop = 0; return }
+      $('av-err').innerHTML = aviso(partes.join('<br>') + '<br>No lo repitas: puede que ya lo tenga en su campanita. Mejor escríbele por otro lado.')
+    } catch (e) {
+      if (AV !== yo || !$('av-err')) return
+      $('av-err').innerHTML = aviso(e.sinRespuesta ? 'No ha contestado el servidor. Puede que haya salido: antes de repetirlo, míralo en la ficha del rider, en la Administración.' : 'No se ha podido mandar: ' + esc(e.message))
+    } finally { yo.enviando = false }
+    if ($('av-enviar')) { $('av-enviar').disabled = $('av-volver').disabled = false; $('av-enviar').textContent = 'Enviar' }
+  }
+}
+const confirmaEspera = () => { if ($('av-err')) $('av-err').innerHTML = aviso('Se está enviando, espera un momento…', true) }
+function cerrarAviso() {
+  if (AV && AV.enviando) return confirmaEspera()
+  if (AV && !AV.hecho && (AV.texto + AV.titulo).trim() && !confirm('¿Cerrar sin enviar? Se pierde lo que has escrito.')) return
+  AV = null; $('av').classList.add('oculto'); $('av-p').innerHTML = ''
+}
+$('b-avisar').onclick = () => abrirAviso()
+$('av-cerrar').onclick = cerrarAviso
 
 let ultima = 0, cargandoYa = false
 async function cargar() {
@@ -258,7 +391,7 @@ async function mirarNueva() {
     if (!r.ok) return
     const t = (await r.text()).replace(/\r\n/g, '\n'), mio = [...document.querySelectorAll('style, script:not([src])')].map((x) => x.textContent)
     if (!t.includes('mc_admin_cuadro') || mio.every((x) => t.includes(x))) return
-    const ocupado = () => !$('hoja').classList.contains('oculto') || !$('entrar').classList.contains('oculto')
+    const ocupado = () => !$('hoja').classList.contains('oculto') || !$('av').classList.contains('oculto') || !$('entrar').classList.contains('oculto')
     if (ocupado()) return
     try { const antes = Number(sessionStorage.getItem('cuadro_recargado') || 0); if (Date.now() - antes < 600000) return } catch { return }
     estado('↻ Hay una página nueva, la cargo…')
@@ -289,7 +422,7 @@ async function refrescar() {
 // todo sin levantar el dedo, y si el iPhone corta el gesto (touchcancel).
 const TIRON = 60
 let y0 = null, tirado = 0
-const arriba = () => window.scrollY <= 0 && !$('cuadro').classList.contains('oculto') && $('hoja').classList.contains('oculto')
+const arriba = () => window.scrollY <= 0 && !$('cuadro').classList.contains('oculto') && $('hoja').classList.contains('oculto') && $('av').classList.contains('oculto')
 addEventListener('touchstart', (e) => { y0 = e.touches.length === 1 && arriba() ? e.touches[0].clientY : null; tirado = 0 }, { passive: true })
 addEventListener('touchmove', (e) => {
   if (e.touches.length !== 1) { y0 = null; tirado = 0; $('tirar').style.height = '0'; return }
