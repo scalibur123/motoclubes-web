@@ -401,10 +401,10 @@ input.vacio{border-color:#FFB27A;background:#FFF8F2}
 <main id="v-uso" class="oculto">
   <div style="display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap">
     <div style="flex-grow:1" class="partir"><h1>Uso de la app</h1><div class="sub">Qué miran los riders: vídeos, guía, noticias, foro y pantallas. Sale del registro que manda la app (se guarda 90 días), sin contarte a ti, a la cuenta oficial ni a Prueba_Android. Toca una fila para ver quiénes son.</div></div>
-    <label>DÍAS<select id="u-dias"><option value="7">Últimos 7</option><option value="30" selected>Últimos 30</option><option value="90">Últimos 90</option></select></label>
+    <label>DÍAS<select id="u-dias"><option value="7" selected>Últimos 7</option><option value="30">Últimos 30</option><option value="90">Últimos 90</option></select></label>
   </div>
   <!-- ADMIN-ULTIMOS-1 (151.ª, 17-nov · Mario: «arriba de todo, las 10 últimas cosas que han pasado en la app, de cualquier tipo, sin
-       agrupar»). Lee mc_admin_ultimos(10) (db/admin_ultimos_2_hacer.sql). Se refresca solo cada minuto mientras miras Uso. -->
+       agrupar»). Lee mc_admin_ultimos(10) (db/admin_ultimos_2_hacer.sql). Se refresca solo cada 5 minutos mientras miras Uso. -->
   <div class="card" id="u-ultimos" data-pleg="ultimos" style="padding:16px 22px"><div class="sub">Cargando lo último…</div></div>
   <div id="u-aviso"></div>
   <div class="cifras" id="u-cifras"></div>
@@ -2731,7 +2731,7 @@ function usoReacTxt(hilo) {
 async function cargarUso() {
   const n = ++usoPet
   usoAviso(''); $('u-bloques').innerHTML = '<div class="sub">Cargando…</div>'
-  const { data, error } = await sb.rpc('mc_admin_uso', { p_dias: Number($('u-dias').value) || 30 })
+  const { data, error } = await sb.rpc('mc_admin_uso', { p_dias: Number($('u-dias').value) || 7 })
   if (n !== usoPet) return
   if (error) { $('u-bloques').innerHTML = ''; return usoAviso(/mc_admin_uso|PGRST202|schema cache/i.test(error.message + ' ' + (error.code || '')) ? 'Aún no está creada la función en la base: falta ejecutar <b>db/uso_app_2_crear.sql</b> en Supabase.' : 'No se ha podido cargar el uso: ' + esc(error.message)) }
   USO = data || { activos: 0, filas: [] }; usoAbierta = null; USO_REAC = {} // USO-QUIEN-VALORA-1: al recargar, se vuelven a pedir
@@ -3184,7 +3184,7 @@ async function cargarUltimos() {
     return
   }
   ULTIMOS = Array.isArray(data) ? data : []
-  $('u-ultimos').innerHTML = `<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px"><b style="font-size:16px">Lo último</b><span class="sub">Las ${ULTIMOS.length} últimas cosas de los riders, de la más nueva a la más vieja. Se actualiza solo cada minuto.</span></div>`
+  $('u-ultimos').innerHTML = `<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px"><b style="font-size:16px">Lo último</b><span class="sub">Las ${ULTIMOS.length} últimas cosas de los riders, de la más nueva a la más vieja. Se actualiza solo cada 5 minutos.</span></div>`
     + (ULTIMOS.length ? ULTIMOS.map((x, i) => `<div style="display:flex;gap:10px;align-items:baseline;padding:6px 0;border-top:${i ? '1px solid #EFE7DD' : 'none'}">
         <span class="sub" style="flex:0 0 92px;white-space:nowrap">${esc(ultHora(x.t))}</span>
         <span style="flex:0 0 auto">${esc(x.icono || '')}</span>
@@ -3203,7 +3203,7 @@ $('u-ultimos').onclick = (ev) => {
   if (x.ir === 'inc') return $('p-inc').click()
   if (x.email) return verFicha(x.email, 'uso')
 }
-setInterval(() => { if (!$('v-uso').classList.contains('oculto') && document.visibilityState === 'visible') cargarUltimos() }, 60000)
+setInterval(() => { if (!$('v-uso').classList.contains('oculto') && document.visibilityState === 'visible') cargarUltimos() }, 300000) // ADMIN-USO-LIGERO-1 (23-dic, sí de Mario 08:24): era cada minuto; y «Uso» se abre con 7 días, no 30 (2,6 s y 224 MB leídos cada vez)
 // ── SOS-SOLO-1 (146.ª, 12-nov) · «SOS»: los SOS lanzados y los contactos de emergencia de cada rider ──
 let SOS = null, soPet = 0, soAbierto = null
 const soAviso = (t) => { $('so-aviso').innerHTML = t ? `<div class="aviso mal">${t}</div>` : '' }
