@@ -247,7 +247,7 @@ def pagina(p, cab, pie):
 <script type="application/ld+json">{json.dumps(app, ensure_ascii=False)}</script>
 <script type="application/ld+json">{json.dumps(faq, ensure_ascii=False)}</script>
 <script type="application/ld+json">{json.dumps(migas, ensure_ascii=False)}</script>
-<script src="/assets/tiendas.js?v=25dic1"></script><!-- ENLACES-TIENDA-1 -->
+<script src="/assets/tiendas.js?v=26dic1"></script><!-- ENLACES-TIENDA-1 -->
 </head>
 {cab}
 

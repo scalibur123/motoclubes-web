@@ -4,13 +4,14 @@
      · Al verse en Google Play:   ANDROID = 'https://play.google.com/store/apps/details?id=es.motoclubes.app'
    Con solo IOS puesto: los iPhone van a la App Store y los Android siguen apuntándose a la prueba. Va en el <head>, sin defer. */
 (function () {
-  var IOS = '';
+  var IOS = 'https://apps.apple.com/app/id6787118042'; // ENCENDIDO el 26-dic-2026, 00:1x (Mario 00:11: «ya sale»)
   var ANDROID = '';
 
-  // Solo para probar en el ordenador de casa (nunca en motoclubes.es): ?tiendas=ios | ?tiendas=dos
+  // Solo para probar en el ordenador de casa (nunca en motoclubes.es): ?tiendas=no | ?tiendas=ios | ?tiendas=dos
   if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
-    var m = /[?&]tiendas=(ios|dos)/.exec(location.search);
-    if (m) { IOS = 'https://apps.apple.com/app/id6787118042'; if (m[1] === 'dos') ANDROID = 'https://play.google.com/store/apps/details?id=es.motoclubes.app'; }
+    var m = /[?&]tiendas=(no|ios|dos)/.exec(location.search);
+    if (m && m[1] === 'no') { IOS = ''; ANDROID = ''; }
+    else if (m) { IOS = 'https://apps.apple.com/app/id6787118042'; if (m[1] === 'dos') ANDROID = 'https://play.google.com/store/apps/details?id=es.motoclubes.app'; }
   }
   if (!/^https:\/\/apps\.apple\.com\/([a-z]{2}\/)?app\/([^\/?#]+\/)?id\d+$/.test(IOS)) IOS = '';
   if (!/^https:\/\/play\.google\.com\/store\/apps\/details\?id=[\w.]+$/.test(ANDROID)) ANDROID = '';

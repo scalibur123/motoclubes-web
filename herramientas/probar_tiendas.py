@@ -28,6 +28,7 @@ with sync_playwright() as p:
             if 'web-aviso' in u and conf: return rt.fulfill(status=200,body=conf,content_type='application/json',headers={'access-control-allow-origin':'*'})
             if 'mc_invitacion_ver' in u: return rt.fulfill(status=200,body='{"grupo":"Los de prueba","miembros":3,"estado":"pending","invita":"Cantabron_motero"}',content_type='application/json',headers={'access-control-allow-origin':'*','access-control-allow-headers':'*'})
             return rt.abort()
+        path=path if 'tiendas=' in path else path+('&' if '?' in path else '?')+'tiendas=no'
         pg.route('**/*',r); pg.goto(B+path); pg.wait_for_timeout(1100)
         if foto: pg.screenshot(path=foto,full_page=False)
         return pg
