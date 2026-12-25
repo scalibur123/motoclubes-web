@@ -29,6 +29,7 @@
   .inv .nota { margin-top: 16px; font-size: 13px; color: #5b4a3a; line-height: 1.45; }
   .inv .aviso { margin-top: 12px; font-size: 14px; color: #b45309; }
 </style>
+<script src="/assets/tiendas.js?v=25dic1"></script><!-- ENLACES-TIENDA-1 -->
 </head>
 <body>
 
@@ -98,10 +99,15 @@ function pintar(v) {
       /* INVITAR-SIN-APP-1 (138.ª, 5-nov-2026 · MC-0025, Mario 21:49 «haz el arreglo de verdad»): antes decía «pide a X que te dé
          acceso», y X no sabe cómo (Cherokee mandó 4 invitaciones al grupo y nadie pudo entrar). Ahora se apunta aquí mismo, en la
          página de alta de los compañeros (/probar/?de=<quien invita>), y luego vuelve a tocar el enlace del grupo. */
+      /* ENLACES-TIENDA-1: en el móvil que ya la tiene en su tienda, se descarga y vuelve a tocar el enlace */
+      (window.MC_TIENDAS && (MC_TIENDAS.mia || MC_TIENDAS.android) ?
+      '<p class="nota">¿No se abre? Es que aún no tienes la app. Descárgala, vuelve a tocar el enlace del mensaje y entras directo al grupo.</p>' +
+      '<a class="boton2" href="' + esc(MC_TIENDAS.mia || alta) + '">🏍️ Descargar MOTOCLUBes</a>'
+      :
       '<p class="nota">¿No se abre? Es que aún no tienes la app. MOTOCLUBes está en pruebas con riders reales: apúntate en un minuto ' +
       'y te mandamos la invitación para instalarla, en iPhone o en Android. Cuando la tengas, vuelve a tocar el enlace del mensaje ' +
       'y entras directo al grupo.</p>' +
-      '<a class="boton2" href="' + alta + '">🏍️ Apúntate para probarla</a>' +
+      '<a class="boton2" href="' + alta + '">🏍️ Apúntate para probarla</a>') +
     '</div>';
 }
 

@@ -290,7 +290,7 @@ def pagina_ruta(f, todas, cab, pie):
             {"@type": "ListItem", "position": i + 1, "item": {"@type": "Place", "name": n}} for i, (n, _) in enumerate(f["puertos_l"])]}
     return (cabeza(title, desc, url)
         + f'<script type="application/ld+json">{json.dumps(viaje, ensure_ascii=False)}</script>\n'
-        + f'<script type="application/ld+json">{json.dumps(migas_ld(migas), ensure_ascii=False)}</script>\n</head>\n'
+        + f'<script type="application/ld+json">{json.dumps(migas_ld(migas), ensure_ascii=False)}</script>\n<script src="/assets/tiendas.js?v=25dic1"></script><!-- ENLACES-TIENDA-1 -->\n</head>\n'
         + cab + f"""
 
 <section>
@@ -338,7 +338,7 @@ def indice(todas, cab, pie):
     madres = [t for t in todas.values() if not t.get("madre")]
     lista = "".join(tarjeta(t) for t in madres)
     return (cabeza(title, desc, url)
-        + f'<script type="application/ld+json">{json.dumps(migas_ld([("MOTOCLUBes", BASE + "/"), ("Rutas en moto", url)]), ensure_ascii=False)}</script>\n</head>\n'
+        + f'<script type="application/ld+json">{json.dumps(migas_ld([("MOTOCLUBes", BASE + "/"), ("Rutas en moto", url)]), ensure_ascii=False)}</script>\n<script src="/assets/tiendas.js?v=25dic1"></script><!-- ENLACES-TIENDA-1 -->\n</head>\n'
         + cab + f"""
 
 <section>

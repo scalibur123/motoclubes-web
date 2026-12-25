@@ -14,6 +14,7 @@
   .caja-aviso h1{font-size:23px;margin-bottom:10px}
   .caja-aviso p{color:var(--texto-2);margin-bottom:22px}
 </style>
+<script src="/assets/tiendas.js?v=25dic1"></script><!-- ENLACES-TIENDA-1 -->
 </head>
 <body>
 <!-- WEB-ANALITICA-1 (21-sep-2026): aquí llega el enlace del correo «Confirma tu correo».
@@ -85,6 +86,8 @@
   var l = (navigator.language || 'es').slice(0, 2).toLowerCase();
   var t = T[l] || T.es;
   document.documentElement.lang = T[l] ? l : 'es';
+  // ENLACES-TIENDA-1: con la App Store ya puesta, a los Android se les avisa solo de Google Play
+  if (window.MC_TIENDAS && MC_TIENDAS.ios) t.okt = t.okt.replace(/(na |a l’|on the |sur l’|sull’)?App Store (y |i |and |et |e )(?=(a |no |su )?Google)/, function (m, p) { return p === 'on the ' ? 'on ' : p === 'sur l’' ? 'sur ' : ''; });
   if (T[l] && l !== 'es') document.getElementById('volver').href = '/' + l + '/';
   var poner = function (a, b) { document.getElementById('titulo').textContent = t[a]; document.getElementById('texto').textContent = t[b]; };
   var q = new URLSearchParams(location.search);
@@ -107,6 +110,15 @@
       if (baja) return poner('baja', 'bajat');
       // TESTERS-COMPANEROS-1 (109.ª): si viene de /probar/, el texto de tester. PROBAR-IDIOMAS-1 (155.ª): ahora en los 6 idiomas (antes solo
       // castellano: con el móvil en otro idioma, un iPhone de /probar/ se quedaba sin el botón de TestFlight).
+      // ENLACES-TIENDA-1 (25-dic): la app ya está en la tienda de este móvil (en el ordenador, si está en la App Store): botón de descarga
+      var ti = window.MC_TIENDAS || {}, url = ti.mia || (!ti.movil ? ti.ios : '');
+      if (url) {
+        var d = { es: ['Ya puedes descargar MOTOCLUBes. ¡Nos vemos en la carretera!', 'Descargar MOTOCLUBes'], ca: ['Ja pots descarregar MOTOCLUBes. Ens veiem a la carretera!', 'Descarregar MOTOCLUBes'], en: ['You can download MOTOCLUBes now. See you on the road!', 'Download MOTOCLUBes'], fr: ['Vous pouvez déjà télécharger MOTOCLUBes. À bientôt sur la route !', 'Télécharger MOTOCLUBes'], pt: ['Já podes descarregar o MOTOCLUBes. Vemo-nos na estrada!', 'Descarregar MOTOCLUBes'], it: ['Puoi già scaricare MOTOCLUBes. Ci vediamo in strada!', 'Scarica MOTOCLUBes'] }[document.documentElement.lang];
+        poner('ok', 'okt'); document.getElementById('texto').textContent = d[0];
+        document.getElementById('tf-inv').href = url; document.getElementById('tf-inv').textContent = d[1];
+        document.getElementById('tf').style.display = 'block'; document.getElementById('volver').style.display = 'none';
+        return;
+      }
       if (x.j.testflight && t.tf) {
         document.getElementById('tf-inv').href = x.j.testflight;
         if (t.btf) document.getElementById('tf-inv').textContent = t.btf; // PROBAR-IDIOMAS-1

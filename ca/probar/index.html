@@ -3,23 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Prova MOTOCLUBes</title>
+<title>MOTOCLUBes · L’app GPS per a moto</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0E0E0E">
 <!-- WEB-MARKETING-1 (155.ª, 19-nov-2026): la vista previa al compartir el enlace (Instagram, LinkedIn, WhatsApp), con su imagen grande. -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MOTOCLUBes">
 <meta property="og:url" content="https://www.motoclubes.es/ca/probar/">
-<meta property="og:title" content="Vine a provar MOTOCLUBes, l’app GPS per a moto">
-<meta property="og:description" content="Planifica, navega amb veu i surt en grup, amb SOS en grup o anant sol. Apunta’t i t’enviem la invitació per a iPhone o Android.">
-<meta property="og:image" content="https://www.motoclubes.es/img/og-probar.png">
+<meta property="og:title" content="MOTOCLUBes, l’app GPS per a moto">
+<meta property="og:description" content="Planifica, navega amb veu i surt en grup, amb SOS en grup o anant sol. Per a iPhone i Android.">
+<meta property="og:image" content="https://www.motoclubes.es/img/og-descarga.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Vine a provar MOTOCLUBes, l’app GPS per a moto">
+<meta property="og:image:alt" content="MOTOCLUBes, l’app GPS per a moto">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Vine a provar MOTOCLUBes, l’app GPS per a moto">
-<meta name="twitter:description" content="Planifica, navega amb veu i surt en grup, amb SOS en grup o anant sol. Apunta’t i t’enviem la invitació per a iPhone o Android.">
-<meta name="twitter:image" content="https://www.motoclubes.es/img/og-probar.png">
+<meta name="twitter:title" content="MOTOCLUBes, l’app GPS per a moto">
+<meta name="twitter:description" content="Planifica, navega amb veu i surt en grup, amb SOS en grup o anant sol. Per a iPhone i Android.">
+<meta name="twitter:image" content="https://www.motoclubes.es/img/og-descarga.png">
 <link rel="icon" type="image/png" href="/img/helmet-256.png">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/mc.css?v=19nov2">
@@ -103,6 +103,7 @@
     .pr-casco { display: none; }
   }
 </style>
+<script src="/assets/tiendas.js?v=25dic1"></script><!-- ENLACES-TIENDA-1 -->
 </head>
 <body>
 <header class="barra">
@@ -199,8 +200,10 @@
   // iPhone: apunta el clic y sigue a la página de Apple de siempre.
   var tk = (q.get('t') || '').toLowerCase();
   // ENLACE-PLAY-1: «ir=play» es el botón del correo con el enlace de Play (se apunta aparte: que:'play').
-  var irA = q.get('ir') === 'testflight' ? 'https://testflight.apple.com/join/VjFUgfMa'
-    : q.get('ir') === 'play' ? 'https://play.google.com/apps/internaltest/4701228085350749079' : null;
+  // ENLACES-TIENDA-1 (25-dic): con la app en la tienda (assets/tiendas.js), los botones de los correos ya mandados también van a la tienda.
+  var TI = window.MC_TIENDAS || { ios: '', android: '', movil: '', mia: '' };
+  var irA = q.get('ir') === 'testflight' ? TI.ios || 'https://testflight.apple.com/join/VjFUgfMa'
+    : q.get('ir') === 'play' ? TI.android || 'https://play.google.com/apps/internaltest/4701228085350749079' : null;
   var clic = /^[0-9a-f]{64}$/.test(tk) ? fetch(U, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, keepalive: true,
     body: JSON.stringify({ t: 'clic', token: tk, que: q.get('ir') === 'play' ? 'play' : 'invitacion' }) }).catch(function () {}) : null;
   if (irA) {
@@ -223,11 +226,30 @@
   var canal = (q.get('o') || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20);
   var enlace = 'https://www.motoclubes.es/probar/' + (de ? '?de=' + encodeURIComponent(de) : '');
 
+  // ENLACES-TIENDA-1 (25-dic-2026): los textos de cuando la app ya está en la tienda, en los 6 idiomas (generar-probar.py no los toca).
+  function textosTienda() {
+    var X = {
+      es: { comp: 'Con este enlace tus compañeros de ruta se descargan MOTOCLUBes.', compPie: 'Cuantos más salgáis juntos, mejor.', wa: '¡Vente a MOTOCLUBes! Es la app para salir en moto en grupo: todos en el mapa y hablando por el intercom del casco. Descárgala aquí:', inv: ' te invita a MOTOCLUBes', tit: 'Descárgate MOTOCLUBes', sub: 'La app GPS para moto, hecha por moteros.', baja: 'Descárgala en ', and: 'En Android, muy pronto en Google Play. Apúntate y pruébala ya.', andT: '¿Tienes Android?' },
+      ca: { comp: 'Amb aquest enllaç els teus companys de ruta es descarreguen MOTOCLUBes.', compPie: 'Com més sortiu junts, millor.', wa: 'Vine a MOTOCLUBes! És l’app per sortir en moto en grup: tothom al mapa i parlant per l’intercom del casc. Descarrega-la aquí:', inv: ' et convida a MOTOCLUBes', tit: 'Descarrega’t MOTOCLUBes', sub: 'L’app GPS per a moto, feta per motoristes.', baja: 'Descarrega-la a ', and: 'A Android, molt aviat a Google Play. Apunta-t’hi i prova-la ja.', andT: 'Tens Android?' },
+      en: { comp: 'With this link your riding mates can download MOTOCLUBes.', compPie: 'The more of you ride together, the better.', wa: 'Join me on MOTOCLUBes! It’s the app for group motorcycle rides: everyone on the map and talking over the helmet intercom. Download it here:', inv: ' invites you to MOTOCLUBes', tit: 'Download MOTOCLUBes', sub: 'The motorcycle GPS app, made by riders.', baja: 'Download on ', and: 'On Android, very soon on Google Play. Sign up and try it now.', andT: 'On Android?' },
+      fr: { comp: 'Avec ce lien, vos compagnons de route téléchargent MOTOCLUBes.', compPie: 'Plus vous roulez ensemble, mieux c’est.', wa: 'Rejoins-moi sur MOTOCLUBes ! C’est l’app pour rouler à moto en groupe : tout le monde sur la carte et en train de parler par l’intercom du casque. Télécharge-la ici :', inv: ' vous invite sur MOTOCLUBes', tit: 'Téléchargez MOTOCLUBes', sub: 'L’app GPS pour la moto, faite par des motards.', baja: 'Télécharger sur ', and: 'Sur Android, très bientôt sur Google Play. Inscrivez-vous et essayez-la.', andT: 'Vous avez Android ?' },
+      pt: { comp: 'Com este link os teus companheiros de estrada descarregam o MOTOCLUBes.', compPie: 'Quantos mais saírem juntos, melhor.', wa: 'Vem para o MOTOCLUBes! É a app para sair de mota em grupo: todos no mapa e a falar pelo intercomunicador do capacete. Descarrega-a aqui:', inv: ' convida-te para o MOTOCLUBes', tit: 'Descarrega o MOTOCLUBes', sub: 'A app GPS para mota, feita por motociclistas.', baja: 'Descarrega em ', and: 'No Android, muito em breve no Google Play. Inscreve-te e experimenta-a já.', andT: 'Tens Android?' },
+      it: { comp: 'Con questo link i tuoi compagni di strada scaricano MOTOCLUBes.', compPie: 'Più uscite insieme, meglio è.', wa: 'Vieni su MOTOCLUBes! È l’app per uscire in moto in gruppo: tutti sulla mappa e a parlare con l’interfono del casco. Scaricala qui:', inv: ' ti invita su MOTOCLUBes', tit: 'Scarica MOTOCLUBes', sub: 'L’app GPS per la moto, fatta da motociclisti.', baja: 'Scarica su ', and: 'Su Android, prestissimo su Google Play. Iscriviti e provala subito.', andT: 'Hai Android?' }
+    };
+    return X[document.documentElement.lang] || X.es;
+  }
+
   if (q.get('compartir') === '1') {
     // ── El tester: compartir su enlace ──
     document.getElementById('vista-compartir').hidden = false;
     document.getElementById('enlace-ver').textContent = enlace.replace('https://', '');
-    var texto = 'Vine a provar MOTOCLUBes! És l’app per sortir en moto en grup: tothom al mapa i parlant per l’intercom del casc. Apunta’t aquí i t’arriba un correu de MOTOCLUBes per confirmar (si no el veus, mira a spam): ' + enlace;
+    // ENLACES-TIENDA-1: con tienda, el mensaje ya no habla de apuntarse ni del correo
+    var X = TI.ios || TI.android ? textosTienda() : null;
+    if (X) {
+      document.querySelector('#vista-compartir .sub').textContent = X.comp;
+      document.querySelector('#vista-compartir .pr-pie').textContent = X.compPie;
+    }
+    var texto = X ? X.wa + ' ' + enlace : 'Vine a provar MOTOCLUBes! És l’app per sortir en moto en grup: tothom al mapa i parlant per l’intercom del casc. Apunta’t aquí i t’arriba un correu de MOTOCLUBes per confirmar (si no el veus, mira a spam): ' + enlace;
     document.getElementById('b-wa').href = 'https://wa.me/?text=' + encodeURIComponent(texto);
     var msg = document.getElementById('msg-compartir');
     // Un solo botón además de WhatsApp (Mario, 15-oct): el menú de compartir del teléfono, que ya trae «Copiar».
@@ -254,6 +276,31 @@
   document.getElementById('vista-alta').hidden = false;
   if (de) document.getElementById('titulo-alta').innerHTML = '<b></b> et convida a provar MOTOCLUBes';
   if (de) document.querySelector('#titulo-alta b').textContent = de;
+
+  // ENLACES-TIENDA-1: en el móvil que ya tiene la app en su tienda, derecho a ella (y el botón, por si no se abre sola). En el ordenador,
+  // los botones de las tiendas. En Android sin Google Play todavía, el alta de siempre, solo para Android.
+  if (TI.ios || TI.android) {
+    var Y = textosTienda(), tit = document.getElementById('titulo-alta'), subA = document.querySelector('#vista-alta .sub');
+    if (de) { tit.innerHTML = '<b></b>'; tit.firstChild.textContent = de; tit.appendChild(document.createTextNode(Y.inv)); } else tit.textContent = Y.tit;
+    subA.textContent = Y.sub;
+    var cajaT = document.createElement('div'); cajaT.className = 'pr-botones'; cajaT.id = 'tiendas'; cajaT.style.margin = '18px 0';
+    [['App Store', TI.ios, 'ios'], ['Google Play', TI.android, 'android']].forEach(function (x) {
+      if (!x[1] || (TI.movil && TI.movil !== x[2])) return;
+      var a = document.createElement('a'); a.className = 'boton boton-principal'; a.href = x[1]; a.textContent = Y.baja + x[0]; cajaT.appendChild(a);
+    });
+    if (cajaT.children.length) subA.after(cajaT);
+    if (TI.mia || TI.android) {
+      document.getElementById('form-alta').hidden = true;
+      // Con ?l= ha elegido idioma él: se queda leyendo. Se espera un poco para que la visita se cuente (visita.js).
+      if (TI.mia && !q.get('l')) setTimeout(function () { location.replace(TI.mia); }, 700);
+      return;
+    }
+    var pA = document.createElement('p'); pA.className = 'sub'; pA.id = 'android-pronto'; pA.textContent = Y.and;
+    document.getElementById('form-alta').before(pA);
+    document.querySelector('#form-alta .pr-titulo').textContent = Y.andT;
+    document.querySelector('.pr-movil').style.display = 'none';
+    document.querySelector('input[name=plat][value=android]').checked = true;
+  }
 
   var f = document.getElementById('form-alta');
   var etiqueta = document.getElementById('etiqueta-correo');

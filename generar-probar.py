@@ -361,6 +361,21 @@ for _k, _v in _GM.items():
     for _l, _t in _v.items():
         T[_l][_k] = _t
 
+# ENLACES-TIENDA-1 (25-dic-2026): la vista previa del enlace vale igual antes y después de salir en las tiendas (WhatsApp no lee tiendas.js).
+_TI = {
+ 'MOTOCLUBes, la app GPS para moto': {'en': 'MOTOCLUBes, the motorcycle GPS app', 'ca': 'MOTOCLUBes, l’app GPS per a moto', 'fr': 'MOTOCLUBes, l’app GPS pour la moto', 'pt': 'MOTOCLUBes, a app GPS para mota', 'it': 'MOTOCLUBes, l’app GPS per la moto'},
+ '<title>MOTOCLUBes · La app GPS para moto</title>': {'en': '<title>MOTOCLUBes · The motorcycle GPS app</title>', 'ca': '<title>MOTOCLUBes · L’app GPS per a moto</title>', 'fr': '<title>MOTOCLUBes · L’app GPS pour la moto</title>', 'pt': '<title>MOTOCLUBes · A app GPS para mota</title>', 'it': '<title>MOTOCLUBes · L’app GPS per la moto</title>'},
+ 'Planifica, navega con voz y sal en grupo, con SOS en grupo o yendo solo. Para iPhone y Android.': {
+   'en': 'Plan, navigate with voice and ride as a group, with SOS in a group or riding alone. For iPhone and Android.',
+   'ca': 'Planifica, navega amb veu i surt en grup, amb SOS en grup o anant sol. Per a iPhone i Android.',
+   'fr': 'Préparez, naviguez avec la voix et roulez en groupe, avec le SOS en groupe ou en solo. Pour iPhone et Android.',
+   'pt': 'Planeia, navega com voz e sai em grupo, com SOS em grupo ou sozinho. Para iPhone e Android.',
+   'it': 'Pianifica, naviga con la voce ed esci in gruppo, con l’SOS in gruppo o da solo. Per iPhone e Android.'},
+}
+for _k, _v in _TI.items():
+    for _l, _t in _v.items():
+        T[_l][_k] = _t
+
 def generar(l, dic):
     s = ES
     # El botón del correo de confirmar se llama como en web-aviso (T[idioma].boton): el correo de /probar/ va en su idioma.
