@@ -35,7 +35,7 @@ with sync_playwright() as p:
     PR='/probar/'
     for q in ('?o=instagram','?de=Cantabron_motero','','?o=lista'):
         j='&' if q else '?'
-        pg=ab(IP,PR+q+j+'tiendas=ios'); c('iPhone '+q,pg.fuera==['https://apps.apple.com/app/id000000000'],pg.fuera)
+        pg=ab(IP,PR+q+j+'tiendas=ios'); c('iPhone '+q,pg.fuera==['https://apps.apple.com/app/id6787118042'],pg.fuera)
         pg=ab(AN,PR+q+j+'tiendas=dos'); c('Android dos '+q,'play.google.com/store' in ''.join(pg.fuera),pg.fuera)
         pg=ab(AN,PR+q+j+'tiendas=ios'); c('Android solo-ios se apunta '+q,not pg.fuera and vis(pg,'#form-alta') and not vis(pg,'.pr-movil') and pg.evaluate("document.querySelector('input[name=plat]:checked').value")=='android',pg.fuera)
         pg=ab(IP,PR+q); c('Apagado iPhone '+q,not pg.fuera and vis(pg,'#form-alta') and vis(pg,'.pr-movil') and not vis(pg,'#tiendas'))

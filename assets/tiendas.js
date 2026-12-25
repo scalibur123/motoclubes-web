@@ -1,6 +1,6 @@
 /* tiendas.js · MOTOCLUBes · ENLACES-TIENDA-1 (25-dic-2026, Mario: «que les lleve directamente a la tienda… prepáralo ya»)
    EL INTERRUPTOR DE TODA LA WEB. Con los dos en '' la web se queda como estaba (pruebas y «Avísame»).
-     · Al verse en la App Store:  IOS = 'https://apps.apple.com/app/id<NÚMERO>'  (App Store Connect → Información de la app → Apple ID)
+     · Al verse en la App Store:  IOS = 'https://apps.apple.com/app/id6787118042'  (ID de Apple, captura de Mario del 25-dic)
      · Al verse en Google Play:   ANDROID = 'https://play.google.com/store/apps/details?id=es.motoclubes.app'
    Con solo IOS puesto: los iPhone van a la App Store y los Android siguen apuntándose a la prueba. Va en el <head>, sin defer. */
 (function () {
@@ -10,7 +10,7 @@
   // Solo para probar en el ordenador de casa (nunca en motoclubes.es): ?tiendas=ios | ?tiendas=dos
   if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
     var m = /[?&]tiendas=(ios|dos)/.exec(location.search);
-    if (m) { IOS = 'https://apps.apple.com/app/id000000000'; if (m[1] === 'dos') ANDROID = 'https://play.google.com/store/apps/details?id=es.motoclubes.app'; }
+    if (m) { IOS = 'https://apps.apple.com/app/id6787118042'; if (m[1] === 'dos') ANDROID = 'https://play.google.com/store/apps/details?id=es.motoclubes.app'; }
   }
   if (!/^https:\/\/apps\.apple\.com\/([a-z]{2}\/)?app\/([^\/?#]+\/)?id\d+$/.test(IOS)) IOS = '';
   if (!/^https:\/\/play\.google\.com\/store\/apps\/details\?id=[\w.]+$/.test(ANDROID)) ANDROID = '';
