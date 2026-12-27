@@ -2,9 +2,10 @@
   "activo": false,
   "mensaje": "",
   "version": {
-    "ios": "1.26.1218",
+    "ios": "1.26.1225",
     "android": "1.26.12263"
   },
+  "tienda_ios": "itms-apps://apps.apple.com/app/id6787118042",
   "interruptores": {
     "medir_fondo": true,
     "correo_google": true,
