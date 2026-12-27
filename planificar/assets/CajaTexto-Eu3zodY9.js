@@ -1,0 +1,1 @@
+import{j as o}from"./index-DeBp8saV.js";import{u as s}from"./use-autogrow-DaQ3DlRg.js";function m({maxPx:r,className:t,...e}){const a=s(String(e.value??""),r??"media");return o.jsx("textarea",{ref:a,...e,className:`resize-none ${t??""}`})}export{m as C};
