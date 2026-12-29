@@ -261,7 +261,7 @@ input.vacio{border-color:#FFB27A;background:#FFF8F2}
   <div class="sub" id="r-cifras-nota" style="font-size:12px"></div>
   <div class="card" id="r-origen" style="padding:14px 18px"></div><!-- RIDERS-ORIGEN-1 -->
   <div id="r-aviso"></div>
-  <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center"><input type="text" id="r-buscar" placeholder="🔍 Buscar rider o correo" style="flex:1;min-width:220px;max-width:340px"><div class="opc" id="r-periodo"></div><div class="opc"><button type="button" id="r-invitan">💬 Quién invita</button></div><div class="opc"><button type="button" id="r-sin-avisos" class="oculto">🔕 Sin notificaciones</button></div><button type="button" class="btn" id="r-aviso-todos" style="padding:9px 18px">📣 Aviso a todos</button></div><!-- PERIODO-1 · QUIEN-INVITA-1 · RIDERS-BUSCAR-1 · AVISO-TODOS-ADMIN-1 -->
+  <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center"><input type="text" id="r-buscar" placeholder="🔍 Buscar rider o correo" style="flex:1;min-width:220px;max-width:340px"><div class="opc" id="r-periodo"></div><div class="opc"><button type="button" id="r-invitan">💬 Quién invita</button></div><div class="opc"><button type="button" id="r-sin-avisos" class="oculto">🔕 Sin notificaciones</button></div><button type="button" class="btn" id="r-aviso-todos" style="padding:9px 18px">📣 Aviso a todos</button><button type="button" class="btn2" id="r-correo-ip" style="padding:9px 18px">✉️ iPhone: pasar a la App Store</button></div><!-- PERIODO-1 · QUIEN-INVITA-1 · RIDERS-BUSCAR-1 · AVISO-TODOS-ADMIN-1 -->
   <div class="card tabla oculto" id="r-inv"></div>
   <div class="card tabla" id="r-tabla"><table><thead id="r-cab"><tr><th data-k="rider">Rider</th><th data-k="email">Correo</th><th data-k="movil">Móvil</th><th data-k="version">Versión</th><th data-k="abrio">Abrió la app</th><th data-k="envio">Último envío</th><th data-k="alta">Alta</th><th data-k="origen">De dónde</th><th></th></tr></thead><tbody id="r-filas"></tbody></table></div>
 </main>
@@ -528,6 +528,20 @@ input.vacio{border-color:#FFB27A;background:#FFF8F2}
       <button class="btn" id="at-mandar" disabled>Mandar</button>
     </div>
     <div id="at-lista"></div>
+  </div>
+</div>
+<!-- CORREO-IPHONE-TIENDA-1 (29-dic-2026, Mario 20:21): el correo a los de iPhone con una versión anterior a la de la App Store. -->
+<div id="ip-capa" class="oculto" style="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px">
+  <div class="card" style="max-width:660px;width:100%;max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:12px">
+    <div style="font-weight:800;font-size:18px">✉️ iPhone: pasar a la App Store</div>
+    <div id="ip-que" class="sub"></div>
+    <div id="ip-lista"></div>
+    <div id="ip-aviso"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+      <button class="btn2" id="ip-cerrar">Cerrar</button>
+      <button class="btn2" id="ip-prueba">Mandármelo a mí primero</button>
+      <button class="btn" id="ip-mandar" disabled>Mandar</button>
+    </div>
   </div>
 </div>
 <!-- INCIDENCIA-CONTESTAR-1 (17-oct, 113.ª · Mario: «desde aquí no le puedo contestar, ¿no?»): lo que escribes le llega tal cual,
@@ -912,6 +926,37 @@ async function atMandar(prueba) {
   } finally { AT.enviando = false; btn.textContent = antes; $('at-ver').disabled = false; atBotones() }
 }
 $('r-aviso-todos').onclick = () => void abrirAvisoTodos()
+// ── CORREO-IPHONE-TIENDA-1 (29-dic-2026) · función correo-iphone-tienda: lista, prueba solo a Mario y envío (a cada uno, una vez) ──
+let IP = { n: 0, probado: false, ocupado: false }
+async function ipPide(cuerpo) {
+  const { data, error } = await sb.functions.invoke('correo-iphone-tienda', { body: cuerpo })
+  if (error) { let m = error.message; try { m = (await error.context.json()).error || m } catch (e) {} ; throw new Error(m) }
+  return data
+}
+const ipBotones = () => { $('ip-prueba').disabled = $('ip-cerrar').disabled = IP.ocupado; $('ip-mandar').disabled = IP.ocupado || !IP.probado || !IP.n; $('ip-mandar').textContent = IP.n ? `Mandar a ${IP.n}` : 'Mandar' }
+async function ipCargar() {
+  const r = await ipPide({ modo: 'lista' }), f = r.fuera || {}
+  IP.n = r.filas.length
+  $('ip-que').innerHTML = `<b>${IP.n}</b> riders de iPhone con una versión anterior a la ${esc(r.tienda)}. Cada uno lo recibe en su idioma y una sola vez.` +
+    (r.enviados ? ` Ya enviado a ${r.enviados}.` : '') + ` Fuera: ${f.baja || 0} de baja, ${f.bloqueado || 0} bloqueados${f.sin_correo ? `, ${f.sin_correo} sin correo` : ''}.` + (r.sinVersion.length ? ` Sin versión apuntada (no se les manda): ${esc(r.sinVersion.join(', '))}.` : '')
+  $('ip-lista').innerHTML = IP.n ? `<table><thead><tr><th>Rider</th><th>Correo</th><th>Versión</th><th>Idioma</th><th>Abrió la app</th></tr></thead><tbody>${r.filas.map(x => `<tr><td><button class="nombre-c ip-ficha" data-email="${esc(x.email)}">${esc(x.rider)}</button></td><td class="sub">${esc(x.email)}</td><td>${esc(x.version)}</td><td>${esc(idiomaTxt(x.idioma))}</td><td class="sub">${x.abrio ? fecha(x.abrio) : '—'}</td></tr>`).join('')}</tbody></table>` : ''
+}
+async function ipHacer(fn) {
+  IP.ocupado = true; ipBotones(); $('ip-aviso').innerHTML = '<div class="sub">Un momento…</div>'
+  try { $('ip-aviso').innerHTML = await fn() } catch (e) { $('ip-aviso').innerHTML = `<div class="aviso mal">${esc(e.message)}</div>` }
+  finally { IP.ocupado = false; ipBotones() }
+}
+$('r-correo-ip').onclick = () => { IP = { n: 0, probado: false, ocupado: false }; $('ip-que').innerHTML = $('ip-lista').innerHTML = ''; $('ip-capa').classList.remove('oculto'); void ipHacer(async () => { await ipCargar(); return '' }) }
+$('ip-cerrar').onclick = () => $('ip-capa').classList.add('oculto')
+$('ip-lista').onclick = (ev) => { const b = ev.target.closest('.ip-ficha'); if (b && !IP.ocupado) { $('ip-capa').classList.add('oculto'); void verFicha(b.dataset.email, 'rid') } }
+$('ip-prueba').onclick = () => void ipHacer(async () => { const r = await ipPide({ modo: 'prueba' }); IP.probado = true; return `<div class="aviso ok">✅ Mandado solo a ti, a ${esc(r.a)}.</div>` })
+$('ip-mandar').onclick = () => {
+  if (!confirm(`¿Mandar el correo a ${IP.n} riders de iPhone? No se puede deshacer.`)) return
+  void ipHacer(async () => {
+    const r = await ipPide({ modo: 'enviar', cuantos: IP.n }); try { await ipCargar() } catch (e) { IP.n = 0 }
+    return `<div class="aviso ${r.fallos.length ? 'mal' : 'ok'}">Enviado a ${r.enviados}.${r.quedan ? ` Quedan ${r.quedan}: pulsa «Mandar» otra vez.` : ''}${r.fallos.length ? ' No ha salido a: ' + esc(r.fallos.join(' · ')) : ''}</div>`
+  })
+}
 $('at-a').onclick = (ev) => { const b = ev.target.closest('[data-ata]'); if (!b || AT.enviando) return; AT.a = b.dataset.ata; atPintarA() }
 $('at-titulo').oninput = $('at-texto').oninput = atBotones
 $('at-cerrar').onclick = () => $('at-capa').classList.add('oculto')
