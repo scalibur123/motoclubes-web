@@ -1481,12 +1481,35 @@ async function cargarDeDonde() {
   if (DE_DONDE) return DE_DONDE
   const m = new Map()
   for (let desde = 0; desde < 50000; desde += 1000) { // Supabase da 1.000 filas por llamada
-    const { data, error } = await sb.from('profiles').select('nickname,idioma,pais,provincia').order('nickname').range(desde, desde + 999)
+    const { data, error } = await sb.from('profiles').select('id,nickname,idioma,pais,provincia').order('nickname').range(desde, desde + 999)
     if (error) throw error
-    for (const p of data || []) if (p.nickname) m.set(p.nickname, { idioma: p.idioma || null, pais: p.pais || null, provincia: (p.provincia || '').trim() || null })
+    for (const p of data || []) if (p.nickname) m.set(p.nickname, { id: p.id, idioma: p.idioma || null, pais: p.pais || null, provincia: (p.provincia || '').trim() || null })
     if (!data || data.length < 1000) break
   }
+  await paisPorRutas([...m.values()].filter(paisDudoso))
   return (DE_DONDE = m)
+}
+// 🆕 PAIS-POR-SITIO-1 (29-dic-2026, Mario 20:14: «deben actualizarse automáticamente… va en ese país aunque sea un español allí»): quien no ha tocado
+// su perfil cuenta en el país donde EMPIEZA su primera ruta (planificada o rodada), no en el España que pone la app. Si falla, se queda como estaba.
+async function paisPorRutas(dudosos) {
+  for (let i = 0; i < dudosos.length; i += 50) {
+    const trozo = new Map(dudosos.slice(i, i + 50).map(d => [d.id, d]))
+    const { data, error } = await sb.from('routes').select('user_id,pais_inicio_cod').in('user_id', [...trozo.keys()]).not('pais_inicio_cod', 'is', null).order('created_at').limit(1000)
+    if (error) { console.error('[PAIS-POR-SITIO-1]', error); return }
+    for (const r of data || []) { const d = trozo.get(r.user_id); if (d && !d.porRuta) { d.pais = r.pais_inicio_cod; d.porRuta = true } }
+  }
+}
+// 🆕 PAIS-SIN-CONFIRMAR-1 (29-dic-2026, sí de Mario 20:04, por un rider inglés que salía «España»). La app pone España si el rider no elige: con
+// provincia puesta es que lo ha elegido; sin ella, no se sabe. Y se dice dónde ha hecho sus rutas (planificadas y rodadas; donde EMPIEZAN).
+const paisDudoso = (d) => !!d && d.pais === 'ES' && !d.provincia && !d.porRuta
+const contarPaises = (rutas) => { const n = new Map(); for (const r of rutas || []) if (r.pais_inicio_cod) n.set(r.pais_inicio_cod, (n.get(r.pais_inicio_cod) || 0) + 1); return [...n].sort((a, b) => b[1] - a[1]).map(x => x[0]) }
+const paisFicha = (d) => paisDudoso(d) ? '🇪🇸 España <span class="sub">(sin confirmar)</span>' : paisTxt(d?.pais)
+async function pintarPaisRutas(id) { // la ficha del rider: «rutas en Reino Unido»
+  const { data, error } = await sb.from('routes').select('pais_inicio_cod').eq('user_id', id).not('pais_inicio_cod', 'is', null).limit(1000)
+  const caja = $('f-pais-rutas'); if (!caja || caja.dataset.id !== id) return
+  if (error) { console.error('[PAIS-SIN-CONFIRMAR-1]', error); return }
+  const l = contarPaises(data)
+  if (l.length) caja.innerHTML = ' · rutas en ' + l.slice(0, 4).map(paisTxt).join(', ') + (l.length > 4 ? ` y ${l.length - 4} más` : '')
 }
 const IDIOMA_APP = { es: 'Castellano', ca: 'Catalán', gl: 'Gallego', en: 'Inglés', fr: 'Francés', pt: 'Portugués', it: 'Italiano', de: 'Alemán' } // 13-dic: 7 idiomas, con el gallego · 20-dic: y el alemán (IDIOMA-ALEMAN-1)
 const idiomaTxt = (i) => i ? (IDIOMA_APP[i] || i) : 'Sin dato'
@@ -1507,11 +1530,11 @@ async function pintarDeDonde() {
   const chips = (lista, txt) => lista.map(([k, n]) => `<span class="chip" style="background:${k ? '#F3EEE7' : '#FFF'};border:1px solid #E8E1D8;margin:4px 6px 0 0">${k ? txt(k) : 'Sin dato'} · <b>${n}</b></span>`).join('')
   const grupo = (titulo, html) => `<div style="margin-top:10px"><div style="font-weight:800;font-size:13px">${titulo}</div><div>${html}</div></div>`
   caja.innerHTML = `<div style="font-weight:800">De dónde son <span class="sub" style="font-weight:400">· ${filas.length} riders con cuenta</span></div>` +
-    grupo('Países', chips(contar(x => x.pais), paisTxt)) +
+    grupo('Países', chips(contar(x => paisDudoso(x) ? '?ES' : x.pais), (k) => k === '?ES' ? '🇪🇸 España (sin confirmar)' : paisTxt(k))) +
     grupo('Idioma de la app', chips(contar(x => x.idioma), (k) => esc(idiomaTxt(k)))) +
     // 13-dic-2026 (Mario 20:48: «si es de Portugal no puede contar como que no tiene provincia»): el de otro país sin provincia cuenta en su país.
     grupo('Provincias', chips(contar(x => x.provincia || (x.pais && x.pais !== 'ES' ? '@' + x.pais : null)), (k) => k.startsWith('@') ? paisTxt(k.slice(1)) : esc(k))) +
-    `<div class="sub" style="font-size:12px;margin-top:8px">El país: si el rider no lo ha elegido nunca, la app pone España. La provincia, solo si la ha puesto en su perfil; el de otro país sin provincia cuenta en su país. «Sin dato» en el idioma: no ha abierto una versión que lo apunte.</div>`
+    `<div class="sub" style="font-size:12px;margin-top:8px">El país sale solo: el de su perfil o, si no lo ha tocado, donde empieza su primera ruta. «Sin confirmar»: aún no ha hecho ninguna. La provincia, solo si la ha puesto en su perfil; el de otro país sin provincia cuenta en su país. «Sin dato» en el idioma: no ha abierto una versión que lo apunte.</div>`
 }
 async function pintarCifrasRiders() {
   if (!OCULTAS) {
@@ -2047,7 +2070,7 @@ async function verFicha(email, vuelve) {
       dato('Versión', esc(verApp(p?.app_version, p?.app_build))) +
       dato('Abrió la app por última vez', (p?.app_version_at ? fechaHora(p.app_version_at) + ' · ' + hace(p.app_version_at) : '—') + chipDormido(p?.nickname, p?.app_version_at)) +
       (vieja(p?.app_platform, p?.app_version) ? dato('Al día', '<span class="chip amar">Versión vieja</span>') : '') +
-      dato('Carta de bienvenida', p?.tester_welcome_sent_at ? fechaHora(p.tester_welcome_sent_at) : 'No') + dato('Idioma de la app', esc(idiomaTxt(DE_DONDE?.get(p?.nickname)?.idioma))) /* RIDERS-ORIGEN-1 */ + dato('País', paisTxt(DE_DONDE?.get(p?.nickname)?.pais)) + (p?.provincia ? dato('Provincia', esc(p.provincia)) : '') + (p?.moto ? dato('Moto', esc(p.moto)) : '')
+      dato('Carta de bienvenida', p?.tester_welcome_sent_at ? fechaHora(p.tester_welcome_sent_at) : 'No') + dato('Idioma de la app', esc(idiomaTxt(DE_DONDE?.get(p?.nickname)?.idioma))) /* RIDERS-ORIGEN-1 */ + dato('País', paisFicha(DE_DONDE?.get(p?.nickname)) + (p?.id ? `<span id="f-pais-rutas" data-id="${esc(p.id)}"></span>` : '')) + (p?.provincia ? dato('Provincia', esc(p.provincia)) : '') + (p?.moto ? dato('Moto', esc(p.moto)) : '')
       + (p?.id ? dato('Vídeos vistos (30 días)', '<span id="f-videos" class="sub">…</span>') : '') /* ADMIN-VIDEOS-1: se rellena al abrir la ficha */
     : '<div class="sub">Todavía no tiene cuenta en la app.</div>'
   const uso = u ? `<div class="cifras">${cifra(u.planificadas, 'Rutas planificadas' + (u.publicas ? ` · ${u.publicas} públicas` : ''))}${cifra(u.rodadas, `Salidas rodadas · ${u.km_rodados} km`)}${u.en_recientes ? cifra(u.en_recientes, 'En Recientes (arranques y recados, 15 días)') : ''}
@@ -2131,6 +2154,7 @@ async function verFicha(email, vuelve) {
     b.querySelector('img').src = url; b.dataset.url = url; b.dataset.pie = p.nickname || ''
     b.classList.remove('oculto')
   })
+  if (p?.id) pintarPaisRutas(p.id) // PAIS-SIN-CONFIRMAR-1
   // ADMIN-VIDEOS-1 (25-nov): qué vídeos ha visto este rider en 30 días (mc_admin_videos con su id). Si tarda y ya miras otra ficha, no pinta.
   if (p?.id) sb.rpc('mc_admin_videos', { p_dias: 30, p_user: p.id }).then(({ data, error }) => {
     const el = $('f-videos'); if (!el || FICHA !== f) return
