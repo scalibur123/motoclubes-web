@@ -38,8 +38,7 @@ ICO = {
 }
 
 PREGUNTA_DESCARGA = ("¿Cuándo la puedo descargar?",
-    "Está terminando su fase de pruebas en carretera con riders reales. Déjanos tu correo en la portada y te avisamos el día "
-    "que salga en App Store y en Google Play. Si quieres probarla antes, apúntate como tester.")
+    "Ya: está en App Store y en Google Play.")
 
 PAGINAS = [
     {
@@ -257,8 +256,7 @@ def pagina(p, cab, pie):
     <h1>{e(p['h1'])}</h1>
     <p class="entradilla">{e(p['entradilla'])}</p>
     <div class="acciones" style="animation:none;justify-content:flex-start">
-      <a class="boton boton-principal" href="/#avisame">Avísame cuando salga</a>
-      <a class="boton boton-suave" href="/probar/?o=web">Quiero probarla ya</a>{extra}
+      <a class="boton boton-principal" href="/probar/?o=web">Descárgala</a>{extra}
     </div>
   </div>
 </section>

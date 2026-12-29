@@ -251,7 +251,7 @@ def migas_ld(items):
 def acciones(f):
     return (f'<div class="acciones" style="animation:none;justify-content:flex-start">'
             f'<a class="boton boton-principal" href="/rutas/?id={f["id"]}">Ver el mapa y bajar el GPX</a>'
-            f'<a class="boton boton-suave" href="/#avisame">Avísame cuando salga la app</a></div>')
+            f'<a class="boton boton-suave" href="/probar/?o=web">Descárgala</a></div>')
 
 def pagina_ruta(f, todas, cab, pie):
     url = f"{BASE}/{CARPETA}/{f['slug']}/"
@@ -357,7 +357,7 @@ def indice(todas, cab, pie):
     <p class="entradilla">Con MOTOCLUBes trazas tu ruta por curvas o sin peajes, la navegas con la voz en el casco y la
     compartes con tu grupo. Y si te gusta, la publicas para que otros moteros la rueden.</p>
     <div class="acciones" style="animation:none;justify-content:flex-start">
-      <a class="boton boton-principal" href="/#avisame">Avísame cuando salga</a>
+      <a class="boton boton-principal" href="/probar/?o=web">Descárgala</a>
       <a class="boton boton-suave" href="/planificador-rutas-moto/">El planificador de rutas</a>
     </div>
   </div>

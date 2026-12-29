@@ -51,20 +51,26 @@ with sync_playwright() as p:
     pg=ab(IP,PR+'?o=x&tiendas=ios',lang='de-DE'); c('iPhone en alemán','apps.apple' in ''.join(pg.fuera))
     pg=ab(IP,PR+'?de=Pepe&compartir=1&tiendas=ios'); c('compartir','Desc' in pg.inner_text('#vista-compartir') or 'descargan' in pg.inner_text('#vista-compartir')); c('compartir wa','correo' not in pg.get_attribute('#b-wa','href') and not pg.fuera and 'de%3DPepe' in pg.get_attribute('#b-wa','href'))
     VIEJO=['en pruebas','Avísame','casi 185','gairebé 185','almost 185','près de 185','quase 185','quasi 185','Próximamente','Properament','Coming soon','Bientôt sur','Em breve','Presto su']
+    # CORREOS-TIENDA-1 (29-dic-2026): las dos tiendas, escritas en el HTML (también sin JavaScript, que es lo que puede leer Google)
+    import json,glob,re
+    MALO=VIEJO+['Avisa’m','Let me know when','Prévenez-moi','Avisa-me','Avvisami','fase de pruebas','road-testing','tester ','testeur']
+    def limpia(h): return re.sub(r'<!--.*?-->|<script(?![^>]*ld\+json).*?</script>','',h,flags=re.S)
     for l in ('','ca/','en/','fr/','pt/','it/'):
+        h=limpia(open(os.path.join(R,l+'index.html'),encoding='utf8').read()); q=[v for v in MALO if v in h]; c('html '+l,not q and h.count('class="tienda"')==2,q)
         for ua,n in ((IP,'iPhone'),(AN,'Android'),(PC,'PC')):
-            pg=ab(ua,'/'+l+'?tiendas=dos'); t=pg.inner_text('body'); q=[v for v in VIEJO if v in t]; c(f'portada {l} {n} dos',not q and pg.locator('.tiendas a.tienda').count()==2 and not pg.err,(q,pg.err))
-            pg=ab(ua,'/'+l+'?tiendas=ios',foto=f'/tmp/p_{l[:2]}_{n}.png' if l in('','en/') else None); t=pg.inner_text('body'); q=[v for v in VIEJO[2:8] if v in t]; c(f'portada {l} {n} ios',not q and pg.locator('.tiendas a.tienda').count()==1 and vis(pg,'#avisame-form') and not pg.err,(q,pg.err))
-            ld=''.join(pg.locator('script[type="application/ld+json"]').all_text_contents()); c('ld '+l+n,'link compariranno' not in ld and 'dos enlaces apar' not in ld and 'both links' not in ld and 'deux liens' not in ld and 'dois links' not in ld and 'dos enllaços' not in ld)
-            import json
+            for m in ('dos','no'):
+                pg=ab(ua,'/'+l+'?tiendas='+m); t=pg.inner_text('body'); q=[v for v in MALO if v in t]
+                c(f'portada {l} {n} {m}',not q and pg.locator('.tiendas a.tienda').count()==2 and pg.locator('a.boton[href$="/probar/?o=web"]').count()==1 and pg.locator('#avisame-form').count()==0 and not pg.err,(q,pg.err))
             for x in pg.locator('script[type="application/ld+json"]').all_text_contents(): json.loads(x)
-            pg=ab(ua,'/'+l); c('portada apagada '+l+n,'185' in pg.inner_text('.aviso-beta') and pg.locator('a[href="#avisame"]').count()==1)
-    import glob
     for f in ['/motoclubs/','/navegador-gps-moto/','/planificador-rutas-moto/','/salir-en-grupo-en-moto/']+['/'+g[:-10] for g in glob.glob('rutas-en-moto/**/index.html',root_dir=R,recursive=True)]:
-        for ua in (IP,PC):
-            pg=ab(ua,f+'?tiendas=ios'); t=pg.inner_text('body'); c('seo '+f,'Avísame' not in t and 'Descárgala' in t and pg.locator('a[href="/probar/?o=web"]').count()>=1 and 'apúntate como tester' not in t and not pg.err,pg.err)
-        pg=ab(AN,f+'?tiendas=dos'); c('seo dos '+f,'Avísame' not in pg.inner_text('body'))
-        pg=ab(IP,f); c('seo apagada '+f,'Avísame' in pg.inner_text('body'))
+        h=limpia(open(R+f+'index.html',encoding='utf8').read()); q=[v for v in MALO if v in h]; c('html seo '+f,not q and '#avisame' not in h,q)
+        for ua in (IP,AN,PC):
+            pg=ab(ua,f+'?tiendas=dos'); t=pg.inner_text('body'); c('seo '+f,'Descárgala' in t and pg.locator('a[href="/probar/?o=web"]').count()>=1 and not pg.err,pg.err)
+    # la página de los botones de los correos
+    for ua,n,busca in ((IP,'iPhone',['apps.apple']),(AN,'Android',['play.google']),(PC,'PC',['apps.apple','play.google'])):
+        for lg in ('es-ES','ca','gl','en','fr','pt','it','de-DE','nl'):
+            pg=ab(ua,'/app/?tiendas=dos',lang=lg,foto=f'/tmp/app_{n}.png' if lg=='es-ES' else None); hs=pg.eval_on_selector_all('#tiendas a','x=>x.map(a=>a.href)')
+            c(f'/app/ {n} {lg}',len(hs)==len(busca) and all(b in h for b,h in zip(busca,hs)) and vis(pg,'#abrir')==(n!='PC') and pg.get_attribute('#abrir','href')=='motoclubes://abrir' and not pg.err and not pg.fuera,(hs,pg.err))
     I='/invitacion/?id=00000000-0000-0000-0000-000000000000'
     pg=ab(IP,I+'&tiendas=ios',foto='/tmp/t_inv.png'); c('invitación iPhone','apps.apple' in (pg.get_attribute('.boton2','href') or '') and 'Descárgala' in pg.inner_text('.nota'),pg.err)
     pg=ab(AN,I+'&tiendas=ios'); c('invitación Android','/probar/?de=' in pg.get_attribute('.boton2','href') and 'en pruebas' in pg.inner_text('.nota'))

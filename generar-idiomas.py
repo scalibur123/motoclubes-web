@@ -13,6 +13,13 @@ con el mismo tono seco de la española, no calcadas palabra por palabra.
 import io, re, sys
 
 FR = {
+ # CORREOS-TIENDA-1 (29-dic-2026): ya en las dos tiendas
+ 'Ya está en App Store y Google Play.': 'Déjà sur l’App Store et Google Play.',
+ 'Ya: está en App Store y en Google Play.': 'Dès maintenant : elle est sur l’App Store et Google Play.',
+ 'Ya está en las dos tiendas': 'Déjà sur les deux stores',
+ 'Descárgala y sal a rodar.': 'Téléchargez-la et partez rouler.',
+ 'Descárgala en': 'Télécharger sur',
+ 'Descárgala': 'Téléchargez-la',
  "MOTOCLUBes — La app que viaja contigo | Rutas, navegación y comunidad motera":
    "MOTOCLUBes — L'app qui roule avec vous | Itinéraires, navigation et communauté moto",
  "MOTOCLUBes es la app para moteros: planifica rutas, navega con GPS pensado para la moto, rueda en grupo con intercom y comparte tus rutas con la comunidad.":
@@ -210,6 +217,13 @@ FR = {
 }
 
 PT = {
+ # CORREOS-TIENDA-1 (29-dic-2026): ya en las dos tiendas
+ 'Ya está en App Store y Google Play.': 'Já está na App Store e no Google Play.',
+ 'Ya: está en App Store y en Google Play.': 'Já: está na App Store e no Google Play.',
+ 'Ya está en las dos tiendas': 'Já está nas duas lojas',
+ 'Descárgala y sal a rodar.': 'Descarrega-a e faz-te à estrada.',
+ 'Descárgala en': 'Descarrega na',
+ 'Descárgala': 'Descarrega-a',
  "MOTOCLUBes — La app que viaja contigo | Rutas, navegación y comunidad motera":
    "MOTOCLUBes — A app que viaja contigo | Rotas, navegação e comunidade motard",
  "MOTOCLUBes es la app para moteros: planifica rutas, navega con GPS pensado para la moto, rueda en grupo con intercom y comparte tus rutas con la comunidad.":
@@ -466,6 +480,13 @@ PT.update({
  "\"Marca la casilla de privacidad para poder avisarte.\"": "\"Marca a caixa da privacidade para te podermos avisar.\""
 })
 IT = {
+ # CORREOS-TIENDA-1 (29-dic-2026): ya en las dos tiendas
+ 'Ya está en App Store y Google Play.': 'È già su App Store e Google Play.',
+ 'Ya: está en App Store y en Google Play.': 'Subito: è su App Store e Google Play.',
+ 'Ya está en las dos tiendas': 'È già nei due store',
+ 'Descárgala y sal a rodar.': 'Scaricala e mettiti in strada.',
+ 'Descárgala en': 'Scarica su',
+ 'Descárgala': 'Scaricala',
  "MOTOCLUBes — La app que viaja contigo | Rutas, navegación y comunidad motera": "MOTOCLUBes — L'app che viaggia con te | Percorsi, navigazione e community dei biker",
  "MOTOCLUBes es la app para moteros: planifica rutas, navega con GPS pensado para la moto, rueda en grupo con intercom y comparte tus rutas con la comunidad.": "MOTOCLUBes è l'app per i biker: pianifica percorsi, naviga con un GPS pensato per la moto, viaggia in gruppo con l'interfono e condividi i tuoi percorsi con la community.",
  "Qué es": "L'app",
@@ -801,7 +822,7 @@ def generar(destino, dic, codigo, locale):
                   f'<a href="/{codigo}/" hreflang="{codigo}" class="activo">')
     # IDIOMAS-PT-IT-1: el menú «Por dentro» lleva a la página en el mismo idioma (antes, a la de castellano)
     s = s.replace('<a href="/por-dentro/"', f'<a href="/{codigo}/por-dentro/"')
-    s = s.replace('href="/probar/?o=web&amp;l=es"', f'href="/{codigo}/probar/?o=web"')  # PROBAR-IDIOMAS-1 (155.ª): «Pruébala ya» a la suya
+    s = s.replace('href="/probar/?o=web"', f'href="/{codigo}/probar/?o=web"')  # PROBAR-IDIOMAS-1 (155.ª): «Pruébala ya» a la suya
     # LEGAL-WEB-IDIOMAS-1 (18-dic): la política y los términos, en su idioma (aviso, cookies y foro solo están en castellano)
     s = s.replace('href="/legal/privacidad/"', f'href="/legal/privacidad/{codigo}/"').replace('href="/legal/terminos/"', f'href="/legal/terminos/{codigo}/"')
     io.open(destino, 'w', encoding='utf8').write(s)
