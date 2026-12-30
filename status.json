@@ -12,6 +12,7 @@
     "correo_google_escuchamos": true,
     "encuesta_activa": true,
     "mercado_concesionarios": false,
-    "tarjeta_radio": true
+    "tarjeta_radio": true,
+    "flechas_linea": true
   }
 }
