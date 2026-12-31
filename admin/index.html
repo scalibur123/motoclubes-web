@@ -1562,6 +1562,7 @@ const bandera = (cc) => /^[A-Z]{2}$/.test(cc || '') ? String.fromCodePoint(...[.
 let nombrePais = (cc) => cc || 'Sin dato'
 try { const dn = new Intl.DisplayNames(['es'], { type: 'region' }); nombrePais = (cc) => { if (!cc) return 'Sin dato'; try { return dn.of(cc) || cc } catch (e) { return cc } } } catch (e) {}
 const paisTxt = (cc) => cc ? `${bandera(cc)} ${esc(nombrePais(cc))}` : 'Sin dato'
+let PROV_ORDEN = 'az' // PROVINCIAS-SIN-PAISES-1: 'az' (alfabético) o 'mas' (de más a menos riders)
 async function pintarDeDonde() {
   const caja = $('r-origen')
   DE_DONDE = null // cada vez que se vuelve a cargar la lista, los datos de ahora
@@ -1571,15 +1572,24 @@ async function pintarDeDonde() {
     if (!r.rider || vistos.has(r.rider) || (OCULTAS && OCULTAS.has(r.rider)) || esRobot(r.rider)) continue
     vistos.add(r.rider); filas.push(DE_DONDE.get(r.rider) || { idioma: null, pais: null, provincia: null })
   }
-  const contar = (f) => { const c = new Map(); for (const x of filas) { const k = f(x) || ''; c.set(k, (c.get(k) || 0) + 1) } return [...c].sort((a, b) => (!a[0]) - (!b[0]) || b[1] - a[1] || a[0].localeCompare(b[0], 'es')) }
+  const contar = (f, orden) => { const c = new Map(); for (const x of filas) { const k = f(x); if (k === undefined) continue; c.set(k || '', (c.get(k || '') || 0) + 1) } // undefined = no se cuenta en este grupo
+    return [...c].sort((a, b) => (!a[0]) - (!b[0]) || (orden === 'az' ? 0 : b[1] - a[1]) || a[0].localeCompare(b[0], 'es')) }
   const chips = (lista, txt) => lista.map(([k, n]) => `<span class="chip" style="background:${k ? '#F3EEE7' : '#FFF'};border:1px solid #E8E1D8;margin:4px 6px 0 0">${k ? txt(k) : 'Sin dato'} · <b>${n}</b></span>`).join('')
   const grupo = (titulo, html) => `<div style="margin-top:10px"><div style="font-weight:800;font-size:13px">${titulo}</div><div>${html}</div></div>`
-  caja.innerHTML = `<div style="font-weight:800">De dónde son <span class="sub" style="font-weight:400">· ${filas.length} riders con cuenta</span></div>` +
-    grupo('Países', chips(contar(x => paisDudoso(x) ? '?ES' : x.pais), (k) => k === '?ES' ? '🇪🇸 España (sin confirmar)' : paisTxt(k))) +
-    grupo('Idioma de la app', chips(contar(x => x.idioma), (k) => esc(idiomaTxt(k)))) +
-    // 13-dic-2026 (Mario 20:48: «si es de Portugal no puede contar como que no tiene provincia»): el de otro país sin provincia cuenta en su país.
-    grupo('Provincias', chips(contar(x => x.provincia || (x.pais && x.pais !== 'ES' ? '@' + x.pais : null)), (k) => k.startsWith('@') ? paisTxt(k.slice(1)) : esc(k))) +
-    `<div class="sub" style="font-size:12px;margin-top:8px">El país sale solo: el de su perfil o, si no lo ha tocado, donde empieza su primera ruta. «Sin confirmar»: aún no ha hecho ninguna. La provincia, solo si la ha puesto en su perfil; el de otro país sin provincia cuenta en su país. «Sin dato» en el idioma: no ha abierto una versión que lo apunte.</div>`
+  // 🆕 PROVINCIAS-SIN-PAISES-1 (31-dic-2026, Mario 10:00: «en provincias no mezclemos los países»): países, provincias e idiomas, en ese orden. Tocando
+  // «Provincias» cambia entre de más a menos y alfabético. El de otro país sin provincia no sale aquí ni en «Sin dato» (13-dic): ya está en Países.
+  const deFuera = (x) => !x.provincia && x.pais && x.pais !== 'ES', nFuera = filas.filter(deFuera).length
+  const pintar = () => {
+    const az = PROV_ORDEN === 'az'
+    caja.innerHTML = `<div style="font-weight:800">De dónde son <span class="sub" style="font-weight:400">· ${filas.length} riders con cuenta</span></div>` +
+      grupo('Países', chips(contar(x => paisDudoso(x) ? '?ES' : x.pais), (k) => k === '?ES' ? '🇪🇸 España (sin confirmar)' : paisTxt(k))) +
+      grupo(`<button type="button" id="r-prov-orden" title="Cambiar el orden" style="all:unset;cursor:pointer;font-weight:800;font-size:13px">Provincias <span class="sub" style="font-weight:400">· ${az ? 'de la A a la Z' : 'de más a menos'} ↕</span></button>`,
+        chips(contar(x => deFuera(x) ? undefined : x.provincia, PROV_ORDEN), (k) => esc(k))) +
+      grupo('Idioma de la app', chips(contar(x => x.idioma), (k) => esc(idiomaTxt(k)))) +
+      `<div class="sub" style="font-size:12px;margin-top:8px">El país sale solo: el de su perfil o, si no lo ha tocado, donde empieza su primera ruta. «Sin confirmar»: aún no ha hecho ninguna. La provincia, solo si la ha puesto en su perfil${nFuera ? `; ${nFuera === 1 ? 'el rider de otro país sin provincia no sale' : `los ${nFuera} de otros países sin provincia no salen`} en Provincias, solo en Países` : ''}. «Sin dato» en el idioma: no ha abierto una versión que lo apunte.</div>`
+    $('r-prov-orden').onclick = () => { PROV_ORDEN = az ? 'mas' : 'az'; pintar() }
+  }
+  pintar()
 }
 async function pintarCifrasRiders() {
   if (!OCULTAS) {
